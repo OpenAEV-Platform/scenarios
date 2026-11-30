@@ -1,0 +1,25 @@
+mode: new
+external_id: 7f3d1c92-4b8a-4e6f-9a21-5c0d8e2f1a4b
+domain: vulnerabilities
+slug: cve-2025-55182-react-server-components-rce
+issue: 352
+generated_by: "scenario-publish pipeline"
+severity: critical
+threat:
+  cves:
+    - CVE-2025-55182
+  ttps:
+    - T1190
+sources:
+  - url: "https://react.dev/blog/2025/12/03/critical-security-vulnerability-in-react-server-components"
+    tlp: "TLP:CLEAR"
+    title: "React blog — Critical security vulnerability in React Server Components"
+  - url: "https://www.facebook.com/security/advisories/cve-2025-55182"
+    tlp: "TLP:CLEAR"
+    title: "Meta security advisory CVE-2025-55182"
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-55182"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog — CVE-2025-55182"
+  - url: "https://github.com/projectdiscovery/nuclei-templates/blob/eb2824963c8aebdf147743042fedeee2b0416709/http/cves/2025/CVE-2025-55182.yaml"
+    tlp: "TLP:CLEAR"
+    title: "projectdiscovery/nuclei-templates — http/cves/2025/CVE-2025-55182.yaml (pinned eb2824963c8aebdf147743042fedeee2b0416709)"
