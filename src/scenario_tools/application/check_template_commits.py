@@ -7,11 +7,10 @@ repository never held what it names. So GitHub is asked, once for each repositor
 how the commit compares with the repository's default branch: the branch must hold it. A link
 POL-012 refuses is left to it, and a scenario that cannot be read to the checks of validate.
 
-One exception, decided for the factory: a commit that is the head of a pull request of the
-repository, open or merged, is a template proposed upstream and not merged yet. It is
-reported, without blocking, so that the human reviewer reads the template before approving:
-the factory uses one only after its Template Reviewer judged it at that commit. Any other commit
-off the branch still blocks.
+One exception: a commit that is the head of a pull request of the repository, open or merged,
+is a template proposed upstream and not merged yet. It is reported, without blocking, so that
+the human reviewer reads the template at that commit before approving. Any other commit off
+the branch still blocks.
 """
 
 from collections.abc import Callable, Iterable, Mapping
