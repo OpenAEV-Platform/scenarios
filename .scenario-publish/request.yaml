@@ -1,0 +1,26 @@
+mode: new
+external_id: 5b2d9f4e-8c13-4a7e-b6f0-2d91c3e7a845
+domain: vulnerabilities
+slug: cve-2026-3055-netscaler-saml-idp-memory-overread
+issue: 356
+generated_by: "scenario-publish pipeline"
+severity: critical
+threat:
+  cves:
+    - CVE-2026-3055
+  ttps:
+    - T1190
+    - T1552
+sources:
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-3055"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog - CVE-2026-3055"
+  - url: "https://support.citrix.com/support-home/kbsearch/article?articleNumber=CTX696300"
+    tlp: "TLP:CLEAR"
+    title: "NetScaler security bulletin CTX696300 - CVE-2026-3055"
+  - url: "https://labs.watchtowr.com/please-we-beg-just-one-weekend-free-of-appliances-citrix-netscaler-cve-2026-3055-memory-overread-part-2/"
+    tlp: "TLP:CLEAR"
+    title: "watchTowr Labs - Citrix NetScaler CVE-2026-3055 Memory Overread (Part 2)"
+  - url: "https://github.com/projectdiscovery/nuclei-templates/blob/eb2824963c8aebdf147743042fedeee2b0416709/http/cves/2026/CVE-2026-3055.yaml"
+    tlp: "TLP:CLEAR"
+    title: "projectdiscovery/nuclei-templates - http/cves/2026/CVE-2026-3055.yaml (pinned eb2824963c8aebdf147743042fedeee2b0416709)"
