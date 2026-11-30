@@ -322,3 +322,83 @@ def test_a_comparison_is_asked_of_a_plain_branch_and_a_full_commit_only(
 ) -> None:
     with pytest.raises(EnvironmentProblemError):
         _upstream({}).compared(branch, commit)
+
+
+# The pull request whose head is a commit of a fork.
+
+HEAD = "7de486291f595cc5bf8c749597eb1ce3e3028d47"
+SEARCH = (
+    "https://api.github.com/search/issues?q=repo%3Aprojectdiscovery%2Fnuclei-templates%20type%3Apr%20"
+    f"{HEAD}&per_page=5"
+)
+
+
+def _pull(
+    number: int, sha: str = HEAD, state: str = "open", merged: str | None = None
+) -> dict[str, Any]:
+    return {"number": number, "state": state, "merged_at": merged, "head": {"sha": sha}}
+
+
+def test_the_pull_request_whose_head_is_the_commit_is_found_and_confirmed() -> None:
+    asked: list[urllib.request.Request] = []
+    pages = {
+        SEARCH: {"items": [{"number": 17680}]},
+        f"https://api.github.com/repos/{UPSTREAM}/pulls/17680": _pull(17680),
+    }
+
+    assert _upstream(pages, asked).pull_request_with_head(HEAD) == 17680
+    assert [request.full_url for request in asked] == [
+        SEARCH,
+        f"https://api.github.com/repos/{UPSTREAM}/pulls/17680",
+    ]
+    assert all(request.get_header("Authorization") == f"Bearer {TOKEN}" for request in asked)
+
+
+def test_a_merged_pull_request_s_head_counts_and_a_closed_one_does_not() -> None:
+    pages = {
+        SEARCH: {"items": [{"number": 1}, {"number": 2}]},
+        f"https://api.github.com/repos/{UPSTREAM}/pulls/1": _pull(1, state="closed"),
+        f"https://api.github.com/repos/{UPSTREAM}/pulls/2": _pull(
+            2, state="closed", merged="2026-11-30T00:00:00Z"
+        ),
+    }
+
+    assert _upstream(pages).pull_request_with_head(HEAD) == 2
+
+
+@pytest.mark.parametrize(
+    "items",
+    [
+        [],
+        [{"number": 3}],  # a hit that only mentions the commit: its head is another one
+        [{"number": "3"}, {"number": 0}, {"number": True}, "x"],
+    ],
+)
+def test_no_pull_request_has_the_commit_as_head(items: list[Any]) -> None:
+    pages = {
+        SEARCH: {"items": items},
+        f"https://api.github.com/repos/{UPSTREAM}/pulls/3": _pull(3, sha="b" * 40),
+    }
+
+    assert _upstream(pages).pull_request_with_head(HEAD) is None
+
+
+def test_only_five_hits_are_read() -> None:
+    pages: dict[str, Any] = {SEARCH: {"items": [{"number": n} for n in range(1, 8)]}}
+    for n in range(1, 8):
+        pages[f"https://api.github.com/repos/{UPSTREAM}/pulls/{n}"] = _pull(n, sha="c" * 40)
+    asked: list[urllib.request.Request] = []
+
+    assert _upstream(pages, asked).pull_request_with_head(HEAD) is None
+    assert len(asked) == 1 + 5
+
+
+@pytest.mark.parametrize("answer", [{}, {"items": None}, [], {"items": "x"}])
+def test_a_search_answer_without_items_is_the_environment_s_fault(answer: Any) -> None:
+    with pytest.raises(EnvironmentProblemError, match=r"is not a search result$"):
+        _upstream({SEARCH: answer}).pull_request_with_head(HEAD)
+
+
+def test_a_pull_request_is_looked_for_by_a_full_commit_only() -> None:
+    with pytest.raises(EnvironmentProblemError):
+        _upstream({}).pull_request_with_head(HEAD[:12])

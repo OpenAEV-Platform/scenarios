@@ -6,6 +6,12 @@ head of an unmerged pull request from a fork among them: such a link passes POL-
 repository never held what it names. So GitHub is asked, once for each repository and commit,
 how the commit compares with the repository's default branch: the branch must hold it. A link
 POL-012 refuses is left to it, and a scenario that cannot be read to the checks of validate.
+
+One exception, decided for the factory: a commit that is the head of a pull request of the
+repository, open or merged, is a template proposed upstream and not merged yet. It is
+reported, without blocking, so that the human reviewer reads the template before approving:
+the factory uses one only after its Template Reviewer judged it at that commit. Any other commit
+off the branch still blocks.
 """
 
 from collections.abc import Callable, Iterable, Mapping
@@ -17,6 +23,14 @@ from scenario_tools.domain.shared.stored import injects
 CODE = "POL-012"
 _CONTENT = "inject_content"
 HELD = frozenset({"identical", "behind"})  # the commit is the branch's head, or one before it
+
+
+def _proposed(pinned: PinnedTemplate, pull: int) -> str:
+    return (
+        f"this Nuclei template link names the head commit of {pinned.repository}#{pull}, a pull "
+        "request not merged: read the template at that commit before approving, since the "
+        "repository's maintainers have not reviewed it"
+    )
 
 
 def _message(pinned: PinnedTemplate, branch: str, status: str | None) -> str:
@@ -37,14 +51,18 @@ def template_commit_findings(
     *,
     default_branch: Callable[[str], str],
     compared: Callable[[str, str, str], str | None],
+    pull_with_head: Callable[[str, str], int | None],
 ) -> tuple[Finding, ...]:
     """A blocking POL-012 finding for each template link of ``scenarios``, pairs of the path of
     a stored ``scenario.json`` and its document, that names a commit of an allowed repository of
     ``sources`` its default branch does not hold. ``default_branch`` gives the name of a
     repository's default branch, and ``compared`` how a commit compares with a branch of a
-    repository, as GitHub says it, ``None`` for a commit no repository of its network holds."""
+    repository, as GitHub says it, ``None`` for a commit no repository of its network holds.
+    ``pull_with_head`` gives the number of a pull request of a repository, open or merged, whose
+    head is a commit, if any: such a commit is reported for the reviewer, without blocking."""
     branches: dict[str, str] = {}
     statuses: dict[PinnedTemplate, str | None] = {}
+    pulls: dict[PinnedTemplate, int | None] = {}
     findings: list[Finding] = []
     for path, stored in scenarios:
         for found in injects(stored):
@@ -61,13 +79,14 @@ def template_commit_findings(
             status = statuses[pinned]
             if status in HELD:
                 continue
+            field = f"{found.pointer}/{_CONTENT}/{TEMPLATE_URL}"
+            if status is not None and pinned not in pulls:
+                pulls[pinned] = pull_with_head(pinned.repository, pinned.commit)
+            pull = pulls.get(pinned)
+            if pull is not None:
+                findings.append(Finding(CODE, Severity.INFO, path, field, _proposed(pinned, pull)))
+                continue
             findings.append(
-                Finding(
-                    CODE,
-                    Severity.BLOCKING,
-                    path,
-                    f"{found.pointer}/{_CONTENT}/{TEMPLATE_URL}",
-                    _message(pinned, branch, status),
-                )
+                Finding(CODE, Severity.BLOCKING, path, field, _message(pinned, branch, status))
             )
     return tuple(findings)
