@@ -851,11 +851,22 @@ def test_a_step_exported_as_json_text_is_checked(platform: Platform, tmp_path: P
 def test_an_inject_the_scenario_created_lacks_fails_the_import(
     platform: Platform, tmp_path: Path
 ) -> None:
-    held = {"scenario_injects": [{"inject_title": "Scan"}, {"inject_title": "Nuclei"}]}
+    contract = {"injector_contract_id": "2e7fc079"}
+    held = {
+        "scenario_injects": [
+            {"inject_title": "Scan", "inject_injector_contract": contract},
+            {"inject_title": "Nuclei", "inject_injector_contract": contract},
+        ]
+    }
     archive = tmp_path / "scenario.zip"
     archive.write_bytes(_archive(("EASM Scenario.json", json.dumps(held).encode())))
     platform.answer(200, b'{"missingActions": []}')
-    lacking = {"scenario_injects": [{"inject_title": "Scan"}]}
+    lacking = {
+        "scenario_injects": [
+            {"inject_title": "Scan", "inject_injector_contract": contract},
+            {"inject_title": "Nuclei", "inject_injector_contract": None},
+        ]
+    }
     platform.routes.insert(
         0,
         (

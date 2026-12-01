@@ -25,6 +25,7 @@ from collections.abc import Mapping
 from types import TracebackType
 from typing import Any
 
+from scenario_tools.adapters.openaev_answers import ANSWER_LIMIT, import_result, scenario_ids_of
 from scenario_tools.adapters.safe_readers import parse_json
 from scenario_tools.adapters.safe_zip import ARCHIVE_LIMIT
 from scenario_tools.domain.verification.held_payloads import HeldContract
@@ -33,7 +34,7 @@ from scenario_tools.ports.errors import (
     OutcomeUnknownError,
     UnsafeInputError,
 )
-from scenario_tools.ports.openaev import ImportResult, SkippedInject
+from scenario_tools.ports.openaev import ImportResult
 
 # Teams are kept, as the policy checks their names; players and variable values are internal.
 EXPORT_OPTIONS = (
@@ -43,7 +44,6 @@ EXPORT_OPTIONS = (
     ("isWithScopeDefinition", "true"),
 )
 TIMEOUT = 120.0
-ANSWER_LIMIT = 1024 * 1024
 CONTRACT_LIMIT = 4 * 1024 * 1024  # bytes of one contract, its payload and its copy included
 PAGE_SIZE = 200  # payloads read per page of the platform's search
 PAGE_LIMIT = 16 * 1024 * 1024  # bytes of one page of payloads
@@ -439,7 +439,7 @@ class HttpOpenAEV:
             content_type=f"multipart/form-data; boundary={boundary}",
             acts=True,
         )
-        return _import_result(data)
+        return import_result(data)
 
     def held_contract(self, contract_id: str) -> HeldContract | None:
         if contract_id in ("", ".", ".."):  # a path segment that names no contract
@@ -491,19 +491,7 @@ class HttpOpenAEV:
             raise EnvironmentProblemError(
                 f"the list of the platform's scenarios is larger than {SCENARIOS_LIMIT} bytes"
             )
-        document = _answer(data, SCENARIOS_LIMIT, "the list of scenarios")
-        unexpected = EnvironmentProblemError(
-            "the platform's list of scenarios is not the expected JSON list"
-        )
-        if not isinstance(document, list):
-            raise unexpected
-        ids: set[str] = set()
-        for scenario in document:
-            scenario_id = scenario.get("scenario_id") if isinstance(scenario, dict) else None
-            if not isinstance(scenario_id, str) or scenario_id in ids:
-                raise unexpected
-            ids.add(scenario_id)
-        return frozenset(ids)
+        return scenario_ids_of(_answer(data, SCENARIOS_LIMIT, "the list of scenarios"))
 
     def _payload_page_document(self, page: int) -> object:
         """The JSON document of one page of the platform's payloads, bounded."""
@@ -593,25 +581,3 @@ def _failure(status: int, not_found: str) -> tuple[str, bool]:
     else:
         message = f"the platform answered HTTP {status}"
     return message, may_have_acted
-
-
-def _import_result(data: bytes) -> ImportResult:
-    unexpected = OutcomeUnknownError(
-        "the platform's answer to the import is not the expected JSON object"
-    )
-    try:
-        document = parse_json(data, limit=ANSWER_LIMIT)
-    except UnsafeInputError as error:
-        raise unexpected from error
-    actions = document.get("missingActions") if isinstance(document, dict) else None
-    if not isinstance(actions, list):
-        raise unexpected
-    skipped = []
-    for action in actions:
-        if not isinstance(action, dict):
-            raise unexpected
-        kind, name = action.get("type"), action.get("name")
-        if not all(value is None or isinstance(value, str) for value in (kind, name)):
-            raise unexpected
-        skipped.append(SkippedInject(kind, name))
-    return ImportResult(tuple(skipped))

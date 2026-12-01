@@ -54,7 +54,7 @@ kept for a defect of the tools.
 | An intake request | A contributor | `interface/intake.py` | YAML, 64 KiB |
 | A pull request's commits | A contributor | `adapters/git.py` | A full commit ID, never an option; no changed path with an empty, `.` or `..` component |
 | A release (manifest, archives, pointer) | Whoever can publish, or a mirror | `application/verify_release.py`, `verification/release_output.py`, `safe_zip.py` | The manifest's schema and SHA-256 of each file; pointer 4 KiB; each archive as an export |
-| The platform's answers | The platform | `adapters/openaev_http.py` | 1 MiB an answer, 4 MiB a contract, 16 MiB a page of payloads |
+| The platform's answers | The platform | `adapters/openaev_http.py`, `adapters/openaev_answers.py` | 1 MiB an answer, 4 MiB a contract, 16 MiB a page of payloads, 16 MiB the list of scenarios |
 | GitHub's answers | GitHub | `adapters/github_api.py` | 4 MiB an answer |
 
 Writes never go through a link. `intake` writes an entry through `entry_writer.py` and its plan

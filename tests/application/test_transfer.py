@@ -277,9 +277,9 @@ def test_an_inject_the_import_dropped_without_a_word_is_a_blocking_finding() -> 
             Severity.BLOCKING,
             "build/scenario.zip",
             "/scenario_injects/1",
-            "the platform did not create this inject, 'Nuclei' (injector contract 2e7fc079), "
-            "and its import said nothing of it: the instance lacks its injector, its contract or "
-            "its payload; install what it needs, then import again",
+            "the scenario the import created lacks this inject, 'Nuclei', or holds it without its "
+            "injector contract (2e7fc079), and the import said nothing of it: the instance lacks "
+            "its injector, its contract or its payload; install what it needs, then import again",
         )
     ]
 

@@ -12,7 +12,7 @@ from scenario_tools.domain.verification.imported_injects import missing_injects
 PATH = "build/scenario.zip"
 
 
-def _inject(title: object, contract: object = None) -> dict[str, Any]:
+def _inject(title: object, contract: object = "c-1") -> dict[str, Any]:
     held: dict[str, Any] = {"inject_title": title}
     if contract is not None:
         held["inject_injector_contract"] = contract
@@ -59,15 +59,16 @@ def test_an_inject_is_found_in_its_own_part_only() -> None:
     assert _missing(archived, imported) == [
         (
             "/scenario_injects/0",
-            "the platform did not create this inject, 'Scan' (injector contract none), and its "
-            "import said nothing of it: the instance lacks its injector, its contract or its "
-            "payload; install what it needs, then import again",
+            "the scenario the import created lacks this inject, 'Scan', or holds it without its "
+            "injector contract (c-1), and the import said nothing of it: the instance lacks its "
+            "injector, its contract or its payload; install what it needs, then import again",
         ),
         (
             "/scenario_workflow/workflow_steps/0/step_data",
-            "the platform did not create this step's inject, 'Run' (injector contract none), and "
-            "its import said nothing of it: the instance lacks its injector, its contract or its "
-            "payload; install what it needs, then import again",
+            "the scenario the import created lacks this step's inject, 'Run', or holds it "
+            "without its injector contract (c-1), and the import said nothing of it: the "
+            "instance lacks its injector, its contract or its payload; install what it needs, "
+            "then import again",
         ),
     ]
 
@@ -85,7 +86,7 @@ def test_an_inject_is_found_in_its_own_part_only() -> None:
 def test_the_contract_the_archive_names_is_given(contract: object, named: str) -> None:
     [(_, message)] = _missing(_scenario(_inject("Scan", contract)), _scenario())
 
-    assert f"(injector contract {named})" in message
+    assert f"without its injector contract ({named})" in message
 
 
 @pytest.mark.parametrize(
@@ -94,7 +95,7 @@ def test_the_contract_the_archive_names_is_given(contract: object, named: str) -
 def test_an_inject_without_a_usable_title_is_named_so(title: object, named: str) -> None:
     [(_, message)] = _missing(_scenario(_inject(title)), _scenario())
 
-    assert message.startswith(f"the platform did not create this inject, {named} (")
+    assert message.startswith(f"the scenario the import created lacks this inject, {named}, or")
 
 
 def test_an_imported_step_whose_text_cannot_be_read_holds_nothing() -> None:
@@ -123,3 +124,24 @@ def test_each_inject_found_counts_once() -> None:
     imported = _scenario(_inject("Scan"), _inject("Scan"))
 
     assert [field for field, _ in _missing(archived, imported)] == ["/scenario_injects/2"]
+
+
+@pytest.mark.parametrize(
+    "contract",
+    [None, {}, {"injector_contract_id": None}, {"injector_contract_id": 3}, 3],
+    ids=["absent", "empty", "null id", "id not text", "not a contract"],
+)
+def test_an_inject_imported_without_a_contract_is_missing(contract: object) -> None:
+    imported = _scenario(_inject("Scan", contract))
+    if contract is None:
+        imported["scenario_injects"][0]["inject_injector_contract"] = None
+
+    assert [field for field, _ in _missing(_scenario(_inject("Scan")), imported)] == [
+        "/scenario_injects/0"
+    ]
+
+
+def test_an_inject_imported_under_another_contract_id_is_found() -> None:
+    imported = _scenario(_inject("Scan", {"injector_contract_id": "resolved-elsewhere"}))
+
+    assert _missing(_scenario(_inject("Scan")), imported) == []
