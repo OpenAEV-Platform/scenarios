@@ -35,9 +35,40 @@ def _archive(*entries: tuple[str, bytes]) -> bytes:
 EXPORT = _archive(("EASM Scenario.json", b'{"export_version": 1}'))
 
 
+CREATED = "5b1c7e1a-91f6-4a5e-9d0b-6f3a2c8e4d17"  # the scenario an import creates
+
+
+def _imported(platform: Platform) -> bytes | None:
+    """The archive the last import sent, read from its multipart body."""
+    sent = [r.body for r in platform.received if (r.method, r.path) == ("POST", IMPORT_PATH)]
+    if not sent:
+        return None
+    return sent[-1].split(b"\r\n\r\n", 1)[1].rsplit(b"\r\n--", 1)[0]
+
+
+IMPORT_PATH = "/api/scenarios/import"
+
+
 @pytest.fixture
 def platform() -> Iterator[Platform]:
     with platform_server() as server:
+        # The platform's scenarios, and the one an import creates, exported as it was imported.
+        server.routes.append(
+            (
+                "GET",
+                "/api/scenarios$",
+                lambda _: (
+                    200,
+                    json.dumps(
+                        [{"scenario_id": SCENARIO}]
+                        + ([{"scenario_id": CREATED}] if _imported(server) is not None else [])
+                    ).encode(),
+                ),
+            )
+        )
+        server.routes.append(
+            ("GET", f"/api/scenarios/{CREATED}/export", lambda _: (200, _imported(server) or b""))
+        )
         yield server
 
 
@@ -268,7 +299,7 @@ def test_a_complete_import_is_ok(platform: Platform, tmp_path: Path) -> None:
     code, stdout, _ = _run(platform, "openaev", "import", str(archive))
 
     assert (code, stdout.strip()) == (0, "openaev import: ok")
-    assert EXPORT in platform.received[0].body
+    assert _imported(platform) == EXPORT
 
 
 def test_import_findings_are_relative_to_the_working_directory(
@@ -762,7 +793,7 @@ def test_an_archive_the_platform_would_not_change_is_imported(
     code, stdout, _ = _run(platform, "openaev", "import", str(archive))
 
     assert (code, stdout.strip()) == (0, "openaev import: ok")
-    assert EMBEDDING in platform.received[-1].body
+    assert _imported(platform) == EMBEDDING
 
 
 def test_the_check_refuses_an_archive_that_fails_the_archive_checks(
@@ -815,3 +846,27 @@ def test_a_step_exported_as_json_text_is_checked(platform: Platform, tmp_path: P
         )
     ]
     assert [r.method for r in platform.received] == ["GET"]  # nothing is imported
+
+
+def test_an_inject_the_scenario_created_lacks_fails_the_import(
+    platform: Platform, tmp_path: Path
+) -> None:
+    held = {"scenario_injects": [{"inject_title": "Scan"}, {"inject_title": "Nuclei"}]}
+    archive = tmp_path / "scenario.zip"
+    archive.write_bytes(_archive(("EASM Scenario.json", json.dumps(held).encode())))
+    platform.answer(200, b'{"missingActions": []}')
+    lacking = {"scenario_injects": [{"inject_title": "Scan"}]}
+    platform.routes.insert(
+        0,
+        (
+            "GET",
+            f"/api/scenarios/{CREATED}/export",
+            lambda _: (200, _archive(("EASM Scenario.json", json.dumps(lacking).encode()))),
+        ),
+    )
+
+    code, stdout, _ = _run(platform, "openaev", "import", str(archive))
+
+    assert code == 1
+    assert "OAV-003" in stdout
+    assert "'Nuclei'" in stdout

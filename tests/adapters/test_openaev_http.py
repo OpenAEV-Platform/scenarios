@@ -1329,3 +1329,69 @@ def test_a_contract_id_that_names_no_contract_is_never_asked(
         _client(platform).held_contract(contract_id)
 
     assert platform.received == []
+
+
+# The platform's scenarios
+
+
+def test_the_scenarios_held_are_read_by_their_ids(platform: Platform) -> None:
+    platform.answer(
+        200,
+        json.dumps(
+            [{"scenario_id": SCENARIO, "scenario_name": "x"}, {"scenario_id": "b"}]
+        ).encode(),
+    )
+
+    assert _client(platform).scenario_ids() == frozenset({SCENARIO, "b"})
+    request = platform.received[0]
+    assert (request.method, request.path) == ("GET", "/api/scenarios")
+    assert request.headers["authorization"] == f"Bearer {TOKEN}"
+
+
+def test_a_platform_without_scenarios_holds_none(platform: Platform) -> None:
+    platform.answer(200, b"[]")
+
+    assert _client(platform).scenario_ids() == frozenset()
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        b"not json",
+        b"{}",
+        b'["x"]',
+        b"[{}]",
+        b'[{"scenario_id": 3}]',
+        b'[{"scenario_id": "a"}, {"scenario_id": "a"}]',
+    ],
+    ids=["not json", "not a list", "not an object", "no id", "id not text", "id twice"],
+)
+def test_an_unexpected_list_of_scenarios_is_an_environment_problem(
+    platform: Platform, body: bytes
+) -> None:
+    platform.answer(200, body)
+
+    with pytest.raises(
+        EnvironmentProblemError,
+        match=r"^the platform's (list of scenarios|answer for the list of scenarios)",
+    ):
+        _client(platform).scenario_ids()
+
+
+def test_a_list_of_scenarios_larger_than_its_limit_is_refused(
+    platform: Platform, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("scenario_tools.adapters.openaev_http.SCENARIOS_LIMIT", 10)
+    platform.answer(200, b'[{"scenario_id": "a"}]')
+
+    with pytest.raises(EnvironmentProblemError, match=r"larger than 10 bytes$"):
+        _client(platform).scenario_ids()
+
+
+def test_a_list_of_scenarios_the_platform_fails_to_give_is_an_environment_problem(
+    platform: Platform,
+) -> None:
+    platform.answer(500)
+
+    with pytest.raises(EnvironmentProblemError, match=r"^the platform answered HTTP 500"):
+        _client(platform).scenario_ids()

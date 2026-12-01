@@ -48,6 +48,7 @@ CONTRACT_LIMIT = 4 * 1024 * 1024  # bytes of one contract, its payload and its c
 PAGE_SIZE = 200  # payloads read per page of the platform's search
 PAGE_LIMIT = 16 * 1024 * 1024  # bytes of one page of payloads
 PAGES = 250  # pages read at most: 50,000 payloads
+SCENARIOS_LIMIT = 16 * 1024 * 1024  # bytes of the list of the platform's scenarios
 _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 # A bearer token (RFC 6750): no output of the tools escapes these characters, so a token that
 # shows anywhere shows as it is, where the guard of the commands finds it.
@@ -305,7 +306,8 @@ def _base_url(url: str) -> tuple[str, bool]:
 
 
 class HttpOpenAEV:
-    """The two platform endpoints the tools call: scenario export and scenario import."""
+    """The platform endpoints the tools call: scenario export, import and list, and the reads of
+    contracts and payloads before an import."""
 
     def __init__(
         self,
@@ -482,6 +484,26 @@ class HttpOpenAEV:
         raise EnvironmentProblemError(
             f"the platform holds more than {PAGES * PAGE_SIZE} payloads: they cannot all be read"
         )
+
+    def scenario_ids(self) -> frozenset[str]:
+        data = self._call("GET", "/api/scenarios", SCENARIOS_LIMIT)
+        if len(data) > SCENARIOS_LIMIT:
+            raise EnvironmentProblemError(
+                f"the list of the platform's scenarios is larger than {SCENARIOS_LIMIT} bytes"
+            )
+        document = _answer(data, SCENARIOS_LIMIT, "the list of scenarios")
+        unexpected = EnvironmentProblemError(
+            "the platform's list of scenarios is not the expected JSON list"
+        )
+        if not isinstance(document, list):
+            raise unexpected
+        ids: set[str] = set()
+        for scenario in document:
+            scenario_id = scenario.get("scenario_id") if isinstance(scenario, dict) else None
+            if not isinstance(scenario_id, str) or scenario_id in ids:
+                raise unexpected
+            ids.add(scenario_id)
+        return frozenset(ids)
 
     def _payload_page_document(self, page: int) -> object:
         """The JSON document of one page of the platform's payloads, bounded."""
