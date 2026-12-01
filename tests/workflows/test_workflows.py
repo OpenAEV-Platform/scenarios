@@ -93,7 +93,9 @@ def test_every_workflow_is_a_yml_file(path: Path) -> None:
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda path: path.name)
 def test_no_job_calls_a_workflow_or_runs_in_an_image(path: Path) -> None:
-    """A called workflow or an image is code no rule here reads, pinned or not."""
+    """A called workflow or an image is code no rule here reads, pinned or not. The import gate
+    starts its platform with docker compose instead, its images pinned by digest and checked in
+    test_import_gate.py."""
     for job in _load(path)["jobs"].values():
         assert not {"uses", "container", "services"} & set(job)
 
@@ -236,17 +238,20 @@ def test_a_pull_request_target_checks_out_the_pull_request_beside_the_base_only(
     document = _load(path)
     if "pull_request_target" not in _triggers(document):
         return
-    checkouts = [
-        step["with"]
-        for step in _steps(document)
-        if step.get("uses", "").startswith("actions/checkout@")
-    ]
-    assert checkouts[0]["ref"] == "${{ github.event.pull_request.base.sha }}"
-    assert "path" not in checkouts[0]  # the base is what runs
-    for checkout in checkouts[1:]:  # the pull request's head, as data beside it, if at all
-        assert checkout.get("path") == "pull", "never over the base, nor within its tools"
-    for checkout in checkouts:
-        assert "head" not in str(checkout.get("repository", "")) or checkout.get("path")
+    for job in document["jobs"].values():  # each job checks out the base first, on its own runner
+        checkouts = [
+            step["with"]
+            for step in job.get("steps", [])
+            if step.get("uses", "").startswith("actions/checkout@")
+        ]
+        if not checkouts:
+            continue
+        assert checkouts[0]["ref"] == "${{ github.event.pull_request.base.sha }}"
+        assert "path" not in checkouts[0]  # the base is what runs
+        for checkout in checkouts[1:]:  # the pull request's head, as data beside it, if at all
+            assert checkout.get("path") == "pull", "never over the base, nor within its tools"
+        for checkout in checkouts:
+            assert "head" not in str(checkout.get("repository", "")) or checkout.get("path")
     assert "defaults" not in document
     for job in document["jobs"].values():
         assert "defaults" not in job  # a working directory in the pull request's tree

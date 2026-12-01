@@ -76,8 +76,13 @@ def test_the_entries_are_taken_before_they_are_checked_and_scanned_whatever_vali
     taken = names.index("Take the changed entries from the pull request")
     assert taken < names.index("Validate the changed entries")
     assert taken < names.index("Look for secrets in the changed entries")
-    for step in STEPS[names.index("Validate the changed entries") + 1 :]:
+    archives = names.index("Build the import archive of each changed entry")
+    for step in STEPS[names.index("Validate the changed entries") + 1 : archives]:
         assert step["if"] == "${{ !cancelled() }}"
+    # Last, and only once every check passed: the import gate imports validated entries only.
+    assert "if" not in STEPS[archives]
+    assert "if" not in STEPS[archives + 1]
+    assert names[archives + 2 :] == []
 
 
 def _copy_script() -> str:
