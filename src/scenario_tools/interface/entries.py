@@ -244,8 +244,10 @@ def check_templates(ctx: click.Context, entries: tuple[Path, ...]) -> None:
     """Ask GitHub, with the token in GITHUB_TOKEN, whether each Nuclei template ENTRIES, entry
     directories, fetch from a link is on its repository's default branch; exit with 1 if one is
     not (POL-012). GitHub serves a commit of any fork of a repository under the repository's own
-    link, so a link POL-012 lets through may name a commit the repository never held. A link
-    validate refuses, or a scenario.json it cannot read, is left to validate.
+    link, so a link POL-012 lets through may name a commit the repository never held. A commit
+    that is the head of a pull request of the repository, open or merged, is reported without
+    blocking, for the reviewer to read the template. A link validate refuses, or a scenario.json
+    it cannot read, is left to validate.
 
     No symbolic link inside the repository is followed; the path that leads to the repository
     may go through one."""
@@ -281,6 +283,9 @@ def check_templates(ctx: click.Context, entries: tuple[Path, ...]) -> None:
             sources,
             default_branch=lambda repository: github(repository).default_branch(),
             compared=lambda repository, branch, commit: github(repository).compared(branch, commit),
+            pull_with_head=lambda repository, commit: github(repository).pull_request_with_head(
+                commit
+            ),
         )
         return Report("check-templates", findings)
 
