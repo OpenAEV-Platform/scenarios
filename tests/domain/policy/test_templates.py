@@ -11,7 +11,11 @@ import pytest
 from scenario_tools.domain.policy.registry import policy_findings
 from scenario_tools.domain.policy.rule import PolicyData
 from scenario_tools.domain.policy.rules.templates import RULE
-from scenario_tools.domain.policy.templates import PinnedTemplate, TemplateSources
+from scenario_tools.domain.policy.templates import (
+    PinnedTemplate,
+    ReviewedCommit,
+    TemplateSources,
+)
 from scenario_tools.domain.shared.finding import MESSAGE_LIMIT, Finding, Severity
 from tests.domain.policy.cases import (
     COMMIT,
@@ -458,3 +462,110 @@ def test_the_repository_named_is_the_allowed_one_the_link_leads_to() -> None:
 def test_a_link_this_rule_refuses_names_nothing(link: str) -> None:
     assert _sources().problem(link) is not None
     assert _sources().pinned(link) is None
+
+
+# The commits off a repository's default branch the maintainers reviewed: a template proposed
+# upstream, read at that commit, each listed in a pull request a code owner approves.
+
+REVIEWED: dict[str, Any] = {
+    "repository": "projectdiscovery/nuclei-templates",
+    "commit": COMMIT,
+    "pull_request": 17680,
+    "justification": "read at this commit: one read-only GET, version-range matchers",
+}
+
+
+def _with_reviewed(*reviewed: object) -> dict[str, Any]:
+    return {**TEMPLATES, "reviewed_commits": list(reviewed)}
+
+
+def test_no_reviewed_commit_by_default() -> None:
+    assert _sources().reviewed == ()
+    assert _sources().review_of(PinnedTemplate("projectdiscovery/nuclei-templates", COMMIT)) is None
+
+
+def test_a_reviewed_commit_is_read() -> None:
+    sources = TemplateSources.from_document(_with_reviewed(REVIEWED))
+
+    [reviewed] = sources.reviewed
+    assert reviewed == ReviewedCommit(
+        PinnedTemplate("projectdiscovery/nuclei-templates", COMMIT),
+        17680,
+        REVIEWED["justification"],
+    )
+    assert sources.review_of(PinnedTemplate("projectdiscovery/nuclei-templates", COMMIT)) == (
+        reviewed
+    )
+    assert sources.review_of(PinnedTemplate("projectdiscovery/nuclei-templates", "f" * 40)) is None
+
+
+def test_the_reviewed_commits_must_be_a_list() -> None:
+    with pytest.raises(ValueError, match=r"^nuclei-templates: reviewed_commits must be a list$"):
+        TemplateSources.from_document({**TEMPLATES, "reviewed_commits": {}})
+
+
+@pytest.mark.parametrize(
+    ("change", "problem"),
+    [
+        (
+            {"extra": 1},
+            "a reviewed commit is a repository, a commit, a pull_request and a justification",
+        ),
+        (
+            {"repository": "someone/templates"},
+            "its repository is not one github_repositories lists",
+        ),
+        (
+            {"commit": "main"},
+            "its commit is not a full hash, 40 hexadecimal characters in lower case",
+        ),
+        (
+            {"commit": COMMIT.upper()},
+            "its commit is not a full hash, 40 hexadecimal characters in lower case",
+        ),
+        ({"pull_request": 0}, "its pull_request is not a pull request number"),
+        ({"pull_request": "17680"}, "its pull_request is not a pull request number"),
+        ({"pull_request": True}, "its pull_request is not a pull request number"),
+        (
+            {"justification": "too short"},
+            "its justification is not one line of 20 to 200 characters",
+        ),
+        ({"justification": "x" * 201}, "its justification is not one line of 20 to 200 characters"),
+        (
+            {"justification": "two lines of a justification\nthat is long"},
+            "its justification is not one line of 20 to 200 characters",
+        ),
+        ({"justification": None}, "its justification is not one line of 20 to 200 characters"),
+        ({"justification": "x" * 19}, "its justification is not one line of 20 to 200 characters"),
+        (
+            {"justification": "a carriage\rreturn in the line"},
+            "its justification is not one line of 20 to 200 characters",
+        ),
+    ],
+)
+def test_a_malformed_reviewed_commit_is_refused(change: dict[str, Any], problem: str) -> None:
+    reviewed = {**REVIEWED, **change}
+
+    with pytest.raises(ValueError, match=r"^nuclei-templates: reviewed_commits #1: ") as raised:
+        TemplateSources.from_document(_with_reviewed(REVIEWED | {"commit": "f" * 40}, reviewed))
+
+    assert str(raised.value) == f"nuclei-templates: reviewed_commits #1: {problem}"
+
+
+def test_a_reviewed_commit_is_listed_once() -> None:
+    with pytest.raises(ValueError, match=r"^nuclei-templates: reviewed_commits #1: ") as raised:
+        TemplateSources.from_document(_with_reviewed(REVIEWED, REVIEWED))
+
+    assert str(raised.value) == "nuclei-templates: reviewed_commits #1: it is listed twice"
+
+
+@pytest.mark.parametrize(
+    "change", [{"pull_request": 1}, {"justification": "x" * 20}, {"justification": "x" * 200}]
+)
+def test_a_reviewed_commit_at_its_bounds_is_read(change: dict[str, Any]) -> None:
+    [reviewed] = TemplateSources.from_document(_with_reviewed({**REVIEWED, **change})).reviewed
+
+    assert (reviewed.pull_request, reviewed.justification) == (
+        change.get("pull_request", 17680),
+        change.get("justification", REVIEWED["justification"]),
+    )

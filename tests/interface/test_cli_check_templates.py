@@ -128,15 +128,44 @@ def test_an_entry_without_a_scenario_is_left_to_validate(
     assert asked == []
 
 
-def test_the_head_of_an_upstream_pull_request_is_information(
+def test_the_head_of_an_upstream_pull_request_blocks_and_names_it(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     root = _repository(tmp_path, PINNED.replace(COMMIT, FORK))
 
     result, asked = _run(monkeypatch, root, {FORK: "diverged"}, {FORK: 17680})
 
+    assert result.exit_code == 1, result.output
+    [finding] = json.loads(result.output)["findings"]
+    assert (finding["code"], finding["severity"]) == ("POL-012", "blocking")
+    assert f"{UPSTREAM}#17680" in finding["message"]
+    assert "reviewed_commits" in finding["message"]
+    assert asked[-1] == ("pull", UPSTREAM, FORK)
+
+
+def test_a_commit_the_policy_data_lists_as_reviewed_is_information(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    root = _repository(tmp_path, PINNED.replace(COMMIT, FORK))
+    data = root / "policy" / "data" / "nuclei-templates.yaml"
+    data.write_text(
+        data.read_text(encoding="utf-8").replace(
+            "reviewed_commits: []",
+            "reviewed_commits:\n"
+            f"  - repository: {UPSTREAM}\n"
+            f"    commit: {FORK}\n"
+            "    pull_request: 17680\n"
+            "    justification: read at this commit, one read-only GET\n",
+        ),
+        encoding="utf-8",
+    )
+
+    result, asked = _run(monkeypatch, root, {FORK: "diverged"}, {FORK: 17680})
+
     assert result.exit_code == 0, result.output
     [finding] = json.loads(result.output)["findings"]
     assert (finding["code"], finding["severity"]) == ("POL-012", "info")
-    assert f"{UPSTREAM}#17680" in finding["message"]
-    assert asked[-1] == ("pull", UPSTREAM, FORK)
+    assert finding["message"] == (
+        f"reviewed template commit of {UPSTREAM}#17680: read at this commit, one read-only GET"
+    )
+    assert not any(step[0] == "pull" for step in asked)

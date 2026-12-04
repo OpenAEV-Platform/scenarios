@@ -7,15 +7,22 @@ repository never held what it names. So GitHub is asked, once for each repositor
 how the commit compares with the repository's default branch: the branch must hold it. A link
 POL-012 refuses is left to it, and a scenario that cannot be read to the checks of validate.
 
-One exception: a commit that is the head of a pull request of the repository, open or merged,
-is a template proposed upstream and not merged yet. It is reported, without blocking, so that
-the human reviewer reads the template at that commit before approving. Any other commit off
-the branch still blocks.
+One exception: a commit the maintainers reviewed, which policy/data/nuclei-templates.yaml lists
+under reviewed_commits, a template proposed upstream and not merged yet that a maintainer read
+at that commit. It is reported, without blocking. The list is the base branch's: a commit is
+added in a pull request of its own, which a code owner of the policy data approves. A commit
+that is the head of a pull request of the repository, open or merged, and is not listed still
+blocks, its finding naming that pull request, since anyone can open one.
 """
 
 from collections.abc import Callable, Iterable, Mapping
 
-from scenario_tools.domain.policy.templates import TEMPLATE_URL, PinnedTemplate, TemplateSources
+from scenario_tools.domain.policy.templates import (
+    TEMPLATE_URL,
+    PinnedTemplate,
+    ReviewedCommit,
+    TemplateSources,
+)
 from scenario_tools.domain.shared.finding import Finding, Severity
 from scenario_tools.domain.shared.stored import injects
 
@@ -26,9 +33,16 @@ HELD = frozenset({"identical", "behind"})  # the commit is the branch's head, or
 
 def _proposed(pinned: PinnedTemplate, pull: int) -> str:
     return (
-        f"this Nuclei template link names the head commit of {pinned.repository}#{pull}, a pull "
-        "request not merged: read the template at that commit before approving, since the "
-        "repository's maintainers have not reviewed it"
+        f"this Nuclei template link names the head commit of {pinned.repository}#{pull}, not "
+        "merged nor reviewed: a maintainer reads the template at that commit, then lists it "
+        "under reviewed_commits in policy/data/nuclei-templates.yaml, in a pull request of its own"
+    )
+
+
+def _reviewed(review: ReviewedCommit) -> str:
+    return (
+        f"reviewed template commit of {review.pinned.repository}#{review.pull_request}: "
+        f"{review.justification}"
     )
 
 
@@ -57,8 +71,9 @@ def template_commit_findings(
     ``sources`` its default branch does not hold. ``default_branch`` gives the name of a
     repository's default branch, and ``compared`` how a commit compares with a branch of a
     repository, as GitHub says it, ``None`` for a commit no repository of its network holds.
+    A commit the maintainers reviewed, of ``sources``, is reported without blocking. Otherwise
     ``pull_with_head`` gives the number of a pull request of a repository, open or merged, whose
-    head is a commit, if any: such a commit is reported for the reviewer, without blocking."""
+    head is a commit, if any, for the blocking finding to name it."""
     branches: dict[str, str] = {}
     statuses: dict[PinnedTemplate, str | None] = {}
     pulls: dict[PinnedTemplate, int | None] = {}
@@ -79,13 +94,13 @@ def template_commit_findings(
             if status in HELD:
                 continue
             field = f"{found.pointer}/{_CONTENT}/{TEMPLATE_URL}"
+            review = sources.review_of(pinned) if status is not None else None
+            if review is not None:
+                findings.append(Finding(CODE, Severity.INFO, path, field, _reviewed(review)))
+                continue
             if status is not None and pinned not in pulls:
                 pulls[pinned] = pull_with_head(pinned.repository, pinned.commit)
             pull = pulls.get(pinned)
-            if pull is not None:
-                findings.append(Finding(CODE, Severity.INFO, path, field, _proposed(pinned, pull)))
-                continue
-            findings.append(
-                Finding(CODE, Severity.BLOCKING, path, field, _message(pinned, branch, status))
-            )
+            message = _message(pinned, branch, status) if pull is None else _proposed(pinned, pull)
+            findings.append(Finding(CODE, Severity.BLOCKING, path, field, message))
     return tuple(findings)

@@ -156,7 +156,9 @@ def test_github_is_never_asked_of_a_link_pol_012_does_not_let_through(stored: ob
 
 
 @pytest.mark.parametrize("status", ["ahead", "diverged"])
-def test_the_head_of_an_upstream_pull_request_is_reported_without_blocking(status: str) -> None:
+def test_the_head_of_an_upstream_pull_request_blocks_until_the_maintainers_review_it(
+    status: str,
+) -> None:
     link = PINNED.replace(COMMIT, FORK)
     github = _GitHub({FORK: status}, pulls={FORK: 17680})
 
@@ -164,17 +166,78 @@ def test_the_head_of_an_upstream_pull_request_is_reported_without_blocking(statu
 
     assert (finding.code, finding.severity, finding.path, finding.field) == (
         "POL-012",
-        Severity.INFO,
+        Severity.BLOCKING,
         PATH,
         FIELD,
     )
     assert finding.message == (
-        f"this Nuclei template link names the head commit of {UPSTREAM}#17680, a pull request "
-        "not merged: read the template at that commit before approving, since the repository's "
-        "maintainers have not reviewed it"
+        f"this Nuclei template link names the head commit of {UPSTREAM}#17680, not merged nor "
+        "reviewed: a maintainer reads the template at that commit, then lists it under "
+        "reviewed_commits in policy/data/nuclei-templates.yaml, in a pull request of its own"
     )
     assert FORK not in finding.message  # the link is never quoted
     assert github.asked[-1] == ("pull", UPSTREAM, FORK)
+
+
+@pytest.mark.parametrize("status", ["ahead", "diverged"])
+def test_a_commit_the_maintainers_reviewed_is_reported_without_blocking(status: str) -> None:
+    link = PINNED.replace(COMMIT, FORK)
+    github = _GitHub({FORK: status}, pulls={FORK: 17680})
+    sources = TemplateSources.from_document(
+        {
+            **TEMPLATES,
+            "reviewed_commits": [
+                {
+                    "repository": UPSTREAM,
+                    "commit": FORK,
+                    "pull_request": 17680,
+                    "justification": "read at this commit: one read-only GET",
+                }
+            ],
+        }
+    )
+
+    [finding] = template_commit_findings(
+        [(PATH, _stored(link))],
+        sources,
+        default_branch=github.default_branch,
+        compared=github.compared,
+        pull_with_head=github.pull_with_head,
+    )
+
+    assert (finding.code, finding.severity, finding.field) == ("POL-012", Severity.INFO, FIELD)
+    assert finding.message == (
+        f"reviewed template commit of {UPSTREAM}#17680: read at this commit: one read-only GET"
+    )
+    assert not any(step[0] == "pull" for step in github.asked)  # the list is enough
+
+
+def test_a_reviewed_commit_no_repository_holds_still_blocks() -> None:
+    github = _GitHub({FORK: None})
+    sources = TemplateSources.from_document(
+        {
+            **TEMPLATES,
+            "reviewed_commits": [
+                {
+                    "repository": UPSTREAM,
+                    "commit": FORK,
+                    "pull_request": 17680,
+                    "justification": "read at this commit: one read-only GET",
+                }
+            ],
+        }
+    )
+
+    [finding] = template_commit_findings(
+        [(PATH, _stored(PINNED.replace(COMMIT, FORK)))],
+        sources,
+        default_branch=github.default_branch,
+        compared=github.compared,
+        pull_with_head=github.pull_with_head,
+    )
+
+    assert finding.severity is Severity.BLOCKING
+    assert "no repository of" in finding.message
 
 
 def test_a_commit_off_the_branch_and_no_pull_request_s_head_still_blocks() -> None:
@@ -204,5 +267,5 @@ def test_a_pull_request_is_looked_for_once_for_each_commit() -> None:
 
     found = _all(github, (PATH, _stored(link, link)), ("scenarios/b/scenario.json", _stored(link)))
 
-    assert [f.severity for f in found] == [Severity.INFO] * 3
+    assert [f.severity for f in found] == [Severity.BLOCKING] * 3
     assert [step for step in github.asked if step[0] == "pull"] == [("pull", UPSTREAM, FORK)]
