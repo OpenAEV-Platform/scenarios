@@ -43,15 +43,19 @@ def test_the_platform_and_the_injectors_are_one_release() -> None:
     assert len(set(tags.values())) == 1, tags
 
 
-def test_the_gate_job_runs_this_platform_and_no_file_of_the_pull_request() -> None:
-    job = WORKFLOW["jobs"]["import-gate"]
-    steps = job["steps"]
-    checkouts = [step for step in steps if step.get("uses", "").startswith("actions/checkout@")]
-    assert [step["with"]["ref"] for step in checkouts] == [
-        "${{ github.event.pull_request.base.sha }}"
-    ]
-    assert job["needs"] == "entries"
-    scripts = "\n".join(str(step.get("run", "")) for step in steps)
+def test_the_gate_runs_in_the_required_job_on_this_platform_and_no_file_of_the_pull_request() -> (
+    None
+):
+    """The gate is part of "Pull request entries", the check main requires: an import that fails
+    fails it, and no other job, which main would not require, can hold the gate."""
+    assert list(WORKFLOW["jobs"]) == ["entries"]
+    job = WORKFLOW["jobs"]["entries"]
+    assert job["name"] == "Pull request entries"
+    names = [step.get("name", "") for step in job["steps"]]
+    gate = job["steps"][names.index("See whether there is anything to import") :]
+    assert not [step for step in gate if "uses" in step]  # no checkout, no artifact
+    scripts = "\n".join(str(step.get("run", "")) for step in gate)
     assert "--file .github/import-gate/compose.yml" in scripts
     assert "pull/" not in scripts
     assert "secrets." not in str(job)
+    assert "artifact" not in str(job)  # the archives stay on the runner that built them

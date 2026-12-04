@@ -81,8 +81,17 @@ def test_the_entries_are_taken_before_they_are_checked_and_scanned_whatever_vali
         assert step["if"] == "${{ !cancelled() }}"
     # Last, and only once every check passed: the import gate imports validated entries only.
     assert "if" not in STEPS[archives]
+    assert names[archives + 1 :] == [
+        "See whether there is anything to import",
+        "Start a clean platform",
+        "Wait for the injectors to register",
+        "Import each archive",
+        "Stop the platform",
+    ]
     assert "if" not in STEPS[archives + 1]
-    assert names[archives + 2 :] == []
+    for step in STEPS[archives + 2 : -1]:
+        assert step["if"] == "${{ env.IMPORT_GATE == 'on' }}"
+    assert STEPS[-1]["if"] == "${{ always() && env.IMPORT_GATE == 'on' }}"
 
 
 def _copy_script() -> str:
