@@ -208,6 +208,7 @@ jobs:
           - share: verification payloads and release output
             mutants: >-
               scenario_tools.domain.verification.held_payloads.
+              scenario_tools.domain.verification.imported_injects.
               scenario_tools.domain.verification.payload_catalogue.
               scenario_tools.domain.verification.payload_version.
               scenario_tools.domain.verification.release_output.
