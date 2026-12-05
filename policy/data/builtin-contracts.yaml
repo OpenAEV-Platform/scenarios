@@ -32,6 +32,12 @@ contracts:
     needs_executor: false
     platforms: []
     copy_sha256: 9ef8a99cc1085100e5989f2e857b81652659f455d6d3b63998b2d015a9f16c48
+  - id: 8f3c2a71-5d4e-4b9a-a6c1-3e7f90d2b154
+    name: TLS and post-quantum readiness check
+    injector_type: openaev_tls_pqc
+    needs_executor: false
+    platforms: []
+    copy_sha256: 223519de0fd89d3857f06d572caf79a7a600fece58f57750a63a3ca32ba0ec64
   - id: 93d27459-68d0-43b1-ad65-eacc3cfa5cf7
     name: Nmap - TCP Connect Scan
     injector_type: openaev_nmap
@@ -44,9 +50,21 @@ contracts:
     needs_executor: false
     platforms: []
     copy_sha256: 529fa4663afb81cf76532d54b5cebfd95ab2e0722074f0ab022d49428935125e
+  - id: 9c5d4e7f-3d44-4f51-8e60-4b5c6d7e8f92
+    name: Censys - Domain discovery
+    injector_type: openaev_censys
+    needs_executor: false
+    platforms: []
+    copy_sha256: ef6cb1af4acd5183d770f29cf57025e053f2925917f6b58f485aa8499363c6ee
   - id: a4eb02bd-3c9f-4a97-b9a1-54a9b7a7f21e
     name: Nuclei - Misconfigurations
     injector_type: openaev_nuclei
     needs_executor: false
     platforms: []
     copy_sha256: 6dc0d7741d219891665ad2ec6d3f15edc8a1ff5e7f0530cfc1376863760471d7
+  - id: faf73809-1128-4192-aa90-a08828f8ace5
+    name: Shodan - Domain discovery
+    injector_type: openaev_shodan
+    needs_executor: false
+    platforms: []
+    copy_sha256: 8ce442df4df64e1f8a4cd1053ae2aa1fb809a7b1c5d6f41a717377742e89214c
