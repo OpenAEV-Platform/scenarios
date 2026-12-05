@@ -1,0 +1,49 @@
+schema_version: 1
+external_id: bb91e592-5910-4f05-8aba-8f5c47db1d72
+version: 1.0.0
+status: VERIFIED
+name: Post-quantum readiness - discovery and TLS validation
+description: |-
+  Find the internet-facing hosts of a domain, including forgotten ones, and check whether each one is ready for post-quantum cryptography.
+
+  Censys, then Shodan five minutes later, enumerate the hosts of the seed domain and create them as assets. Censys tags a host `pqc-scope:in-scope` when one of its names is the seed or a subdomain of it, and `pqc-scope:to-confirm` otherwise. Thirty minutes after the start, the TLS and post-quantum readiness injector checks every asset of the target group, discovered or added by hand. It checks that the hybrid key exchange X25519MLKEM768 is negotiated, that no protocol older than TLS 1.2 is accepted, and the certificate algorithms. Each problem becomes a finding on its asset; a ready endpoint creates none.
+
+  Before the first run:
+  - replace `example.com` with your domain in the two discovery injects and in the **Scope domains** of the TLS check, which keeps the probes inside that domain whatever lands in the group;
+  - target the TLS check at a dynamic asset group on the tag `pqc-scope:in-scope`, and add the hosts you want checked by hand with that tag;
+  - schedule the scenario daily, so that every new asset is checked the next day.
+
+  Shodan Domain discovery has no scope guard of its own, and the platform does not retag an asset that already exists, so keep **Scope domains** set. The 30 minute gap must stay longer than the two discovery runs. Shodan domain search needs a paid plan with query credits, and Censys the Search API v2 credentials.
+severity: medium
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Generic
+threat:
+  ttps:
+  - T1596
+  - T1595
+sources:
+- url: https://attack.mitre.org/techniques/T1596/
+  tlp: TLP:CLEAR
+  title: 'MITRE ATT&CK T1596: Search Open Technical Databases'
+- url: https://attack.mitre.org/techniques/T1595/
+  tlp: TLP:CLEAR
+  title: 'MITRE ATT&CK T1595: Active Scanning'
+- url: https://csrc.nist.gov/pubs/fips/203/final
+  tlp: TLP:CLEAR
+  title: 'NIST FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard'
+targets:
+- placeholder: pqc-in-scope-assets
+  description: The dynamic asset group of the hosts to check, on the tag pqc-scope:in-scope that the Censys discovery sets, plus the hosts added by hand with that tag; none ships with the scenario.
+requires:
+  openaev: '>=3.261204.0'
+  edition: CE
+  injectors:
+  - openaev_censys
+  - openaev_shodan
+  - openaev_tls_pqc
+  executors: []
+payloads: []
+generated_by: validation run 2026-12-05
