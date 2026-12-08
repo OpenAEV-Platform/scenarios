@@ -33,7 +33,8 @@ class Platform:
     silent: bool = False  # read the request, then close without any answer
     received: list[Received] = field(default_factory=list)
     # Answers by method and path prefix, before the default answer: what a test that calls several
-    # endpoints sets, each request given to the function that answers it.
+    # endpoints sets, each request given to the function that answers it. A prefix that ends with
+    # "$" matches its path exactly.
     routes: list[tuple[str, str, Callable[[Received], tuple[int, bytes]]]] = field(
         default_factory=list
     )
@@ -56,7 +57,10 @@ def _handler(platform: Platform) -> type[BaseHTTPRequestHandler]:
             )
             time.sleep(platform.delay)
             for method, prefix, answer in platform.routes:
-                if self.command == method and self.path.startswith(prefix):
+                exact = prefix.endswith("$")
+                if self.command == method and (
+                    self.path == prefix[:-1] if exact else self.path.startswith(prefix)
+                ):
                     status, body = answer(platform.received[-1])
                     self.send_response(status)
                     self.send_header("Content-Length", str(len(body)))

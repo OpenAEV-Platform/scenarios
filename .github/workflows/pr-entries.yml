@@ -25,7 +25,7 @@ jobs:
   entries:
     name: Pull request entries
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Check out the base branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -297,3 +297,106 @@ jobs:
               >> "$GITHUB_STEP_SUMMARY"
           fi
           exit "$status"
+
+      - name: Build the import archive of each changed entry
+        run: |
+          set -euo pipefail
+          # Only once every check above passed: the import gate imports the archive a consumer
+          # would, of entries already validated and scanned. It is part of this job, the check
+          # the default branch requires, so an import that fails fails the check.
+          mkdir -p -- "$RUNNER_TEMP/archives"
+          : > "$RUNNER_TEMP/archives/entries.tsv"  # none, for a pull request that changes no entry
+          mapfile -d '' entries < "$RUNNER_TEMP/entries"
+          index=0
+          for entry in "${entries[@]}"; do
+            index=$((index + 1))
+            uv run --frozen --no-dev scenario-tools archive "$entry" \
+              --out "$RUNNER_TEMP/archives/$index.zip"
+            printf '%s\t%s\n' "$index" "$entry" >> "$RUNNER_TEMP/archives/entries.tsv"
+          done
+
+      # The import gate: each archive built above, imported on a clean platform started here, its
+      # images pinned by digest in .github/import-gate/compose.yml, the base branch's file; of the
+      # pull request it reads only the archives the base branch's tools built from its entries.
+      # openaev import compares the scenario created with the archive: nothing may be left out.
+      - name: See whether there is anything to import
+        run: |
+          set -euo pipefail
+          if [ -s "$RUNNER_TEMP/archives/entries.tsv" ]; then
+            echo "IMPORT_GATE=on" >> "$GITHUB_ENV"
+          else
+            echo "No entry is added or changed: nothing to import." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Start a clean platform
+        if: ${{ env.IMPORT_GATE == 'on' }}
+        run: |
+          set -euo pipefail
+          # Credentials drawn for this run only, never a secret of the repository.
+          umask 077
+          random() { openssl rand -hex 16; }
+          {
+            echo "POSTGRES_USER=gate"
+            echo "POSTGRES_PASSWORD=$(random)"
+            echo "MINIO_ROOT_USER=gate$(openssl rand -hex 4)"
+            echo "MINIO_ROOT_PASSWORD=$(random)"
+            echo "RABBITMQ_DEFAULT_USER=gate"
+            echo "RABBITMQ_DEFAULT_PASS=$(random)"
+            echo "OPENAEV_ADMIN_PASSWORD=$(random)"
+            echo "OPENAEV_ADMIN_TOKEN=$(cat /proc/sys/kernel/random/uuid)"
+            echo "OPENAEV_HEALTHCHECK_KEY=$(random)"
+            echo "OPENAEV_ADMIN_ENCRYPTION_KEY=$(random)"
+            echo "OPENAEV_ADMIN_ENCRYPTION_SALT=$(random)"
+            echo "INJECTOR_NUCLEI_ID=$(cat /proc/sys/kernel/random/uuid)"
+            echo "INJECTOR_NMAP_ID=$(cat /proc/sys/kernel/random/uuid)"
+          } > "$RUNNER_TEMP/gate.env"
+          docker compose -p gate --env-file "$RUNNER_TEMP/gate.env" \
+            --file .github/import-gate/compose.yml up --detach --wait --wait-timeout 600
+
+      - name: Wait for the injectors to register
+        if: ${{ env.IMPORT_GATE == 'on' }}
+        run: |
+          set -euo pipefail
+          token=$(sed -n 's/^OPENAEV_ADMIN_TOKEN=//p' "$RUNNER_TEMP/gate.env")
+          echo "::add-mask::$token"
+          for _ in $(seq 60); do
+            types=$(curl -sf -H "Authorization: Bearer $token" http://127.0.0.1:8080/api/injectors \
+              | jq -r '.[].injector_type' 2>/dev/null || true)
+            if grep -qx openaev_nuclei <<< "$types" && grep -qx openaev_nmap <<< "$types"; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "the injectors did not register on the gate platform within 5 minutes" >&2
+          exit 1
+
+      - name: Import each archive
+        if: ${{ env.IMPORT_GATE == 'on' }}
+        run: |
+          set -uo pipefail
+          token=$(sed -n 's/^OPENAEV_ADMIN_TOKEN=//p' "$RUNNER_TEMP/gate.env")
+          echo "::add-mask::$token"
+          status=0
+          echo "## Import gate" >> "$GITHUB_STEP_SUMMARY"
+          while IFS=$'\t' read -r index entry; do
+            case "$index" in ''|*[!0-9]*) echo "refused, not an archive index: $index" >&2; exit 1 ;; esac
+            OPENAEV_URL=http://127.0.0.1:8080 OPENAEV_TOKEN="$token" \
+              uv run --frozen --no-dev scenario-tools openaev import \
+              "$RUNNER_TEMP/archives/$index.zip" > "$RUNNER_TEMP/import" 2>&1 || status=1
+            {
+              echo
+              echo "### $entry"
+              echo
+              sed 's/^/    /' "$RUNNER_TEMP/import"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "$entry:"
+            cat "$RUNNER_TEMP/import"
+          done < "$RUNNER_TEMP/archives/entries.tsv"
+          exit "$status"
+
+      - name: Stop the platform
+        if: ${{ always() && env.IMPORT_GATE == 'on' }}
+        run: |
+          [ -f "$RUNNER_TEMP/gate.env" ] || exit 0
+          docker compose -p gate --env-file "$RUNNER_TEMP/gate.env" \
+            --file .github/import-gate/compose.yml down --volumes --timeout 30

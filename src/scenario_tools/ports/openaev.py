@@ -1,5 +1,5 @@
-"""The OpenAEV platform, as the tools use it: export a scenario, import an archive, and read
-what the import would reuse."""
+"""The OpenAEV platform, as the tools use it: export a scenario, import an archive, read what
+the import would reuse, and list the scenarios it holds."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -37,4 +37,8 @@ class OpenAEV(Protocol):
 
     def held_payloads(self, external_ids: frozenset[str]) -> Mapping[str, object]:
         """The payloads the platform holds under each of ``external_ids``, by external ID."""
+        ...
+
+    def scenario_ids(self) -> frozenset[str]:
+        """The IDs of every scenario the platform holds."""
         ...
