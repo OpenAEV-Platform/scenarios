@@ -37,7 +37,7 @@ contracts:
     injector_type: openaev_tls_pqc
     needs_executor: false
     platforms: []
-    copy_sha256: 223519de0fd89d3857f06d572caf79a7a600fece58f57750a63a3ca32ba0ec64
+    copy_sha256: 81a3b20903129055e437657036cec1c126b95f122c402c223a07dbe59f7136e7
   - id: 93d27459-68d0-43b1-ad65-eacc3cfa5cf7
     name: Nmap - TCP Connect Scan
     injector_type: openaev_nmap
@@ -55,7 +55,7 @@ contracts:
     injector_type: openaev_censys
     needs_executor: false
     platforms: []
-    copy_sha256: ef6cb1af4acd5183d770f29cf57025e053f2925917f6b58f485aa8499363c6ee
+    copy_sha256: 85ed7a37d931384bd15ef27dcd0bc96b2b8da3e9584f03cb22b51874d9a450ae
   - id: a4eb02bd-3c9f-4a97-b9a1-54a9b7a7f21e
     name: Nuclei - Misconfigurations
     injector_type: openaev_nuclei
@@ -67,4 +67,4 @@ contracts:
     injector_type: openaev_shodan
     needs_executor: false
     platforms: []
-    copy_sha256: 8ce442df4df64e1f8a4cd1053ae2aa1fb809a7b1c5d6f41a717377742e89214c
+    copy_sha256: c07fa0cb3e7057818c60d8d993497a1a9fe1244a0aec1ce07561bcdc5a07cebd
