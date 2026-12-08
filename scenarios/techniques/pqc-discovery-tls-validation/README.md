@@ -6,14 +6,16 @@ Version 1\.0\.0 · VERIFIED · time\-based
 
 Find the internet\-facing hosts of a domain\, including forgotten ones\, and check whether each one is ready for post\-quantum cryptography\.
 
-Censys\, then Shodan five minutes later\, enumerate the hosts of the seed domain and create them as assets\. Censys tags a host \`pqc\-scope\:in\-scope\` when one of its names is the seed or a subdomain of it\, and \`pqc\-scope\:to\-confirm\` otherwise\. Thirty minutes after the start\, the TLS and post\-quantum readiness injector checks every asset of the target group\, discovered or added by hand\. It checks that the hybrid key exchange X25519MLKEM768 is negotiated\, that no protocol older than TLS 1\.2 is accepted\, and the certificate algorithms\. Each problem becomes a finding on its asset\; a ready endpoint creates none\.
+Censys\, then Shodan five minutes later\, enumerate the hosts of the seed domain and create them as assets\. Censys tags a host \`pqc\-scope\:in\-scope\` when one of its names is the seed or a subdomain of it\, and \`pqc\-scope\:to\-confirm\` otherwise\. Shodan tags the hosts it creates \`source\:shodan\.io\`\. Thirty minutes after the start\, the TLS and post\-quantum readiness injector checks every asset of the target group\, discovered or added by hand\. It checks that the hybrid key exchange X25519MLKEM768 is negotiated\, that no protocol older than TLS 1\.2 is accepted\, and the certificate algorithms\. Each problem becomes a finding on its asset\, and each asset gets a vulnerability expectation\: not vulnerable when every endpoint is ready\.
 
 Before the first run\:\
 \- replace \`example\.com\` with your domain in the two discovery injects and in the \*\*Scope domains\*\* of the TLS check\, which keeps the probes inside that domain whatever lands in the group\;\
-\- target the TLS check at a dynamic asset group on the tag \`pqc\-scope\:in\-scope\`\, and add the hosts you want checked by hand with that tag\;\
+\- target the TLS check at a dynamic asset group whose filter is the tag \`pqc\-scope\:in\-scope\` or the tag \`source\:shodan\.io\`\, so that the hosts only Shodan finds are checked too\, and add the hosts you want checked by hand with the first tag\;\
 \- schedule the scenario daily\, so that every new asset is checked the next day\.
 
-Shodan Domain discovery has no scope guard of its own\, and the platform does not retag an asset that already exists\, so keep \*\*Scope domains\*\* set\. The 30 minute gap must stay longer than the two discovery runs\. Shodan domain search needs a paid plan with query credits\, and Censys the Search API v2 credentials\.
+Shodan has no scope guard of its own \(a shared address can bring another domain\'s host\, and other scenarios use the same tag\)\, and the platform does not retag an existing asset\: keep \*\*Scope domains\*\* set\, so that the TLS check probes only the seed domain\. The 30 minute gap must stay longer than the two discovery runs\.
+
+The injectors must be at release 3\.261207\.1 or later\, the first with the scoped Censys discovery and the \*\*Scope domains\*\* guard\. Shodan domain search needs a paid plan with query credits\, and Censys a personal access token for the Censys Platform API\.
 
 ## At a glance
 
@@ -37,7 +39,7 @@ Shodan Domain discovery has no scope guard of its own\, and the platform does no
 
 ## Requirements
 
-- OpenAEV: \>\=3\.261204\.0
+- OpenAEV: \>\=3\.261207\.1
 - Edition: CE
 - Injectors: openaev\_censys, openaev\_shodan, openaev\_tls\_pqc
 - Executors: none
@@ -56,7 +58,7 @@ None.
 
 ## Targets to fill in
 
-- pqc\-in\-scope\-assets: The dynamic asset group of the hosts to check\, on the tag pqc\-scope\:in\-scope that the Censys discovery sets\, plus the hosts added by hand with that tag\; none ships with the scenario\.
+- pqc\-in\-scope\-assets: The dynamic asset group of the hosts to check\, on the tag pqc\-scope\:in\-scope that the Censys discovery sets or the tag source\:shodan\.io that the Shodan discovery sets\, plus the hosts added by hand with the first tag\; none ships with the scenario\.
 
 ## Versions
 
