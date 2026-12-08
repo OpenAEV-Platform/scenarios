@@ -80,8 +80,14 @@ def openaev_export(ctx: click.Context, scenario_id: str, out: Path) -> None:
 
 @openaev.command(name="import")
 @click.argument("archive", type=click.Path(path_type=Path))
+@click.option(
+    "--without-licence",
+    is_flag=True,
+    help="The platform has no Enterprise licence: an archive whose scenario holds a workflow, "
+    "which it would refuse, is not sent, and an information (OAV-005) says so.",
+)
 @click.pass_context
-def openaev_import(ctx: click.Context, archive: Path) -> None:
+def openaev_import(ctx: click.Context, archive: Path, without_licence: bool) -> None:
     """Import ARCHIVE, once it passes the archive checks and nothing it embeds would be replaced
     by another payload the platform holds under the same identifier (OAV-002, as openaev check
     says); each inject the platform skips (OAV-001), or that the scenario it created lacks when
@@ -99,6 +105,7 @@ def openaev_import(ctx: click.Context, archive: Path) -> None:
             scenario_from_export(data, str(archive)),
             # The scenario created, as the platform exports it, read with the same checks.
             read=lambda exported: scenario_from_export(exported, f"{archive} (as imported)"),
+            licensed=not without_licence,
         )
 
     _emit(

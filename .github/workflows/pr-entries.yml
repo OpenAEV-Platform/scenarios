@@ -319,6 +319,9 @@ jobs:
       # images pinned by digest in .github/import-gate/compose.yml, the base branch's file; of the
       # pull request it reads only the archives the base branch's tools built from its entries.
       # openaev import compares the scenario created with the archive: nothing may be left out.
+      # The platform has no Enterprise licence, and this check holds no secret: an entry whose
+      # scenario holds a workflow, which only a licensed platform imports, is not imported, and
+      # the summary says so (OAV-005); every check above still applies to it.
       - name: See whether there is anything to import
         run: |
           set -euo pipefail
@@ -386,7 +389,7 @@ jobs:
           while IFS=$'\t' read -r index entry; do
             case "$index" in ''|*[!0-9]*) echo "refused, not an archive index: $index" >&2; exit 1 ;; esac
             OPENAEV_URL=http://127.0.0.1:8080 OPENAEV_TOKEN="$token" \
-              uv run --frozen --no-dev scenario-tools openaev import \
+              uv run --frozen --no-dev scenario-tools openaev import --without-licence \
               "$RUNNER_TEMP/archives/$index.zip" > "$RUNNER_TEMP/import" 2>&1 || status=1
             {
               echo

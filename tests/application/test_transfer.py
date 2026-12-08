@@ -350,3 +350,56 @@ def test_a_platform_that_cannot_list_its_scenarios_after_the_import_is_an_enviro
 
     with pytest.raises(EnvironmentProblemError, match=r"^the archive was imported, but"):
         _import(Forgetful())
+
+
+# A platform without an Enterprise licence refuses a workflow at import: told so, nothing is sent.
+
+WORKFLOW = {"scenario_workflow": {"workflow_steps": [{"step_name": "Scan"}]}}
+
+
+def test_a_workflow_is_never_sent_to_a_platform_without_a_licence() -> None:
+    platform = FakePlatform()
+
+    report = import_archive(
+        platform, b"archive", "build/scenario.zip", WORKFLOW, read=print, licensed=False
+    )
+
+    assert report.ok
+    [finding] = report.findings
+    assert (finding.code, finding.severity, finding.path) == (
+        "OAV-005",
+        Severity.INFO,
+        "build/scenario.zip",
+    )
+    assert "Enterprise licence" in finding.message
+    assert platform.calls == []  # nothing is asked, nothing is sent
+
+
+@pytest.mark.parametrize("empty", [None, {}, []])
+def test_a_scenario_without_a_workflow_is_imported_without_a_licence(empty: object) -> None:
+    platform = FakePlatform()
+    scenario = {"scenario_workflow": empty}
+
+    report = import_archive(
+        platform,
+        b"archive",
+        "build/scenario.zip",
+        scenario,
+        read=lambda _: scenario,
+        licensed=False,
+    )
+
+    assert report.ok
+    assert report.findings == ()
+    assert ("import", b"archive") in platform.calls
+
+
+def test_a_workflow_is_imported_on_a_licensed_platform() -> None:
+    platform = FakePlatform()
+
+    report = import_archive(
+        platform, b"archive", "build/scenario.zip", WORKFLOW, read=lambda _: WORKFLOW
+    )
+
+    assert report.findings == ()
+    assert ("import", b"archive") in platform.calls

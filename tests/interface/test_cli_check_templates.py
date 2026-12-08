@@ -154,6 +154,7 @@ def test_a_commit_the_policy_data_lists_as_reviewed_is_information(
             "reviewed_commits:\n"
             f"  - repository: {UPSTREAM}\n"
             f"    commit: {FORK}\n"
+            "    path: http/cves/2023/CVE-2023-22515.yaml\n"
             "    pull_request: 17680\n"
             "    justification: read at this commit, one read-only GET\n",
         ),

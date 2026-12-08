@@ -14,6 +14,7 @@ PATH = "scenarios/vulnerabilities/x/scenario.json"
 UPSTREAM = "projectdiscovery/nuclei-templates"
 FIELD = "/scenario_injects/0/inject_content/template_url"
 FORK = "90fa27fa51fcdc84cffb635016a31b79f8949406"  # an unmerged pull request's head, from a fork
+TEMPLATE_PATH = "http/cves/2023/CVE-2023-22515.yaml"  # the path PINNED gives
 
 
 def _stored(*links: object) -> dict[str, Any]:
@@ -190,6 +191,7 @@ def test_a_commit_the_maintainers_reviewed_is_reported_without_blocking(status: 
                 {
                     "repository": UPSTREAM,
                     "commit": FORK,
+                    "path": TEMPLATE_PATH,
                     "pull_request": 17680,
                     "justification": "read at this commit: one read-only GET",
                 }
@@ -212,6 +214,40 @@ def test_a_commit_the_maintainers_reviewed_is_reported_without_blocking(status: 
     assert not any(step[0] == "pull" for step in github.asked)  # the list is enough
 
 
+def test_another_template_of_a_reviewed_commit_still_blocks() -> None:
+    reviewed = PINNED.replace(COMMIT, FORK)
+    other = reviewed.replace(TEMPLATE_PATH, "http/cves/2023/unreviewed.yaml")
+    github = _GitHub({FORK: "diverged"}, pulls={FORK: 17680})
+    sources = TemplateSources.from_document(
+        {
+            **TEMPLATES,
+            "reviewed_commits": [
+                {
+                    "repository": UPSTREAM,
+                    "commit": FORK,
+                    "path": TEMPLATE_PATH,
+                    "pull_request": 17680,
+                    "justification": "read at this commit: one read-only GET",
+                }
+            ],
+        }
+    )
+
+    found = template_commit_findings(
+        [(PATH, _stored(reviewed, other))],
+        sources,
+        default_branch=github.default_branch,
+        compared=github.compared,
+        pull_with_head=github.pull_with_head,
+    )
+
+    assert [(f.severity, f.field) for f in found] == [
+        (Severity.INFO, FIELD),
+        (Severity.BLOCKING, FIELD.replace("/0/", "/1/")),
+    ]
+    assert "not merged nor reviewed" in found[1].message
+
+
 def test_a_reviewed_commit_no_repository_holds_still_blocks() -> None:
     github = _GitHub({FORK: None})
     sources = TemplateSources.from_document(
@@ -221,6 +257,7 @@ def test_a_reviewed_commit_no_repository_holds_still_blocks() -> None:
                 {
                     "repository": UPSTREAM,
                     "commit": FORK,
+                    "path": TEMPLATE_PATH,
                     "pull_request": 17680,
                     "justification": "read at this commit: one read-only GET",
                 }
