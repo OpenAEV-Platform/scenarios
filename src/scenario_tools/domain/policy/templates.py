@@ -17,7 +17,8 @@ from dataclasses import dataclass
 
 TEMPLATE_URL = "template_url"  # the field of an inject's content that holds a template's link
 
-_KEYS = ("github_repositories",)
+_KEYS = ("github_repositories", "reviewed_commits")
+_REVIEWED_KEYS = frozenset({"repository", "commit", "pull_request", "justification"})
 _SCHEME = "https://"
 # A GitHub account, 39 characters at most whose hyphens are single and inside, and one of its
 # repositories, in lower case; never "." nor "..".
@@ -39,10 +40,52 @@ class PinnedTemplate:
 
 
 @dataclass(frozen=True)
+class ReviewedCommit:
+    """A commit off its repository's default branch that the maintainers read and accept: the
+    head of a pull request of that repository, ``pull_request``, a template proposed upstream and
+    not merged yet, with why it is accepted."""
+
+    pinned: PinnedTemplate
+    pull_request: int
+    justification: str
+
+
+def _reviewed(item: object, repositories: tuple[str, ...]) -> ReviewedCommit:
+    """One reviewed commit of the data, or why it is refused."""
+    if not isinstance(item, Mapping) or set(item) != _REVIEWED_KEYS:
+        raise ValueError(
+            "a reviewed commit is a repository, a commit, a pull_request and a justification"
+        )
+    if item["repository"] not in repositories:
+        raise ValueError("its repository is not one github_repositories lists")
+    commit = item["commit"]
+    if not isinstance(commit, str) or not _COMMIT.fullmatch(commit):
+        raise ValueError("its commit is not a full hash, 40 hexadecimal characters in lower case")
+    number = item["pull_request"]
+    if type(number) is not int or number < 1:
+        raise ValueError("its pull_request is not a pull request number")
+    justification = item["justification"]
+    if (
+        not isinstance(justification, str)
+        or not 20 <= len(justification) <= 200
+        or "\n" in justification
+        or "\r" in justification
+    ):
+        raise ValueError("its justification is not one line of 20 to 200 characters")
+    return ReviewedCommit(PinnedTemplate(item["repository"], commit), number, justification)
+
+
+@dataclass(frozen=True)
 class TemplateSources:
-    """The GitHub repositories, as ``<owner>/<repository>``, a Nuclei template may come from."""
+    """The GitHub repositories, as ``<owner>/<repository>``, a Nuclei template may come from, and
+    the commits off their default branch the maintainers reviewed."""
 
     repositories: tuple[str, ...]
+    reviewed: tuple[ReviewedCommit, ...] = ()
+
+    def review_of(self, pinned: PinnedTemplate) -> ReviewedCommit | None:
+        """The maintainers' review of the commit ``pinned`` names, if they reviewed it."""
+        return next((found for found in self.reviewed if found.pinned == pinned), None)
 
     @classmethod
     def from_document(cls, document: object) -> "TemplateSources":
@@ -67,7 +110,20 @@ class TemplateSources:
                 "nuclei-templates: github_repositories must hold <owner>/<repository> names "
                 "in lower case"
             )
-        return cls(tuple(listed))
+        repositories = tuple(listed)
+        items = document.get("reviewed_commits", [])
+        if not isinstance(items, list):
+            raise ValueError("nuclei-templates: reviewed_commits must be a list")
+        reviewed: list[ReviewedCommit] = []
+        for index, item in enumerate(items):
+            try:
+                found = _reviewed(item, repositories)
+                if any(other.pinned == found.pinned for other in reviewed):
+                    raise ValueError("it is listed twice")
+            except ValueError as error:
+                raise ValueError(f"nuclei-templates: reviewed_commits #{index}: {error}") from None
+            reviewed.append(found)
+        return cls(repositories, tuple(reviewed))
 
     def _commit_and_path(self, rest: str) -> tuple[str, str] | None:
         """The allowed repository ``rest``, a link without its scheme, leads to, and what

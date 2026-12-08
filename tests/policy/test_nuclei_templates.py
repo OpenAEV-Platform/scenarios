@@ -24,3 +24,13 @@ def test_the_snapshots_read_the_same_list() -> None:
     assert YamlDataLoader(corpus).load("nuclei-templates") == YamlDataLoader(
         ROOT / "policy" / "data"
     ).load("nuclei-templates")
+
+
+def test_the_maintainers_reviewed_no_commit_off_the_default_branch_yet() -> None:
+    """Each commit listed under reviewed_commits is one a maintainer read, added in a pull request
+    of its own: the list starts empty."""
+    sources = TemplateSources.from_document(
+        YamlDataLoader(ROOT / "policy" / "data").load("nuclei-templates")
+    )
+
+    assert sources.reviewed == ()

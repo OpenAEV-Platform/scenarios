@@ -1,0 +1,40 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    ":semanticCommits",
+    "config:recommended"
+  ],
+  "labels": [
+    "dependencies",
+    "filigran team"
+  ],
+  "prConcurrentLimit": 2,
+  "baseBranchPatterns": [
+    "main"
+  ],
+  "timezone": "Europe/Paris",
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "enabled": true
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": [
+      "before 6am on monday"
+    ]
+  },
+  "packageRules": [
+    {
+      "matchJsonata": [
+        "$not($exists(isVulnerabilityAlert))"
+      ],
+      "enabled": false
+    },
+    {
+      "matchUpdateTypes": [
+        "lockFileMaintenance"
+      ],
+      "enabled": true
+    }
+  ]
+}

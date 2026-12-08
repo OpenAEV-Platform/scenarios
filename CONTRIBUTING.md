@@ -136,7 +136,13 @@ holds the rules and no input or output, the adapters talk to files, git and the 
 - **Checks.** Three checks must pass before a merge: the tools pipeline, the title, and the
   checks of the entries the pull request adds or changes. The title and entry checks run as the
   target branch has them, so that a pull request cannot change them; the tools pipeline runs the
-  pull request's own version, which the review covers.
+  pull request's own version, which the review covers. Once every other entry check passed,
+  the entries check ends with the **import gate**, so that a failed import fails it: it builds
+  the archive of each entry and imports it, with `openaev import`, on a clean platform started
+  in the job with the injectors the catalogue uses (the images of
+  [`.github/import-gate/compose.yml`](.github/import-gate/compose.yml), pinned by digest): an
+  inject the import leaves out fails it (`OAV-001`, `OAV-003`). An entry that needs another
+  injector needs that file to start it first.
 - **From a fork.** The title and entry checks run at once, as the target branch has them, with
   no secret and none of your pull request's code. The tools pipeline runs your pull request's
   code, so for a first contribution it waits until a maintainer approves the run. One of its

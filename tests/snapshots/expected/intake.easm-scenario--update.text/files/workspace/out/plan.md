@@ -1,5 +1,5 @@
 {
-  "base": "1b5fe2810322b9cf3e4707501539af96d30d0ecb",
+  "base": "dd250c7e69386df723955df9936f21ba966e16c8",
   "blocking": 0,
   "body": "Closes #3\n\nThe export gives the stored scenario.json again: nothing to propose.\n",
   "changed": false,
