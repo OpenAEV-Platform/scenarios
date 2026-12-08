@@ -61,7 +61,7 @@ services:
       retries: 60
 
   openaev:
-    image: openaev/platform:3.261126.1@sha256:9aee121f6a5e79819d13196b83bd4acda86436c6d79ecf8ce784e68f73dbb5f4
+    image: openaev/platform:3.261207.1@sha256:fb0779448477af19144e60ca953184b8e94e2951b70fec169724cdf7c7dba549
     environment:
       - OPENAEV_BASE-URL=http://localhost:8080
       - OPENAEV_AUTH-LOCAL-ENABLE=true
@@ -97,7 +97,7 @@ services:
       retries: 60
 
   injector-nuclei:
-    image: openaev/injector-nuclei:3.261126.1@sha256:442a3ed7f8b02af69470c89e28db7acd8218d6d9548417f51c535038a040d078
+    image: openaev/injector-nuclei:3.261207.1@sha256:2d343058ecd3f28df112fca7730de8a9b162b45a5faa51a5d7f658a4dd65bcfc
     environment:
       - OPENAEV_URL=http://openaev:8080
       - OPENAEV_TOKEN=${OPENAEV_ADMIN_TOKEN}
@@ -108,12 +108,49 @@ services:
       openaev: {condition: service_healthy}
 
   injector-nmap:
-    image: openaev/injector-nmap:3.261126.1@sha256:e59ca894034315bbc5585e7c2f1acbe291140f003a7ef3470f7015e1d19664d0
+    image: openaev/injector-nmap:3.261207.1@sha256:2e738f24b4acd9a9133cd8b8ac51a8b67066965b25857d3b212669004ff54c92
     environment:
       - OPENAEV_URL=http://openaev:8080
       - OPENAEV_TOKEN=${OPENAEV_ADMIN_TOKEN}
       - INJECTOR_ID=${INJECTOR_NMAP_ID}
       - INJECTOR_NAME=Nmap
+      - INJECTOR_LOG_LEVEL=info
+    depends_on:
+      openaev: {condition: service_healthy}
+
+  # Censys and Shodan start without an account: the gate registers their contracts and never
+  # runs an inject, so they are given a placeholder, never a key.
+  injector-censys:
+    image: openaev/injector-censys:3.261207.1@sha256:e49a58c6e0d69e9be7cffce87fc1270c852f9789afcab8d7610fe4b1e853f39f
+    environment:
+      - OPENAEV_URL=http://openaev:8080
+      - OPENAEV_TOKEN=${OPENAEV_ADMIN_TOKEN}
+      - INJECTOR_ID=${INJECTOR_CENSYS_ID}
+      - INJECTOR_NAME=Censys
+      - INJECTOR_LOG_LEVEL=info
+      - CENSYS_API_TOKEN=not-used-by-the-gate
+    depends_on:
+      openaev: {condition: service_healthy}
+
+  injector-shodan:
+    image: openaev/injector-shodan:3.261207.1@sha256:85ac7210f40327e0c4d9f3bf851a4dc9ffe80c32eadc5f08d9180ce43ed2ef0b
+    environment:
+      - OPENAEV_URL=http://openaev:8080
+      - OPENAEV_TOKEN=${OPENAEV_ADMIN_TOKEN}
+      - INJECTOR_ID=${INJECTOR_SHODAN_ID}
+      - INJECTOR_NAME=Shodan
+      - INJECTOR_LOG_LEVEL=info
+      - SHODAN_API_KEY=not-used-by-the-gate
+    depends_on:
+      openaev: {condition: service_healthy}
+
+  injector-tls-pqc:
+    image: openaev/injector-tls-pqc:3.261207.1@sha256:006112a09ee307528aa8c425cab35cdc3e206f2a422c1112616a86fbdc6f27ad
+    environment:
+      - OPENAEV_URL=http://openaev:8080
+      - OPENAEV_TOKEN=${OPENAEV_ADMIN_TOKEN}
+      - INJECTOR_ID=${INJECTOR_TLS_PQC_ID}
+      - INJECTOR_NAME=TLS and post-quantum readiness
       - INJECTOR_LOG_LEVEL=info
     depends_on:
       openaev: {condition: service_healthy}
