@@ -23,8 +23,10 @@ CONTRACT_ID = "injector_contract_id"
 _PART = {Origin.INJECT: "inject", Origin.STEP: "step's inject"}
 
 
-def _key(found: StoredInject) -> tuple[Origin, object]:
-    return found.origin, found.inject.get(TITLE)
+def _key(found: StoredInject) -> tuple[Origin, str | None]:
+    """An inject's part and title; a title that is not text counts as none, as a missing one."""
+    title = found.inject.get(TITLE)
+    return found.origin, title if isinstance(title, str) else None
 
 
 def _contract(inject: Mapping[str, object]) -> str | None:

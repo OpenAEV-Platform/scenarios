@@ -464,12 +464,15 @@ def test_a_link_this_rule_refuses_names_nothing(link: str) -> None:
     assert _sources().pinned(link) is None
 
 
-# The commits off a repository's default branch the maintainers reviewed: a template proposed
-# upstream, read at that commit, each listed in a pull request a code owner approves.
+# The templates at a commit off a repository's default branch the maintainers reviewed: a
+# template proposed upstream, read at that commit, each listed with its path in a pull request a
+# code owner approves.
 
+TEMPLATE_PATH = "http/cves/2023/CVE-2023-22515.yaml"  # the path PINNED gives
 REVIEWED: dict[str, Any] = {
     "repository": "projectdiscovery/nuclei-templates",
     "commit": COMMIT,
+    "path": TEMPLATE_PATH,
     "pull_request": 17680,
     "justification": "read at this commit: one read-only GET, version-range matchers",
 }
@@ -481,7 +484,7 @@ def _with_reviewed(*reviewed: object) -> dict[str, Any]:
 
 def test_no_reviewed_commit_by_default() -> None:
     assert _sources().reviewed == ()
-    assert _sources().review_of(PinnedTemplate("projectdiscovery/nuclei-templates", COMMIT)) is None
+    assert _sources().review_of(PINNED) is None
 
 
 def test_a_reviewed_commit_is_read() -> None:
@@ -490,13 +493,43 @@ def test_a_reviewed_commit_is_read() -> None:
     [reviewed] = sources.reviewed
     assert reviewed == ReviewedCommit(
         PinnedTemplate("projectdiscovery/nuclei-templates", COMMIT),
+        TEMPLATE_PATH,
         17680,
         REVIEWED["justification"],
     )
-    assert sources.review_of(PinnedTemplate("projectdiscovery/nuclei-templates", COMMIT)) == (
-        reviewed
-    )
-    assert sources.review_of(PinnedTemplate("projectdiscovery/nuclei-templates", "f" * 40)) is None
+    assert sources.review_of(PINNED) == reviewed
+    assert sources.review_of(PINNED.replace(COMMIT, "f" * 40)) is None
+
+
+def test_a_review_covers_the_template_read_never_another_path_of_its_commit() -> None:
+    sources = TemplateSources.from_document(_with_reviewed(REVIEWED))
+
+    assert sources.review_of(PINNED.replace(TEMPLATE_PATH, "http/cves/2023/other.yaml")) is None
+    assert sources.review_of(PINNED.replace(TEMPLATE_PATH, f"{TEMPLATE_PATH}.yaml")) is None
+    assert sources.review_of(PINNED.replace(TEMPLATE_PATH, "http/cves/2023")) is None
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        PINNED.replace("https://", "http://"),
+        PINNED.replace("projectdiscovery", "someone"),
+        PINNED.replace("/http/", "/./http/"),
+    ],
+)
+def test_a_link_this_rule_refuses_has_no_review(link: str) -> None:
+    sources = TemplateSources.from_document(_with_reviewed(REVIEWED))
+
+    assert sources.review_of(link) is None
+
+
+def test_two_templates_of_one_commit_are_two_reviews() -> None:
+    other = {**REVIEWED, "path": "http/cves/2023/other.yaml"}
+
+    sources = TemplateSources.from_document(_with_reviewed(REVIEWED, other))
+
+    assert [found.path for found in sources.reviewed] == [TEMPLATE_PATH, other["path"]]
+    assert sources.review_of(PINNED.replace(TEMPLATE_PATH, other["path"])) == sources.reviewed[1]
 
 
 def test_the_reviewed_commits_must_be_a_list() -> None:
@@ -509,7 +542,28 @@ def test_the_reviewed_commits_must_be_a_list() -> None:
     [
         (
             {"extra": 1},
-            "a reviewed commit is a repository, a commit, a pull_request and a justification",
+            "a reviewed commit is a repository, a commit, a path, a pull_request and a "
+            "justification",
+        ),
+        (
+            {"path": None},
+            "its path is not plain (only letters, digits and . _ ~ + - between single slashes, "
+            "no . or .. segment)",
+        ),
+        (
+            {"path": "http/../secrets.yaml"},
+            "its path is not plain (only letters, digits and . _ ~ + - between single slashes, "
+            "no . or .. segment)",
+        ),
+        (
+            {"path": "http//x.yaml"},
+            "its path is not plain (only letters, digits and . _ ~ + - between single slashes, "
+            "no . or .. segment)",
+        ),
+        (
+            {"path": ""},
+            "its path is not plain (only letters, digits and . _ ~ + - between single slashes, "
+            "no . or .. segment)",
         ),
         (
             {"repository": "someone/templates"},

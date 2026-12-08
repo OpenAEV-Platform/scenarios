@@ -80,3 +80,11 @@ def test_the_job_draws_an_id_for_each_injector_and_waits_for_it_to_register() ->
         assert variable, name
         assert f'echo "{variable[1]}=' in start, name
         assert "openaev_" + name.removeprefix("injector-").replace("-", "_") in wait, name
+
+
+def test_the_gate_tells_the_import_its_platform_has_no_licence() -> None:
+    """The gate platform has no Enterprise licence, and the check no secret to give it one: a
+    workflow, which it would refuse, is reported, never sent (OAV-005)."""
+    job = WORKFLOW["jobs"]["entries"]
+    [step] = [s for s in job["steps"] if s.get("name") == "Import each archive"]
+    assert "scenario-tools openaev import --without-licence" in step["run"]

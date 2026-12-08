@@ -142,7 +142,9 @@ holds the rules and no input or output, the adapters talk to files, git and the 
   in the job with the injectors the catalogue uses (the images of
   [`.github/import-gate/compose.yml`](.github/import-gate/compose.yml), pinned by digest): an
   inject the import leaves out fails it (`OAV-001`, `OAV-003`). An entry that needs another
-  injector needs that file to start it first.
+  injector needs that file to start it first. The platform has no Enterprise licence, so an
+  entry whose scenario holds a workflow is not imported there, and the check says so
+  (`OAV-005`): import it on a licensed platform yourself before you ask for a review.
 - **From a fork.** The title and entry checks run at once, as the target branch has them, with
   no secret and none of your pull request's code. The tools pipeline runs your pull request's
   code, so for a first contribution it waits until a maintainer approves the run. One of its

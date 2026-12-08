@@ -145,3 +145,15 @@ def test_an_inject_imported_under_another_contract_id_is_found() -> None:
     imported = _scenario(_inject("Scan", {"injector_contract_id": "resolved-elsewhere"}))
 
     assert _missing(_scenario(_inject("Scan")), imported) == []
+
+
+@pytest.mark.parametrize("title", [["Scan"], {"name": "Scan"}, 7, None])
+def test_a_title_that_is_not_text_counts_as_none_and_never_breaks_the_comparison(
+    title: object,
+) -> None:
+    archived = _scenario(_inject(title), steps=(_step(_inject(title)),))
+
+    assert _missing(archived, _scenario(_inject(None), steps=(_step(_inject(["x"])),))) == []
+    [(field, message)] = _missing(archived, _scenario(_inject(None)))
+    assert field == "/scenario_workflow/workflow_steps/0/step_data"
+    assert "without a title" in message

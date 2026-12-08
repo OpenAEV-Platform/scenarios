@@ -18,7 +18,7 @@ from dataclasses import dataclass
 TEMPLATE_URL = "template_url"  # the field of an inject's content that holds a template's link
 
 _KEYS = ("github_repositories", "reviewed_commits")
-_REVIEWED_KEYS = frozenset({"repository", "commit", "pull_request", "justification"})
+_REVIEWED_KEYS = frozenset({"repository", "commit", "path", "pull_request", "justification"})
 _SCHEME = "https://"
 # A GitHub account, 39 characters at most whose hyphens are single and inside, and one of its
 # repositories, in lower case; never "." nor "..".
@@ -28,6 +28,14 @@ _REPOSITORY = re.compile(
 _COMMIT = re.compile(r"[0-9a-f]{40}")
 _SEGMENT = re.compile(r"[A-Za-z0-9._~+-]+")
 _DOTS = frozenset({".", ".."})
+_NOT_PINNED = (
+    "is not pinned to a commit's full hash, 40 hexadecimal characters in lower case: a branch or "
+    "a tag can move after the review"
+)
+_NOT_PLAIN = (
+    "has a path that is not plain (only letters, digits and . _ ~ + - between single slashes, "
+    "no . or .. segment, no query nor fragment)"
+)
 
 
 @dataclass(frozen=True)
@@ -41,11 +49,13 @@ class PinnedTemplate:
 
 @dataclass(frozen=True)
 class ReviewedCommit:
-    """A commit off its repository's default branch that the maintainers read and accept: the
-    head of a pull request of that repository, ``pull_request``, a template proposed upstream and
-    not merged yet, with why it is accepted."""
+    """A template at a commit off its repository's default branch that the maintainers read and
+    accept: the head of a pull request of that repository, ``pull_request``, a template proposed
+    upstream and not merged yet, at ``path`` in that commit, with why it is accepted. Only that
+    template: another path of the same commit was not read."""
 
     pinned: PinnedTemplate
+    path: str
     pull_request: int
     justification: str
 
@@ -54,13 +64,20 @@ def _reviewed(item: object, repositories: tuple[str, ...]) -> ReviewedCommit:
     """One reviewed commit of the data, or why it is refused."""
     if not isinstance(item, Mapping) or set(item) != _REVIEWED_KEYS:
         raise ValueError(
-            "a reviewed commit is a repository, a commit, a pull_request and a justification"
+            "a reviewed commit is a repository, a commit, a path, a pull_request and a "
+            "justification"
         )
     if item["repository"] not in repositories:
         raise ValueError("its repository is not one github_repositories lists")
     commit = item["commit"]
     if not isinstance(commit, str) or not _COMMIT.fullmatch(commit):
         raise ValueError("its commit is not a full hash, 40 hexadecimal characters in lower case")
+    path = item["path"]
+    if not isinstance(path, str) or not _plain(path):
+        raise ValueError(
+            "its path is not plain (only letters, digits and . _ ~ + - between single slashes, "
+            "no . or .. segment)"
+        )
     number = item["pull_request"]
     if type(number) is not int or number < 1:
         raise ValueError("its pull_request is not a pull request number")
@@ -72,7 +89,13 @@ def _reviewed(item: object, repositories: tuple[str, ...]) -> ReviewedCommit:
         or "\r" in justification
     ):
         raise ValueError("its justification is not one line of 20 to 200 characters")
-    return ReviewedCommit(PinnedTemplate(item["repository"], commit), number, justification)
+    return ReviewedCommit(PinnedTemplate(item["repository"], commit), path, number, justification)
+
+
+def _plain(path: str) -> bool:
+    """Whether ``path`` holds only plain segments: letters, digits and ``. _ ~ + -`` between
+    single slashes, never ``.`` nor ``..``."""
+    return all(_SEGMENT.fullmatch(segment) and segment not in _DOTS for segment in path.split("/"))
 
 
 @dataclass(frozen=True)
@@ -83,9 +106,13 @@ class TemplateSources:
     repositories: tuple[str, ...]
     reviewed: tuple[ReviewedCommit, ...] = ()
 
-    def review_of(self, pinned: PinnedTemplate) -> ReviewedCommit | None:
-        """The maintainers' review of the commit ``pinned`` names, if they reviewed it."""
-        return next((found for found in self.reviewed if found.pinned == pinned), None)
+    def review_of(self, link: str) -> ReviewedCommit | None:
+        """The maintainers' review of the template ``link`` names, at its commit and its path,
+        if they reviewed it; another path of a reviewed commit was not read."""
+        located = self._read(link)[1]
+        return next(
+            (found for found in self.reviewed if (found.pinned, found.path) == located), None
+        )
 
     @classmethod
     def from_document(cls, document: object) -> "TemplateSources":
@@ -118,7 +145,9 @@ class TemplateSources:
         for index, item in enumerate(items):
             try:
                 found = _reviewed(item, repositories)
-                if any(other.pinned == found.pinned for other in reviewed):
+                if any(
+                    (other.pinned, other.path) == (found.pinned, found.path) for other in reviewed
+                ):
                     raise ValueError("it is listed twice")
             except ValueError as error:
                 raise ValueError(f"nuclei-templates: reviewed_commits #{index}: {error}") from None
@@ -137,9 +166,9 @@ class TemplateSources:
                     return repository, rest[len(prefix) :]
         return None
 
-    def _read(self, link: str) -> tuple[str | None, PinnedTemplate | None]:
+    def _read(self, link: str) -> tuple[str | None, tuple[PinnedTemplate, str] | None]:
         """What keeps ``link`` from naming a template of an allowed repository at a commit, if
-        anything, else the repository and the commit it names."""
+        anything, else the repository and the commit it names, with the template's path."""
         if not link.startswith(_SCHEME):
             return "does not start with https://", None
         found = self._commit_and_path(link[len(_SCHEME) :])
@@ -151,18 +180,10 @@ class TemplateSources:
         repository, rest = found
         commit, _, path = rest.partition("/")
         if not _COMMIT.fullmatch(commit):
-            return (
-                "is not pinned to a commit's full hash, 40 hexadecimal characters in lower case: a "
-                "branch or a tag can move after the review"
-            ), None
-        if not all(
-            _SEGMENT.fullmatch(segment) and segment not in _DOTS for segment in path.split("/")
-        ):
-            return (
-                "has a path that is not plain (only letters, digits and . _ ~ + - between single "
-                "slashes, no . or .. segment, no query nor fragment)"
-            ), None
-        return None, PinnedTemplate(repository, commit)
+            return _NOT_PINNED, None
+        if not _plain(path):
+            return _NOT_PLAIN, None
+        return None, (PinnedTemplate(repository, commit), path)
 
     def problem(self, link: str) -> str | None:
         """What keeps ``link`` from naming a template of an allowed repository at a commit,
@@ -175,4 +196,5 @@ class TemplateSources:
         does not show that the repository holds the commit: GitHub serves a commit of any fork
         of a repository under the repository's own link, so whoever can ask GitHub checks that
         the commit is on the repository's default branch."""
-        return self._read(link)[1]
+        located = self._read(link)[1]
+        return located[0] if located is not None else None

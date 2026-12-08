@@ -5,12 +5,15 @@ Each inject the platform skips at import is a blocking finding: a partial import
 a success. Since the platform drops an inject it cannot create without reporting it, the scenario
 the import created is exported again and compared with the archive: each inject it lacks is a
 blocking finding too. Before an import, each payload the platform would reuse under an identifier
-the archive gives must have the archive's content: otherwise nothing is sent.
+the archive gives must have the archive's content: otherwise nothing is sent. A platform
+imports a workflow only under an active Enterprise licence: told it has none, the import sends
+no archive whose scenario holds one, and says so.
 """
 
 from collections.abc import Callable
 
 from scenario_tools.domain.shared.finding import Finding, Report, Severity
+from scenario_tools.domain.shared.stored_workflow import holds_workflow
 from scenario_tools.domain.verification.held_payloads import identifiers, reuse_findings
 from scenario_tools.domain.verification.imported_injects import missing_injects
 from scenario_tools.ports.errors import (
@@ -61,12 +64,17 @@ def import_archive(
     scenario: object,
     *,
     read: Callable[[bytes], object],
+    licensed: bool = True,
 ) -> Report:
     """Import an archive already checked, holding ``scenario``, once nothing it embeds would be
     replaced by another payload the platform holds under the same identifier; ``path`` is the
     archive, relative to the repository root. The scenario the import created, the one scenario
     the platform holds after it and not before, is exported again and read by ``read``, which
-    checks the export as any other: each inject of ``scenario`` it lacks is a blocking finding."""
+    checks the export as any other: each inject of ``scenario`` it lacks is a blocking finding.
+    When the platform has no Enterprise licence, ``licensed`` false, an archive whose scenario
+    holds a workflow, which the platform would refuse, is not sent: an information says so."""
+    if not licensed and holds_workflow(scenario):
+        return Report("openaev import", (_unlicensed(path),))  # nothing is sent
     reused = check_reuse(platform, scenario, path)
     if not reused.ok:
         return Report("openaev import", reused.findings)  # nothing is sent
@@ -93,6 +101,17 @@ def import_archive(
             f"{error}; check it on the platform"
         ) from error
     return Report("openaev import", (*skipped, *missing_injects(scenario, imported, path)))
+
+
+def _unlicensed(path: str) -> Finding:
+    return Finding(
+        "OAV-005",
+        Severity.INFO,
+        path,
+        "",
+        "not imported: the scenario holds a workflow, which a platform imports only under an "
+        "active Enterprise licence, and this one has none; import it on a platform that has one",
+    )
 
 
 def _not_told(path: str, created: int) -> Finding:

@@ -302,6 +302,43 @@ def test_a_complete_import_is_ok(platform: Platform, tmp_path: Path) -> None:
     assert _imported(platform) == EXPORT
 
 
+WORKFLOW_EXPORT = _archive(
+    (
+        "EASM Scenario.json",
+        b'{"export_version": 1, "scenario_workflow": {"workflow_steps": [{"step_name": "Scan"}]}}',
+    )
+)
+
+
+def test_without_a_licence_a_workflow_is_not_sent_and_the_import_says_so(
+    platform: Platform, tmp_path: Path
+) -> None:
+    archive = tmp_path / "scenario.zip"
+    archive.write_bytes(WORKFLOW_EXPORT)
+
+    code, stdout, _ = _run(
+        platform, "--format", "json", "openaev", "import", "--without-licence", str(archive)
+    )
+
+    assert code == 0
+    [finding] = json.loads(stdout)["findings"]
+    assert (finding["code"], finding["severity"]) == ("OAV-005", "info")
+    assert platform.received == []
+
+
+def test_without_a_licence_a_scenario_without_a_workflow_is_imported(
+    platform: Platform, tmp_path: Path
+) -> None:
+    archive = tmp_path / "scenario.zip"
+    archive.write_bytes(EXPORT)
+    platform.answer(200, b'{"missingActions": []}')
+
+    code, stdout, _ = _run(platform, "openaev", "import", "--without-licence", str(archive))
+
+    assert (code, stdout.strip()) == (0, "openaev import: ok")
+    assert _imported(platform) == EXPORT
+
+
 def test_import_findings_are_relative_to_the_working_directory(
     platform: Platform, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

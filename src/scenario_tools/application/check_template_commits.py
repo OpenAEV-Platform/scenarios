@@ -7,12 +7,13 @@ repository never held what it names. So GitHub is asked, once for each repositor
 how the commit compares with the repository's default branch: the branch must hold it. A link
 POL-012 refuses is left to it, and a scenario that cannot be read to the checks of validate.
 
-One exception: a commit the maintainers reviewed, which policy/data/nuclei-templates.yaml lists
-under reviewed_commits, a template proposed upstream and not merged yet that a maintainer read
-at that commit. It is reported, without blocking. The list is the base branch's: a commit is
-added in a pull request of its own, which a code owner of the policy data approves. A commit
-that is the head of a pull request of the repository, open or merged, and is not listed still
-blocks, its finding naming that pull request, since anyone can open one.
+One exception: a template at a commit the maintainers reviewed, which
+policy/data/nuclei-templates.yaml lists under reviewed_commits with its path, a template proposed
+upstream and not merged yet that a maintainer read at that commit. It is reported, without
+blocking; another path of the same commit was not read, and still blocks. The list is the base
+branch's: a template is added in a pull request of its own, which a code owner of the policy data
+approves. A commit that is the head of a pull request of the repository, open or merged, and is
+not listed still blocks, its finding naming that pull request, since anyone can open one.
 """
 
 from collections.abc import Callable, Iterable, Mapping
@@ -71,9 +72,10 @@ def template_commit_findings(
     ``sources`` its default branch does not hold. ``default_branch`` gives the name of a
     repository's default branch, and ``compared`` how a commit compares with a branch of a
     repository, as GitHub says it, ``None`` for a commit no repository of its network holds.
-    A commit the maintainers reviewed, of ``sources``, is reported without blocking. Otherwise
-    ``pull_with_head`` gives the number of a pull request of a repository, open or merged, whose
-    head is a commit, if any, for the blocking finding to name it."""
+    A template at a commit the maintainers reviewed, of ``sources``, at the path they read, is
+    reported without blocking. Otherwise ``pull_with_head`` gives the number of a pull request of
+    a repository, open or merged, whose head is a commit, if any, for the blocking finding to name
+    it."""
     branches: dict[str, str] = {}
     statuses: dict[PinnedTemplate, str | None] = {}
     pulls: dict[PinnedTemplate, int | None] = {}
@@ -83,7 +85,7 @@ def template_commit_findings(
             held = found.inject.get(_CONTENT)
             link = held.get(TEMPLATE_URL) if isinstance(held, Mapping) else None
             pinned = sources.pinned(link) if isinstance(link, str) else None
-            if pinned is None:
+            if pinned is None or not isinstance(link, str):
                 continue  # a template the platform holds, or a link POL-012 refuses
             if pinned.repository not in branches:
                 branches[pinned.repository] = default_branch(pinned.repository)
@@ -94,7 +96,7 @@ def template_commit_findings(
             if status in HELD:
                 continue
             field = f"{found.pointer}/{_CONTENT}/{TEMPLATE_URL}"
-            review = sources.review_of(pinned) if status is not None else None
+            review = sources.review_of(link) if status is not None else None
             if review is not None:
                 findings.append(Finding(CODE, Severity.INFO, path, field, _reviewed(review)))
                 continue
