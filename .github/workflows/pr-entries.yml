@@ -349,6 +349,9 @@ jobs:
             echo "OPENAEV_ADMIN_ENCRYPTION_SALT=$(random)"
             echo "INJECTOR_NUCLEI_ID=$(cat /proc/sys/kernel/random/uuid)"
             echo "INJECTOR_NMAP_ID=$(cat /proc/sys/kernel/random/uuid)"
+            echo "INJECTOR_CENSYS_ID=$(cat /proc/sys/kernel/random/uuid)"
+            echo "INJECTOR_SHODAN_ID=$(cat /proc/sys/kernel/random/uuid)"
+            echo "INJECTOR_TLS_PQC_ID=$(cat /proc/sys/kernel/random/uuid)"
           } > "$RUNNER_TEMP/gate.env"
           docker compose -p gate --env-file "$RUNNER_TEMP/gate.env" \
             --file .github/import-gate/compose.yml up --detach --wait --wait-timeout 600
@@ -362,9 +365,11 @@ jobs:
           for _ in $(seq 60); do
             types=$(curl -sf -H "Authorization: Bearer $token" http://127.0.0.1:8080/api/injectors \
               | jq -r '.[].injector_type' 2>/dev/null || true)
-            if grep -qx openaev_nuclei <<< "$types" && grep -qx openaev_nmap <<< "$types"; then
-              exit 0
-            fi
+            missing=0
+            for type in openaev_nuclei openaev_nmap openaev_censys openaev_shodan openaev_tls_pqc; do
+              grep -qx "$type" <<< "$types" || missing=1
+            done
+            if [ "$missing" -eq 0 ]; then exit 0; fi
             sleep 5
           done
           echo "the injectors did not register on the gate platform within 5 minutes" >&2

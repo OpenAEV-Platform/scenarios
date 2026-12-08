@@ -38,7 +38,8 @@ def test_only_the_platform_is_published_and_on_the_loopback_address_only() -> No
 def test_the_platform_and_the_injectors_are_one_release() -> None:
     tags = {
         name: SERVICES[name]["image"].split("@")[0].split(":")[1]
-        for name in ("openaev", "injector-nuclei", "injector-nmap")
+        for name in SERVICES
+        if name == "openaev" or name.startswith("injector-")
     }
     assert len(set(tags.values())) == 1, tags
 
@@ -59,3 +60,23 @@ def test_the_gate_runs_in_the_required_job_on_this_platform_and_no_file_of_the_p
     assert "pull/" not in scripts
     assert "secrets." not in str(job)
     assert "artifact" not in str(job)  # the archives stay on the runner that built them
+
+
+def test_the_job_draws_an_id_for_each_injector_and_waits_for_it_to_register() -> None:
+    """An injector the job starts without its ID never registers, and one the job does not wait
+    for may register after the import, which then leaves its injects out."""
+    steps = WORKFLOW["jobs"]["entries"]["steps"]
+    runs = {step.get("name"): str(step.get("run", "")) for step in steps}
+    start, wait = runs["Start a clean platform"], runs["Wait for the injectors to register"]
+    injectors = {
+        name: service for name, service in SERVICES.items() if name.startswith("injector-")
+    }
+    assert injectors
+    for name, service in injectors.items():
+        variable = re.fullmatch(
+            r"INJECTOR_ID=\$\{(\w+)\}",
+            next(env for env in service["environment"] if env.startswith("INJECTOR_ID=")),
+        )
+        assert variable, name
+        assert f'echo "{variable[1]}=' in start, name
+        assert "openaev_" + name.removeprefix("injector-").replace("-", "_") in wait, name
