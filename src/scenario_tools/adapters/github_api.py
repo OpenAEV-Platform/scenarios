@@ -11,6 +11,7 @@ timeout, and an error is named by its kind: never the token, never what GitHub s
 import http.client
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from typing import Any
@@ -32,6 +33,7 @@ _BRANCH = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]{0,254}")  # one plain name, n
 # How GitHub compares a commit with a branch: the same commit, one the branch holds, one that
 # follows the branch, or one off it.
 COMPARED = frozenset({"identical", "behind", "ahead", "diverged"})
+_HITS = 5  # search hits read for a commit: a commit is the head of one pull request, rarely more
 
 OpenUrl = Callable[[urllib.request.Request, float], Any]
 
@@ -74,7 +76,11 @@ class HttpGitHub:
     def _read(self, path: str, what: str, *, may_miss: bool = False) -> Any:
         """The JSON document GitHub answers for ``path``, under the repository's own URL;
         ``None`` when GitHub has nothing there and ``may_miss`` says that is an answer."""
-        request = self._request(f"{API}/repos/{self._repository}{path}")
+        return self._read_url(f"{API}/repos/{self._repository}{path}", what, may_miss=may_miss)
+
+    def _read_url(self, url: str, what: str, *, may_miss: bool = False) -> Any:
+        """The JSON document GitHub answers at ``url``, one of the API's own."""
+        request = self._request(url)
         try:
             with self._open(request, TIMEOUT) as answer:
                 data = answer.read(ANSWER_LIMIT + 1)
@@ -179,3 +185,29 @@ class HttpGitHub:
         if status != 204:
             raise EnvironmentProblemError(f"cannot read {what}: HTTP {status}")
         return True
+
+    def pull_request_with_head(self, commit: str) -> int | None:
+        """The number of a pull request of the repository, open or merged, whose head is
+        ``commit``, a full commit ID: a commit of a fork that GitHub serves under the
+        repository's own link. GitHub's search finds it by the commit, and the pull request
+        itself confirms its head, since a search hit only mentions the commit; ``None`` when
+        none does."""
+        if not is_commit_id(commit):
+            raise EnvironmentProblemError(f"{commit!r} is not a commit ID")
+        what = f"the pull requests of {self._repository} whose head is {commit}"
+        query = urllib.parse.quote(f"repo:{self._repository} type:pr {commit}", safe="")
+        found = self._read_url(f"{API}/search/issues?q={query}&per_page={_HITS}", what)
+        items = found.get("items") if isinstance(found, dict) else None
+        if not isinstance(items, list):
+            raise EnvironmentProblemError(f"GitHub's answer for {what} is not a search result")
+        for item in items[:_HITS]:
+            number = item.get("number") if isinstance(item, dict) else None
+            if type(number) is not int or number < 1:
+                continue
+            pull = self._read(f"/pulls/{number}", f"pull request #{number} of {self._repository}")
+            head = pull.get("head") if isinstance(pull, dict) else None
+            if not isinstance(head, dict) or head.get("sha") != commit:
+                continue
+            if pull.get("state") == "open" or pull.get("merged_at"):
+                return number
+        return None

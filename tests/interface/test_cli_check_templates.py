@@ -32,7 +32,11 @@ def _repository(tmp_path: Path, *links: str) -> Path:
 
 
 def _run(
-    monkeypatch: pytest.MonkeyPatch, root: Path, statuses: dict[str, str | None], **env: str
+    monkeypatch: pytest.MonkeyPatch,
+    root: Path,
+    statuses: dict[str, str | None],
+    pulls: dict[str, int] | None = None,
+    **env: str,
 ) -> tuple[Any, list[tuple[str, ...]]]:
     asked: list[tuple[str, ...]] = []
 
@@ -48,6 +52,10 @@ def _run(
         def compared(self, branch: str, commit: str) -> str | None:
             asked.append(("compare", self._repository, branch, commit))
             return statuses[commit]
+
+        def pull_request_with_head(self, commit: str) -> int | None:
+            asked.append(("pull", self._repository, commit))
+            return (pulls or {}).get(commit)
 
     patch_interface(monkeypatch, "HttpGitHub", GitHub)
     monkeypatch.chdir("/")  # the working directory plays no part
@@ -118,3 +126,46 @@ def test_an_entry_without_a_scenario_is_left_to_validate(
 
     assert result.exit_code == 0, result.output
     assert asked == []
+
+
+def test_the_head_of_an_upstream_pull_request_blocks_and_names_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    root = _repository(tmp_path, PINNED.replace(COMMIT, FORK))
+
+    result, asked = _run(monkeypatch, root, {FORK: "diverged"}, {FORK: 17680})
+
+    assert result.exit_code == 1, result.output
+    [finding] = json.loads(result.output)["findings"]
+    assert (finding["code"], finding["severity"]) == ("POL-012", "blocking")
+    assert f"{UPSTREAM}#17680" in finding["message"]
+    assert "reviewed_commits" in finding["message"]
+    assert asked[-1] == ("pull", UPSTREAM, FORK)
+
+
+def test_a_commit_the_policy_data_lists_as_reviewed_is_information(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    root = _repository(tmp_path, PINNED.replace(COMMIT, FORK))
+    data = root / "policy" / "data" / "nuclei-templates.yaml"
+    data.write_text(
+        data.read_text(encoding="utf-8").replace(
+            "reviewed_commits: []",
+            "reviewed_commits:\n"
+            f"  - repository: {UPSTREAM}\n"
+            f"    commit: {FORK}\n"
+            "    pull_request: 17680\n"
+            "    justification: read at this commit, one read-only GET\n",
+        ),
+        encoding="utf-8",
+    )
+
+    result, asked = _run(monkeypatch, root, {FORK: "diverged"}, {FORK: 17680})
+
+    assert result.exit_code == 0, result.output
+    [finding] = json.loads(result.output)["findings"]
+    assert (finding["code"], finding["severity"]) == ("POL-012", "info")
+    assert finding["message"] == (
+        f"reviewed template commit of {UPSTREAM}#17680: read at this commit, one read-only GET"
+    )
+    assert not any(step[0] == "pull" for step in asked)
