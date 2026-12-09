@@ -173,11 +173,19 @@ fault:
 - the workflow holds from 1 to 50 steps, and its settings stay within their bounds: the delay on
   and between 60 and 3600 seconds, safe mode on, and the pace off, or on with 1 to 99 attempts per
   1 to 5940 seconds;
-- the workflow has no scope: its scope rules, scope variables and team members are empty, since
-  the targets are set where the scenario is installed. They are refused, not removed, so empty
-  them in the export;
-- each step runs the inject of a command payload on the platform's implant, and holds no run
-  state, no input, and no target, asset, team or document;
+- the workflow's scope holds only rules typed by hand: an `ALLOWLIST` or `DENYLIST` rule of
+  source `MANUAL` on a `DOMAIN`, an `IP` or an `IP_SUBNET`, with a text value and no label, 50 at
+  most. Their values name example hosts only (`POL-003`): a network, written without host bits,
+  lies within an allowed one. The operator replaces them after import with the hosts the
+  scenario may reach, and the sheet lists them. Scope variables and team members are refused,
+  not removed, so empty them in the export;
+- each step runs the inject of a command payload on the platform's implant, or a built-in
+  contract with no payload on its own injector, as an inject of a time-based scenario does: the
+  contract is one the tools recorded (`SCH-005`), its copy the recorded one (`SCH-006`), and the
+  inject's type is the contract's. The stored step names no injector for such a contract, since
+  its identifier is the instance's: the platform takes the contract's at import. A step holds no
+  run state, no input, and no target, asset, team or document: a target selector set to
+  `manual` is accepted while no target is typed;
 - a step holds no condition, or one dependency, or filters. A dependency (`DEPEND_ON`) is the
   only condition of its step and names a step of the scenario, and steps never wait for each
   other, directly or through others. Filters (`EQ`, `NEQ`, `GT`, `GTE`, `LT`, `LTE`, `IN`,

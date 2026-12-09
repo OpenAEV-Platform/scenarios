@@ -491,3 +491,127 @@ def test_a_condition_type_that_is_not_text_reads_its_value_whole(kind: object) -
     assert _pol_003(policy_findings(DATA, content(stored=stored))) == [
         "/scenario_workflow/workflow_steps/0/step_conditions/0/condition_value"
     ]
+
+
+@pytest.mark.parametrize(
+    "network",
+    ["127.0.0.0/8", "192.0.2.0/24", "192.0.2.128/25", "192.0.2.1/32", "2001:db8:1::/48", "::1"],
+)
+def test_a_network_within_an_allowed_one_is_allowed(network: str) -> None:
+    assert _allowed().allows_network(network)
+
+
+@pytest.mark.parametrize(
+    "network",
+    [
+        "192.0.0.0/8",  # holds the test range, and real hosts
+        "192.0.2.0/23",
+        "10.0.0.0/24",
+        "0.0.0.0/0",
+        "2001:db8::/31",
+        "::/0",
+        "192.0.2.0/33",
+        "example.com",
+        "",
+    ],
+)
+def test_a_wider_network_or_one_that_cannot_be_read_is_not_allowed(network: str) -> None:
+    assert not _allowed().allows_network(network)
+
+
+@pytest.mark.parametrize("network", ["192.0.2.77/24", "192.0.2.1/31", "2001:db8::1/64"])
+def test_a_network_with_host_bits_is_not_allowed(network: str) -> None:
+    assert not _allowed().allows_network(network)
+
+
+def _scope(*rules: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "scenario_information": {},
+        "scenario_workflow": {"workflow_steps": [], "workflow_scope_rules": list(rules)},
+    }
+
+
+def _rule(kind: object, value: object, mode: str = "ALLOWLIST") -> dict[str, Any]:
+    return {
+        "workflow_scope_rule_selected_mode": mode,
+        "workflow_scope_rule_source": "MANUAL",
+        "workflow_scope_rule_value_type": kind,
+        "workflow_scope_rule_value": value,
+        "workflow_scope_rule_value_label": None,
+    }
+
+
+SCOPE_VALUE = "/scenario_workflow/workflow_scope_rules/{}/workflow_scope_rule_value"
+
+
+@pytest.mark.parametrize(
+    ("kind", "value"),
+    [
+        ("DOMAIN", "example.com"),
+        ("DOMAIN", "shop.example.org"),
+        ("DOMAIN", "scanme.nmap.org"),
+        ("IP", "192.0.2.10"),
+        ("IP", "2001:db8::1"),
+        ("IP_SUBNET", "198.51.100.0/24"),
+        ("IP_SUBNET", "203.0.113.0/28"),
+    ],
+)
+@pytest.mark.parametrize("mode", ["ALLOWLIST", "DENYLIST"])
+def test_a_scope_rule_on_an_example_host_passes(kind: str, value: str, mode: str) -> None:
+    stored = _scope(_rule(kind, value, mode))
+    assert _pol_003(policy_findings(DATA, content(stored=stored))) == []
+
+
+@pytest.mark.parametrize(
+    ("kind", "value"),
+    [
+        ("DOMAIN", "contoso.com"),
+        ("DOMAIN", "example.com.contoso.com"),
+        ("DOMAIN", "*.contoso.com"),
+        ("DOMAIN", "http://example.com.contoso.com/"),
+        ("IP", "8.8.8.8"),
+        ("IP", "192.0.2.0/24"),  # a network given as an address
+        ("IP_SUBNET", "192.0.0.0/8"),
+        ("IP_SUBNET", "10.0.0.0/24"),
+        ("IP_SUBNET", "example.com"),
+        ("OTHER", "contoso.com"),
+        (None, "contoso.com"),
+        ("DOMAIN", 5),
+        ("DOMAIN", ["example.com"]),
+    ],
+)
+@pytest.mark.parametrize("mode", ["ALLOWLIST", "DENYLIST"])
+def test_a_scope_rule_on_another_host_is_refused(kind: object, value: object, mode: str) -> None:
+    stored = _scope(_rule("DOMAIN", "example.com"), _rule(kind, value, mode))
+    assert _pol_003(policy_findings(DATA, content(stored=stored))) == [SCOPE_VALUE.format(1)]
+
+
+@pytest.mark.parametrize("value", [None, "", "  "])
+def test_a_scope_rule_with_no_value_names_no_host(value: object) -> None:
+    stored = _scope(_rule("DOMAIN", value))
+    assert _pol_003(policy_findings(DATA, content(stored=stored))) == []
+
+
+@pytest.mark.parametrize(
+    "workflow",
+    [
+        {"workflow_scope_rules": "example.com"},
+        {"workflow_scope_rules": ["contoso.com", None]},
+        {"workflow_scope_rules": None},
+        "contoso.com",
+    ],
+)
+def test_a_scope_of_another_shape_is_left_to_the_shape_checks(workflow: object) -> None:
+    stored = {"scenario_information": {}, "scenario_workflow": workflow}
+    assert _pol_003(policy_findings(DATA, content(stored=stored))) == []
+
+
+def test_a_scope_rule_after_one_that_is_not_an_object_is_reported_at_its_own_index() -> None:
+    stored = _scope(_rule("DOMAIN", "example.com"))
+    stored["scenario_workflow"]["workflow_scope_rules"] = ["x", _rule("DOMAIN", "contoso.com")]
+    assert _pol_003(policy_findings(DATA, content(stored=stored))) == [SCOPE_VALUE.format(1)]
+
+
+def test_a_scope_rule_after_one_with_no_value_is_still_read() -> None:
+    stored = _scope(_rule("DOMAIN", None), _rule("DOMAIN", "contoso.com"))
+    assert _pol_003(policy_findings(DATA, content(stored=stored))) == [SCOPE_VALUE.format(1)]

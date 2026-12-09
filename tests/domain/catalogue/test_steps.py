@@ -23,6 +23,7 @@ from scenario_tools.domain.shared.workflow import (
     STEP_PAYLOAD,
     STEP_TARGETS,
     STEP_VALUE,
+    STEPS_SAME_SIGNATURE,
 )
 from tests.domain.catalogue.test_normalisation import RULES
 from tests.support.workflow import KEYS
@@ -204,9 +205,16 @@ def test_a_target_selector_that_chooses_assets_passes(selector: object) -> None:
     assert _refusal(export) == PASSED
 
 
-def test_targets_typed_by_hand_are_refused() -> None:
+def test_a_manual_target_selector_with_no_target_typed_passes() -> None:
     export = _with_data(lambda data: data["inject_content"].update(target_selector="manual"))
-    assert _refusal(export) == (STEP_TARGETS, f"{DATA}/inject_content/target_selector")
+    assert _refusal(export) == PASSED
+
+
+def test_targets_typed_by_hand_are_refused() -> None:
+    def change(data: dict[str, Any]) -> None:
+        data["inject_content"].update(target_selector="manual", targets="host.example.com")
+
+    assert _refusal(_with_data(change)) == (STEP_TARGETS, f"{DATA}/inject_content/targets")
 
 
 def test_targets_in_an_inject_content_given_as_text_are_refused() -> None:
@@ -249,6 +257,7 @@ def test_empty_targets_and_an_absent_held_key_pass() -> None:
         lambda data: data["inject_injector_contract"].pop("injector_contract_injector_type"),
         lambda data: data["inject_injector_contract"].update(injector_contract_injectors=[]),
         lambda data: data.pop("inject_type"),
+        lambda data: data.update(inject_injector_contract=None),
     ],
 )
 def test_a_step_on_another_injector_is_refused(change: Any) -> None:
@@ -262,7 +271,7 @@ def test_a_step_on_another_injector_is_refused(change: Any) -> None:
             payload_type="Executable"
         ),
         lambda data: data["inject_injector_contract"].update(injector_contract_payload=None),
-        lambda data: data.update(inject_injector_contract=None),
+        lambda data: data["inject_injector_contract"].update(injector_contract_payload={}),
     ],
 )
 def test_a_step_that_runs_no_command_payload_is_refused(change: Any) -> None:
@@ -351,3 +360,78 @@ def test_the_graph_of_the_workflow_is_checked_after_its_steps() -> None:
     )
     export["scenario_workflow"]["workflow_steps"][1]["step_action_class"] = "OTHER"
     assert _refusal(export) == (STEP_ACTION, f"{STEP}/step_action_class")
+
+
+# Steps that run a built-in contract of an external injector, with no payload.
+CENSYS = "9c5d4e7f-3d44-4f51-8e60-4b5c6d7e8f92"
+SHODAN = "faf73809-1128-4192-aa90-a08828f8ace5"
+INSTANCE_INJECTOR = "2a6f0c3e-0000-4000-8000-000000000001"
+
+
+def _external(
+    data: dict[str, Any], contract_id: str = CENSYS, kind: str = "openaev_censys"
+) -> None:
+    contract = data["inject_injector_contract"]
+    contract.pop("injector_contract_payload")
+    contract.update(
+        injector_contract_id=contract_id,
+        injector_contract_injector_type=kind,
+        injector_contract_injectors=[INSTANCE_INJECTOR],
+        injector_contract_content=json.dumps({"fields": [{"key": "domain", "type": "text"}]}),
+    )
+    data.update(
+        inject_type=kind,
+        inject_injector=INSTANCE_INJECTOR,
+        inject_content={"domain": "", "target_selector": "manual"},
+        inject_execution_threshold_minutes=None,
+    )
+
+
+def _external_steps(first: str, second: str) -> dict[str, Any]:
+    """The export with both steps on an external contract, under one title, the second waiting
+    for none, so that only what each runs tells them apart."""
+    export = copy.deepcopy(EXPORT)
+    steps = export["scenario_workflow"]["workflow_steps"]
+    for step, contract_id in zip(steps, (first, second), strict=True):
+        data = json.loads(step["step_data"])
+        _external(data, contract_id)
+        data["inject_title"] = "Discovery"
+        step["step_data"] = json.dumps(data)
+        step["step_conditions"] = []
+    return export
+
+
+def test_a_step_that_runs_the_contract_of_an_external_injector_passes() -> None:
+    assert _refusal(_with_data(_external)) == PASSED
+
+
+def test_a_stored_external_step_leaves_its_injector_to_its_contract() -> None:
+    data = json.loads(EXPORT["scenario_workflow"]["workflow_steps"][1]["step_data"])
+    _external(data)
+    stored = stored_step_data(data, KEYS.step_data)
+    assert "inject_injector" not in stored  # the instance's identifier, unknown elsewhere
+    assert stored["inject_type"] == "openaev_censys"
+    assert data["inject_injector"] == INSTANCE_INJECTOR  # untouched
+
+
+def test_a_stored_implant_step_keeps_its_injector() -> None:
+    data = json.loads(EXPORT["scenario_workflow"]["workflow_steps"][1]["step_data"])
+    assert stored_step_data(data, KEYS.step_data)["inject_injector"] == data["inject_injector"]
+
+
+def test_the_stored_form_of_an_external_step_names_no_injector() -> None:
+    stored = normalise(_with_data(_external), ENTRY_ID, RULES).document
+    steps = stored["scenario_workflow"]["workflow_steps"]
+    external = [step for step in steps if step["step_data"]["inject_type"] == "openaev_censys"]
+    assert len(external) == 1
+    assert "inject_injector" not in external[0]["step_data"]
+
+
+def test_external_steps_are_told_apart_by_their_contract() -> None:
+    assert _refusal(_external_steps(CENSYS, SHODAN)) == PASSED
+
+
+def test_two_external_steps_that_run_one_contract_under_one_title_are_refused() -> None:
+    refusal = _refusal(_external_steps(CENSYS, CENSYS))
+    assert refusal is not None
+    assert refusal[0] == STEPS_SAME_SIGNATURE

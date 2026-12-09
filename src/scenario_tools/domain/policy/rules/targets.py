@@ -5,7 +5,8 @@ that a shared scenario never points at someone's system.
 The content of every inject but the link of its Nuclei template, which a rule of its own reads
 (POL-012), the exercise texts (articles, channels, challenges) and the name, description, key and
 value of the conditions of a workflow's steps (each item of a list on its own, never the step a
-dependency names) are read;
+dependency names) are read, and the value of each scope rule, whole, as its type says: a
+network lies within an allowed one, any other value is an allowed host or address;
 descriptions, which hold references, recorded contract copies, which their own check compares,
 and e-mail addresses, which a rule of their own reads, are not. A text is first read as a tool
 would: compatibility forms folded, invisible characters dropped, and every variable the platform
@@ -36,7 +37,8 @@ from scenario_tools.domain.policy.targets import AllowedTargets
 from scenario_tools.domain.policy.templates import TEMPLATE_URL
 from scenario_tools.domain.shared.finding import Severity
 from scenario_tools.domain.shared.stored import injects
-from scenario_tools.domain.shared.stored_workflow import conditions
+from scenario_tools.domain.shared.stored_workflow import conditions, scope_rules
+from scenario_tools.domain.shared.workflow import SCOPE_RULE_VALUE, SCOPE_RULE_VALUE_TYPE
 
 _CONTENT = "inject_content"
 # What a person reads of a condition of a step: its name, its description and the key it reads;
@@ -314,6 +316,22 @@ def _read(stored: object) -> Iterator[tuple[str, object]]:
                 yield field, resolved
 
 
+def _scope_refused(stored: object, allowed: AllowedTargets) -> Iterator[str]:
+    """The pointer of each scope rule value that is no allowed host, address or network, read
+    whole as its type says. A rule with no value names no host; a value that is not text cannot
+    be read, so it is never allowed."""
+    for pointer, rule in scope_rules(stored):
+        value = rule.get(SCOPE_RULE_VALUE)
+        if value is None or (isinstance(value, str) and not value.strip()):
+            continue
+        if not isinstance(value, str) or not (
+            allowed.allows_network(value)
+            if rule.get(SCOPE_RULE_VALUE_TYPE) == "IP_SUBNET"
+            else allowed.allows(value)
+        ):
+            yield f"{pointer}/{SCOPE_RULE_VALUE}"
+
+
 def _check(data: PolicyData, content: EntryContent) -> Iterator[Violation]:
     path = f"{content.directory}/scenario.json"
     reported: set[str] = set()
@@ -322,12 +340,15 @@ def _check(data: PolicyData, content: EntryContent) -> Iterator[Violation]:
             if field not in reported and _names_another_host(text, data.targets, key=key):
                 reported.add(field)
                 yield Violation(path, field, _MESSAGE)
+    for field in _scope_refused(content.stored, data.targets):
+        yield Violation(path, field, _MESSAGE)
 
 
 RULE = Rule(
     "POL-003",
     Severity.BLOCKING,
-    "Injects, exercise texts and the texts of a workflow's conditions name only example names, "
-    "loopback and test addresses, the test environment's ranges and authorised external targets.",
+    "Injects, exercise texts, the texts of a workflow's conditions and its scope name only example "
+    "names, loopback and test addresses, the test environment's ranges and authorised external "
+    "targets.",
     _check,
 )
