@@ -76,7 +76,10 @@ _WHOLE_HOST = re.compile(
     rf"(?P<host>(?:{_LABEL}\.)+[^\W\d_]{{2,63}}\.?)(?P<port>:[0-9]{{1,5}})?(?P<path>[/?#].*)?"
 )
 _NAME_LIMIT = 254  # the longest DNS name, with its final dot
-# The last labels that make a whole value a file name rather than a host.
+# The last labels that are also top-level domains: a whole value ending in one is a host name, such
+# as evil.sh, whatever file it may look like; a file name stays one beside a path or in a sentence.
+_DELEGATED = frozenset({"md", "pl", "py", "sh", "so", "zip"})
+# The last labels that make a whole value a file name rather than a host, but those delegated.
 _FILE_EXTENSIONS = frozenset(
     {
         "exe",
@@ -261,7 +264,7 @@ def _whole_host(text: str) -> str | None:
         return None
     host = match["host"]
     last = host.removesuffix(".").rpartition(".")[2].lower()
-    if last in _FILE_EXTENSIONS and not match["port"] and not match["path"]:
+    if last in _FILE_EXTENSIONS - _DELEGATED and not match["port"] and not match["path"]:
         return None  # a file name
     return host
 

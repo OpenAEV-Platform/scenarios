@@ -245,6 +245,13 @@ def test_each_refusal_names_its_list(key: str, values: object, message: str) -> 
         ({"command": "ping fe80::1."}, "/command"),
         ({"command": "ping ::1 then fe80::1"}, "/command"),
         ({"targets": ("a" * 63 + ".") * 3 + "a" * 57 + ".com."}, "/targets"),  # 254, the bound
+        # A whole value whose last label is a file extension and a top-level domain: a host.
+        ({"targets": "evil.sh"}, "/targets"),
+        ({"targets": "bank.zip"}, "/targets"),
+        ({"domain": "Evil.PY"}, "/domain"),
+        ({"domain": "evil.pl."}, "/domain"),
+        ({"targets": "evil.md"}, "/targets"),
+        ({"targets": "evil.so"}, "/targets"),
         # A key holding a link or an address.
         ({"http://evil.com": 1}, "/http:~1~1evil.com"),
         ({"10.0.0.5": "x"}, "/10.0.0.5"),
@@ -318,6 +325,10 @@ def test_a_host_outside_the_allowed_targets_is_refused(
         "Le 15.01.2024, la crise commence.",  # a date, never an octal address
         "01.02.2024",
         "chmod 0755 run.sh",  # a file mode
+        "/opt/tools/run.sh",  # a path: a file name beside it, never a host
+        "run.sh -v",  # a command line
+        "scripts/install.py",
+        "payload.exe",  # a file extension that is no top-level domain
         "Pr" + chr(0xE9) + "parer l'exercice de crise.",  # a sentence, never a host
         chr(0xE9) + "a" * 70,  # a label IDNA cannot encode: no host
     ],
