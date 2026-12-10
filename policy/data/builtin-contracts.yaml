@@ -25,7 +25,7 @@ contracts:
     injector_type: openaev_nuclei
     needs_executor: false
     platforms: []
-    copy_sha256: b43dbeb65d512b2bbf9eea3d5b93e99c00e432c71cec104a695c0ce790ae0ac3
+    copy_sha256: f1de19de3a11ef90a07730d71b94ebbc77be83d53a5fd7f3348736b294621615
   - id: 3cf1b7a6-39d2-4531-8c8e-2b7c67470d1e
     name: Nuclei - Panel Scan
     injector_type: openaev_nuclei
