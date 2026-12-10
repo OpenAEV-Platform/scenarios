@@ -30,6 +30,7 @@ from scenario_tools.domain.shared.stored_workflow import (
 )
 from scenario_tools.domain.shared.workflow import StoredSettings, stored_settings
 from scenario_tools.domain.sheet.markdown import block, code, inline, plain
+from scenario_tools.domain.sheet.scope import NO_SCOPE, SCOPE_TARGETS, SCOPED, scope_lines
 
 SHEET_LIMIT = 1024 * 1024  # the most a README.md is read with: a larger sheet could not be checked
 NOTICE = (
@@ -240,8 +241,6 @@ _CAVEATS = (
     "- OpenAEV does not enforce safe mode when the scenario runs, whatever it is set to.",
     "- The limit of runs of a step is not enforced by OpenAEV either: it is written to a fixed "
     "value, so that what is reviewed is what applies.",
-    "- The scenario names no target: targets are set by the operator after import, on the "
-    "platform that runs it.",
 )
 
 
@@ -466,6 +465,10 @@ def _step(
 def _workflow(stored: Mapping[str, Any]) -> Iterator[str]:
     yield "## Workflow"
     yield _settings(stored_settings(stored))
+    scope = scope_lines(stored)
+    if scope:
+        yield "## Scope"
+        yield "\n".join(scope)
     ordered = _step_order(list(stored_steps(stored)))
     numbers: dict[str, int] = {}
     for number, (_, step) in enumerate(ordered, 1):
@@ -477,16 +480,19 @@ def _workflow(stored: Mapping[str, Any]) -> Iterator[str]:
         yield from _step(number, step, numbers, found, step_pointer(index))
     yield "## Caveats"
     filtered = _filters(tree for _, step in ordered for tree in step_condition_trees(step))
-    yield "\n".join((*_CAVEATS, *(_COMPARISON_CAVEATS if filtered else ())))
+    caveats = (*_CAVEATS, SCOPED if scope else NO_SCOPE)
+    yield "\n".join((*caveats, *(_COMPARISON_CAVEATS if filtered else ())))
 
 
-def _targets(targets: object, *, workflow: bool) -> str:
+def _targets(targets: object, stored: Mapping[str, Any]) -> str:
     listed = (
         [target for target in targets if isinstance(target, Mapping)]
         if isinstance(targets, list)
         else []
     )
-    if not listed and workflow:  # its steps run on endpoints, which no stored file names
+    if not listed and scope_lines(stored):
+        return SCOPE_TARGETS
+    if not listed and holds_workflow(stored):  # its steps run on endpoints no stored file names
         return (
             "Set by the operator after import, on the platform that runs it: the scenario "
             "names no target of its own."
@@ -550,7 +556,7 @@ def _sections(
     yield "## Payloads"
     yield _payloads([found.inject for found in stored_injects(stored)])
     yield "## Targets to fill in"
-    yield _targets(metadata.get("targets"), workflow=holds_workflow(stored))
+    yield _targets(metadata.get("targets"), stored)
     own = [exception for exception in exceptions if exception.entry == metadata.get("external_id")]
     if own:
         yield "## Policy exceptions"

@@ -65,6 +65,7 @@ from scenario_tools.domain.catalogue.volatile_fields import (
 )
 from scenario_tools.domain.catalogue.workflow_steps import (
     previous_step_signatures,
+    run_key,
     step_identifiers,
     step_injects,
     stored_workflow,
@@ -130,15 +131,7 @@ class _Identifiers:
 
 
 def _signature(inject: Mapping[str, Any], namespace: uuid.UUID) -> InjectSignature:
-    """The contract part of the signature is the payload's stable ID for an inject that runs a
-    payload: a contract created from a payload is specific to an instance, the payload's name is
-    not."""
-    payload = embedded_payload(inject)
-    contract = inject.get(CONTRACT) or {}
-    if payload is not None:
-        key = stable_id(namespace, "payload", payload_base(payload))
-    else:
-        key = contract.get("injector_contract_id") or ""
+    key = run_key(inject, namespace)
     relations = inject.get("inject_depends_on")
     if relations is None:
         relations = []
@@ -154,7 +147,7 @@ def _signature(inject: Mapping[str, Any], namespace: uuid.UUID) -> InjectSignatu
             raise structure_error(f"a dependency of inject {inject_id!r} names another child")
         parents.append(text_in(link, "inject_parent_id", "dependency_relationship"))
     return InjectSignature(
-        inject_id, str(key), text_in(inject, "inject_title", "inject"), tuple(parents)
+        inject_id, key, text_in(inject, "inject_title", "inject"), tuple(parents)
     )
 
 

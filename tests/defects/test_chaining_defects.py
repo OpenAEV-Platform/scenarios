@@ -120,10 +120,18 @@ def _oversized(document: dict[str, Any]) -> None:
 _SCOPE_RULE = {
     "workflow_scope_rule_selected_mode": "x",
     "workflow_scope_rule_source": "x",
-    "workflow_scope_rule_value": "x",
+    "workflow_scope_rule_value": "example.com",
     "workflow_scope_rule_value_type": "x",
     "workflow_scope_rule_value_label": "x",
 }
+_MANUAL_RULE = {
+    "workflow_scope_rule_selected_mode": "ALLOWLIST",
+    "workflow_scope_rule_source": "MANUAL",
+    "workflow_scope_rule_value": "example.com",
+    "workflow_scope_rule_value_type": "DOMAIN",
+    "workflow_scope_rule_value_label": None,
+}
+_RULE = "/scenario_workflow/workflow_scope_rules/0"
 _STEP_1, _STEP_0 = f"{STEPS}/1", f"{STEPS}/0"
 
 DEFECTS: list[tuple[str, Change, set[tuple[str, str]]]] = [
@@ -160,9 +168,36 @@ DEFECTS: list[tuple[str, Change, set[tuple[str, str]]]] = [
         {("IO-014", f"{_STEP_1}/step_conditions/0/condition_id")},
     ),
     (
-        "a scope rule",
+        "a scope rule of another kind",
         lambda d: d["scenario_workflow"].update(workflow_scope_rules=[_SCOPE_RULE]),
-        {("IO-014", "/scenario_workflow/workflow_scope_rules")},
+        {("IO-014", f"{_RULE}/workflow_scope_rule_selected_mode")},
+    ),
+    (
+        "a scope rule on a real host",
+        lambda d: d["scenario_workflow"].update(
+            workflow_scope_rules=[{**_MANUAL_RULE, "workflow_scope_rule_value": "contoso.com"}]
+        ),
+        {("POL-003", f"{_RULE}/workflow_scope_rule_value")},
+    ),
+    (
+        "a scope rule on a wide network",
+        lambda d: d["scenario_workflow"].update(
+            workflow_scope_rules=[
+                {
+                    **_MANUAL_RULE,
+                    "workflow_scope_rule_value_type": "IP_SUBNET",
+                    "workflow_scope_rule_value": "192.0.0.0/8",
+                }
+            ]
+        ),
+        {("POL-003", f"{_RULE}/workflow_scope_rule_value")},
+    ),
+    (
+        "a scope variable",
+        lambda d: d["scenario_workflow"].update(
+            workflow_scope_variables=[{"scope_variable_key": "k"}]
+        ),
+        {("IO-014", "/scenario_workflow/workflow_scope_variables")},
     ),
     (
         "an asset on a step",
@@ -219,6 +254,22 @@ DEFECTS: list[tuple[str, Change, set[tuple[str, str]]]] = [
 
 def test_the_entry_as_it_is_passes(tmp_path: Path) -> None:
     assert _validate(_entry(tmp_path)) == (0, set())
+
+
+@pytest.mark.parametrize(
+    ("kind", "value"),
+    [("DOMAIN", "example.com"), ("IP", "192.0.2.10"), ("IP_SUBNET", "198.51.100.0/24")],
+)
+def test_a_scope_rule_on_an_example_host_passes(tmp_path: Path, kind: str, value: str) -> None:
+    entry = _entry(tmp_path)
+    path = entry / "scenario.json"
+    document = json.loads(path.read_text(encoding="utf-8"))
+    rule = {**_MANUAL_RULE, "workflow_scope_rule_value_type": kind}
+    document["scenario_workflow"]["workflow_scope_rules"] = [
+        {**rule, "workflow_scope_rule_value": value}
+    ]
+    path.write_text(json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+    assert _validate(entry) == (0, set())
 
 
 @pytest.mark.parametrize(("name", "change", "expected"), DEFECTS, ids=[d[0] for d in DEFECTS])
