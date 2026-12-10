@@ -3,7 +3,7 @@ external_id: 7f3d1c92-4b8a-4e6f-9a21-5c0d8e2f1a4b
 domain: vulnerabilities
 slug: cve-2025-55182-react-server-components-rce
 issue: 352
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after POL-012)"
 severity: critical
 threat:
   cves:
