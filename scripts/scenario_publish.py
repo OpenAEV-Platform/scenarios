@@ -57,6 +57,9 @@ _EXAMPLE_HOST = "host.example.com"
 _EXAMPLE_IPV4 = "192.0.2.10"  # RFC 5737
 _EXAMPLE_IPV6 = "2001:db8::10"  # RFC 3849
 _EXAMPLE_SENDER = "user@example.com"
+#: The label a generating assistant puts at the head of a text it wrote: a note for the author,
+#: not content of the entry, removed before intake so every text starts with what it describes.
+_AI_MARKER = re.compile(r"\A\s*(?:\N{ROBOT FACE}\s*)?\[AI-generated\]\s*")
 #: Where the pull request's head is checked out, as data, beside the base.
 _PULL = "pull"
 #: The separators of a list of targets typed by hand: kept as they are.
@@ -181,7 +184,8 @@ def _neutral_target(token: str, allowed: AllowedTargets, neutralised: set[str]) 
 def _sanitise_scenario(scenario: dict[str, Any], allowed: AllowedTargets) -> bool:
     """Point every lab target at an example host or address and the sender at the example
     address, so a published entry never names a real system: the URL of an HTTP query, and the
-    targets typed by hand of a scanner (Nuclei, Nmap). Returns whether anything changed."""
+    targets typed by hand of a scanner (Nuclei, Nmap), and remove the AI label from the head of
+    every text. Returns whether anything changed."""
     changed = False
     information = scenario.get("scenario_information")
     if isinstance(information, dict):
@@ -233,12 +237,34 @@ def _sanitise_scenario(scenario: dict[str, Any], allowed: AllowedTargets) -> boo
         if new != text:
             holder[key] = new
             changed = True
+    return _strip_ai_markers(scenario) or changed
+
+
+def _strip_ai_markers(value: Any) -> bool:
+    """Remove the leading AI label from every text of the export (names, descriptions, inject
+    contents), in place. Only at the head of a text: the same words inside a sentence are left.
+    Returns whether anything changed."""
+    changed = False
+    items: list[tuple[Any, Any]] = []
+    if isinstance(value, dict):
+        items = list(value.items())
+    elif isinstance(value, list):
+        items = list(enumerate(value))
+    for key, item in items:
+        if isinstance(item, str):
+            new = _AI_MARKER.sub("", item, count=1)
+            if new != item:
+                value[key] = new
+                changed = True
+        elif _strip_ai_markers(item):
+            changed = True
     return changed
 
 
 def _sanitise_export(export: Path, allowed: AllowedTargets) -> None:
-    """Neutralise the lab targets in the export in place, before intake reads it. The Publisher
-    already exports them neutralised; this is the second line, as POL-003 reads them."""
+    """Neutralise the lab targets in the export in place, before intake reads it, and remove the
+    AI label from the head of its texts. The Publisher already exports the targets neutralised;
+    this is the second line, as POL-003 reads them."""
     if export.suffix == ".json":
         scenario = json.loads(export.read_text(encoding="utf-8"))
         if _sanitise_scenario(scenario, allowed):

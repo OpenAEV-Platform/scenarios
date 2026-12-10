@@ -183,6 +183,64 @@ def test_a_zip_export_is_rewritten_and_keeps_its_other_members(tmp_path: Path) -
     assert written["scenario_injects"][0]["inject_content"]["targets"] == "host.example.com"
 
 
+def _labelled() -> dict[str, Any]:
+    return {
+        "scenario_information": {
+            "scenario_name": "[AI-generated] CVE-2026-0001 - Example",
+            "scenario_description": (
+                "\N{ROBOT FACE} [AI-generated] Detects the flaw.\n\nMethod: one scan."
+            ),
+        },
+        "scenario_injects": [
+            {
+                "inject_title": "Scan the target",
+                "inject_description": "\N{ROBOT FACE} [AI-generated]\nSends one request.",
+                "inject_content": {"body": "  \N{ROBOT FACE}[AI-generated] Hello"},
+            }
+        ],
+    }
+
+
+def test_the_ai_label_at_the_head_of_every_text_is_removed() -> None:
+    scenario = _labelled()
+
+    changed = publish._sanitise_scenario(scenario, _ALLOWED)
+
+    assert changed is True
+    information = scenario["scenario_information"]
+    assert information["scenario_name"] == "CVE-2026-0001 - Example"
+    assert information["scenario_description"] == "Detects the flaw.\n\nMethod: one scan."
+    inject = scenario["scenario_injects"][0]
+    assert inject["inject_description"] == "Sends one request."
+    assert inject["inject_content"]["body"] == "Hello"
+    assert inject["inject_title"] == "Scan the target"  # a text without the label is untouched
+
+
+def test_the_ai_label_inside_a_sentence_is_kept() -> None:
+    text = "The vendor tagged the advisory [AI-generated] by mistake."
+    scenario = {"scenario_information": {"scenario_description": text}}
+
+    changed = publish._sanitise_scenario(scenario, _ALLOWED)
+
+    assert changed is False
+    assert scenario["scenario_information"]["scenario_description"] == text
+
+
+def test_a_zip_export_loses_the_ai_label(tmp_path: Path) -> None:
+    export = tmp_path / "export.zip"
+    entry = zipfile.ZipInfo("the scenario.json")
+    entry.comment = b"Scenario"
+    with zipfile.ZipFile(export, "w") as archive:
+        archive.writestr(entry, json.dumps(_labelled(), ensure_ascii=False))
+
+    publish._sanitise_export(export, _ALLOWED)
+
+    with zipfile.ZipFile(export) as archive:
+        written = archive.read("the scenario.json").decode("utf-8")
+    assert "AI-generated" not in written
+    assert "\N{ROBOT FACE}" not in written
+
+
 def _stage(root: Path, files: dict[str, str]) -> None:
     staging = root / "pull" / ".scenario-publish"
     staging.mkdir(parents=True)
