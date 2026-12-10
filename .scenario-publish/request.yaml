@@ -3,7 +3,7 @@ external_id: 3c8e5a71-9d24-4f6b-b1e7-6a2f0d94c8e3
 domain: vulnerabilities
 slug: cve-2025-61882-oracle-ebs-concurrent-processing
 issue: 354
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after POL-012)"
 severity: critical
 threat:
   cves:
@@ -11,13 +11,18 @@ threat:
   ttps:
     - T1190
 sources:
-  - title: "Oracle Security Alert Advisory — CVE-2025-61882"
-    url: "https://www.oracle.com/security-alerts/alert-cve-2025-61882.html"
-  - title: "CISA Known Exploited Vulnerabilities Catalog — CVE-2025-61882"
-    url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-61882"
-  - title: "CISA Vulnrichment — CVE-2025-61882 (SSVC decision points)"
-    url: "https://github.com/cisagov/vulnrichment/blob/develop/2025/61xxx/CVE-2025-61882.json"
-  - title: "CrowdStrike — campaign targeting Oracle E-Business Suite zero-day CVE-2025-61882"
-    url: "https://www.crowdstrike.com/en-us/blog/crowdstrike-identifies-campaign-targeting-oracle-e-business-suite-zero-day-CVE-2025-61882/"
-  - title: "projectdiscovery/nuclei-templates — http/cves/2025/CVE-2025-61882.yaml (pinned eb2824963c8aebdf147743042fedeee2b0416709)"
-    url: "https://github.com/projectdiscovery/nuclei-templates/blob/eb2824963c8aebdf147743042fedeee2b0416709/http/cves/2025/CVE-2025-61882.yaml"
+  - url: "https://www.oracle.com/security-alerts/alert-cve-2025-61882.html"
+    tlp: "TLP:CLEAR"
+    title: "Oracle Security Alert Advisory — CVE-2025-61882"
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2025-61882"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog — CVE-2025-61882"
+  - url: "https://github.com/cisagov/vulnrichment/blob/develop/2025/61xxx/CVE-2025-61882.json"
+    tlp: "TLP:CLEAR"
+    title: "CISA Vulnrichment — CVE-2025-61882 (SSVC decision points)"
+  - url: "https://www.crowdstrike.com/en-us/blog/crowdstrike-identifies-campaign-targeting-oracle-e-business-suite-zero-day-CVE-2025-61882/"
+    tlp: "TLP:CLEAR"
+    title: "CrowdStrike — campaign targeting Oracle E-Business Suite zero-day CVE-2025-61882"
+  - url: "https://github.com/projectdiscovery/nuclei-templates/blob/eb2824963c8aebdf147743042fedeee2b0416709/http/cves/2025/CVE-2025-61882.yaml"
+    tlp: "TLP:CLEAR"
+    title: "projectdiscovery/nuclei-templates — http/cves/2025/CVE-2025-61882.yaml (pinned eb2824963c8aebdf147743042fedeee2b0416709)"
