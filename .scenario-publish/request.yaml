@@ -3,7 +3,7 @@ external_id: 8d2f4b7a-3c61-4e9f-a5d8-1b7c9e04f362
 domain: vulnerabilities
 slug: cve-2026-142748-nemesiis-iis-aspnet-code-injection
 issue: 379
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after #382)"
 severity: critical
 threat:
   cves:
