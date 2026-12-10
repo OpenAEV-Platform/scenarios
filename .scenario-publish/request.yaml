@@ -3,7 +3,7 @@ external_id: 5b2d9f4e-8c13-4a7e-b6f0-2d91c3e7a845
 domain: vulnerabilities
 slug: cve-2026-3055-netscaler-saml-idp-memory-overread
 issue: 356
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after POL-012)"
 severity: critical
 threat:
   cves:
