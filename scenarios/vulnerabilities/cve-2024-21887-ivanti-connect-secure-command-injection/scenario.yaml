@@ -1,0 +1,40 @@
+schema_version: 1
+external_id: 4d1a7c9e-2f86-4b53-9a07-8e6f1c2d94b7
+version: 1.0.0
+status: VERIFIED
+name: CVE-2024-21887 — Ivanti Connect Secure Command Injection (Nuclei detection)
+description: 'Inert Nuclei-driven detection of the Ivanti Connect Secure / Policy Secure command-injection vulnerability (CVE-2024-21887, CISA KEV, ransomware-linked). Runs the OFFICIAL projectdiscovery Nuclei template, pinned to commit ea78bdd41af25ffad3caa89bf31c1915e3d845c3 (http/cves/2024/CVE-2024-21887.yaml), against a reachable lab target to detect the vulnerable web component (CWE-77). This check uses an upstream Nuclei template tagged intrusive and kev: it sends one crafted GET request carrying an out-of-band interactsh (OAST) callback to confirm command execution; no shell, no C2, no persistence, no data change, so no cleanup is needed. Detection probe only. ATT&CK: T1190 (Exploit Public-Facing Application), T1059 (Command and Scripting Interpreter), T1203 (Exploitation for Client Execution). Kill chain: Initial Access, Execution. Target: a placeholder the end-user fills. requires: openaev >=3.0.0, edition CE, injectors [openaev_nuclei].'
+severity: critical
+category: vulnerability-exploitation
+main_focus: incident-response
+type: time-based
+platforms:
+- Generic
+threat:
+  cves:
+  - CVE-2024-21887
+  ttps:
+  - T1190
+  - T1059
+  - T1203
+sources:
+- url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  tlp: TLP:CLEAR
+  title: CISA Known Exploited Vulnerabilities Catalog (CVE-2024-21887, added 2024-01-10)
+- url: https://nvd.nist.gov/vuln/detail/CVE-2024-21887
+  tlp: TLP:CLEAR
+  title: NVD - CVE-2024-21887 (CVSS 9.1, CWE-77 command injection)
+- url: https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/ea78bdd41af25ffad3caa89bf31c1915e3d845c3/http/cves/2024/CVE-2024-21887.yaml
+  tlp: TLP:CLEAR
+  title: projectdiscovery nuclei-templates CVE-2024-21887.yaml (pinned commit ea78bdd4)
+- url: https://forums.ivanti.com/s/article/CVE-2023-46805-Authentication-Bypass-CVE-2024-21887-Command-Injection-for-Ivanti-Connect-Secure-and-Ivanti-Policy-Secure-Gateways
+  tlp: TLP:CLEAR
+  title: Ivanti advisory - CVE-2024-21887 command injection
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_nuclei
+  executors: []
+payloads: []
+generated_by: scenario-publish pipeline (re-export after text cleanup)
