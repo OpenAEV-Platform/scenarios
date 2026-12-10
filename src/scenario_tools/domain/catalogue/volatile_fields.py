@@ -151,9 +151,10 @@ def sort_sets(value: Any, rules: NormalisationRules) -> Any:
 def unlink_builtin_lists(document: dict[str, Any], rules: NormalisationRules) -> None:
     """Empty the lists a built-in contract's copy gains from the instance it was exported from,
     such as the techniques its collectors linked to the contract. A contract created from a
-    payload keeps its own: they are the payload's content."""
-    for inject in document.get(INJECTS) or []:
-        contract = inject.get(CONTRACT)
+    payload keeps its own: they are the payload's content. The inject of each workflow step is
+    cleaned like those of the scenario."""
+    for holder in _inject_holders(document):
+        contract = holder.get(CONTRACT)
         if isinstance(contract, dict) and not contract.get(PAYLOAD):
             for key in rules.emptied_in_builtin_contracts & contract.keys():
                 contract[key] = []
@@ -174,17 +175,25 @@ def _listed(holder: object, key: str) -> list[Any]:
     return found if isinstance(found, list) else []
 
 
+def _inject_holders(document: dict[str, Any]) -> list[dict[str, Any]]:
+    """The injects of a document that are objects: those of the scenario, then the data of each
+    workflow step."""
+    steps = _listed(document.get(WORKFLOW), STEPS)
+    holders = _listed(document, INJECTS) + [
+        step.get(STEP_DATA) for step in steps if isinstance(step, dict)
+    ]
+    return [holder for holder in holders if isinstance(holder, dict)]
+
+
 def describe_payloads(document: dict[str, Any]) -> None:
     """Give each payload, of an inject or a step, without a description (absent, null or blank)
     its name as one: a payload of the catalogue has a description, and the starter pack's
-    exports hold payloads without. Any other value is left for the payload checks."""
-    holders = list(_listed(document, INJECTS))
-    workflow = document.get(WORKFLOW)
-    holders += [step.get(STEP_DATA) for step in _listed(workflow, STEPS) if isinstance(step, dict)]
-    for holder in holders:
-        contract = holder.get(CONTRACT) if isinstance(holder, dict) else None
+    exports hold payloads without. An empty payload, as a built-in contract's step holds, stays
+    empty. Any other value is left for the payload checks."""
+    for holder in _inject_holders(document):
+        contract = holder.get(CONTRACT)
         payload = contract.get(PAYLOAD) if isinstance(contract, dict) else None
-        if not isinstance(payload, dict):
+        if not isinstance(payload, dict) or not payload:
             continue
         text = payload.get("payload_description")
         if text is None or (isinstance(text, str) and not text.strip()):

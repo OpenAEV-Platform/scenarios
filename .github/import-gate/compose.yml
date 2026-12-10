@@ -1,0 +1,156 @@
+# The clean platform of the import gate (.github/workflows/import-gate.yml): OpenAEV, what it
+# needs, and the injectors the catalogue's entries use, nothing else. Each image is pinned by its
+# digest, which tests/workflows/test_import_gate.py checks; the tag beside it is for the reader.
+# The job writes the credentials, drawn at random for each run, to the environment file it passes
+# to docker compose: none is a secret of the repository, and the platform lives as long as the job.
+# Only the platform's port is published, on the runner's loopback address.
+
+services:
+  pgsql:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: openaev
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_USER}", "-d", "openaev"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  minio:  # the name the platform reaches its object storage by
+    image: pgsty/silo:latest@sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    command: server /data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  rabbitmq:
+    image: rabbitmq:4.3-management@sha256:92c85942f6ed6e17a7da56cb4f7b721ee708c472217a9b506717ac11314622a6
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+      RABBITMQ_NODENAME: rabbit01@localhost
+    healthcheck:
+      # Not before the broker has written its Erlang cookie: the probe, run as root, would
+      # write one the broker cannot read.
+      test: ["CMD-SHELL", "test -f /var/lib/rabbitmq/.erlang.cookie && rabbitmq-diagnostics -q ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.26@sha256:d71769f4e1145dca3794a04ddcd67e12f1299048b3232025e55feda799904a5d
+    environment:
+      - discovery.type=single-node
+      - xpack.ml.enabled=false
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    ulimits:
+      memlock: {soft: -1, hard: -1}
+      nofile: {soft: 65536, hard: 65536}
+    healthcheck:
+      test: curl -s http://elasticsearch:9200 >/dev/null || exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  openaev:
+    image: openaev/platform:3.261207.1@sha256:fb0779448477af19144e60ca953184b8e94e2951b70fec169724cdf7c7dba549
+    environment:
+      - OPENAEV_BASE-URL=http://localhost:8080
+      - OPENAEV_AUTH-LOCAL-ENABLE=true
+      - OPENAEV_ADMIN_EMAIL=gate@example.com
+      - OPENAEV_ADMIN_PASSWORD=${OPENAEV_ADMIN_PASSWORD}
+      - OPENAEV_ADMIN_TOKEN=${OPENAEV_ADMIN_TOKEN}
+      - OPENAEV_HEALTHCHECK_KEY=${OPENAEV_HEALTHCHECK_KEY}
+      - OPENAEV_ADMIN_ENCRYPTION_KEY=${OPENAEV_ADMIN_ENCRYPTION_KEY}
+      - OPENAEV_ADMIN_ENCRYPTION_SALT=${OPENAEV_ADMIN_ENCRYPTION_SALT}
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://pgsql:5432/openaev
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD}
+      - MINIO_ENDPOINT=minio
+      - MINIO_ACCESS-KEY=${MINIO_ROOT_USER}
+      - MINIO_ACCESS-SECRET=${MINIO_ROOT_PASSWORD}
+      - OPENAEV_RABBITMQ_HOSTNAME=rabbitmq
+      - OPENAEV_RABBITMQ_USER=${RABBITMQ_DEFAULT_USER}
+      - OPENAEV_RABBITMQ_PASS=${RABBITMQ_DEFAULT_PASS}
+      - ENGINE_URL=http://elasticsearch:9200
+      - OPENAEV_MAIL_IMAP_ENABLED=false
+      - OPENAEV_WITH-PROXY=false
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      pgsql: {condition: service_healthy}
+      minio: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      elasticsearch: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://openaev:8080/api/health?health_access_key=${OPENAEV_HEALTHCHECK_KEY}"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+
+  injector-nuclei:
+    image: openaev/injector-nuclei:3.261207.1@sha256:2d343058ecd3f28df112fca7730de8a9b162b45a5faa51a5d7f658a4dd65bcfc
+    environment:
+      - OPENAEV_URL=http://openaev:8080
+      - OPENAEV_TOKEN=${OPENAEV_ADMIN_TOKEN}
+      - INJECTOR_ID=${INJECTOR_NUCLEI_ID}
+      - INJECTOR_NAME=Nuclei
+      - INJECTOR_LOG_LEVEL=info
+    depends_on:
+      openaev: {condition: service_healthy}
+
+  injector-nmap:
+    image: openaev/injector-nmap:3.261207.1@sha256:2e738f24b4acd9a9133cd8b8ac51a8b67066965b25857d3b212669004ff54c92
+    environment:
+      - OPENAEV_URL=http://openaev:8080
+      - OPENAEV_TOKEN=${OPENAEV_ADMIN_TOKEN}
+      - INJECTOR_ID=${INJECTOR_NMAP_ID}
+      - INJECTOR_NAME=Nmap
+      - INJECTOR_LOG_LEVEL=info
+    depends_on:
+      openaev: {condition: service_healthy}
+
+  # Censys and Shodan start without an account: the gate registers their contracts and never
+  # runs an inject, so they are given a placeholder, never a key.
+  injector-censys:
+    image: openaev/injector-censys:3.261207.1@sha256:e49a58c6e0d69e9be7cffce87fc1270c852f9789afcab8d7610fe4b1e853f39f
+    environment:
+      - OPENAEV_URL=http://openaev:8080
+      - OPENAEV_TOKEN=${OPENAEV_ADMIN_TOKEN}
+      - INJECTOR_ID=${INJECTOR_CENSYS_ID}
+      - INJECTOR_NAME=Censys
+      - INJECTOR_LOG_LEVEL=info
+      - CENSYS_API_TOKEN=not-used-by-the-gate
+    depends_on:
+      openaev: {condition: service_healthy}
+
+  injector-shodan:
+    image: openaev/injector-shodan:3.261207.1@sha256:85ac7210f40327e0c4d9f3bf851a4dc9ffe80c32eadc5f08d9180ce43ed2ef0b
+    environment:
+      - OPENAEV_URL=http://openaev:8080
+      - OPENAEV_TOKEN=${OPENAEV_ADMIN_TOKEN}
+      - INJECTOR_ID=${INJECTOR_SHODAN_ID}
+      - INJECTOR_NAME=Shodan
+      - INJECTOR_LOG_LEVEL=info
+      - SHODAN_API_KEY=not-used-by-the-gate
+    depends_on:
+      openaev: {condition: service_healthy}
+
+  injector-tls-pqc:
+    image: openaev/injector-tls-pqc:3.261207.1@sha256:006112a09ee307528aa8c425cab35cdc3e206f2a422c1112616a86fbdc6f27ad
+    environment:
+      - OPENAEV_URL=http://openaev:8080
+      - OPENAEV_TOKEN=${OPENAEV_ADMIN_TOKEN}
+      - INJECTOR_ID=${INJECTOR_TLS_PQC_ID}
+      - INJECTOR_NAME=TLS and post-quantum readiness
+      - INJECTOR_LOG_LEVEL=info
+    depends_on:
+      openaev: {condition: service_healthy}

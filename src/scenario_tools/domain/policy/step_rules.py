@@ -1,8 +1,11 @@
 """The rules a step of a workflow keeps before it is stored.
 
-A step runs the inject of a command payload on the platform's implant, and holds nothing of the
-instance it was exported from: no run state, no input, no target, asset, team or document, no key
-outside the classification of its inject. The rules read the step as the export wrote it; JSON
+A step runs the inject of a command payload on the platform's implant, or a contract with no
+payload on the contract's own injector, as an inject of a time-based scenario does: the facts
+check that such a contract is a built-in one the tools recorded (``SCH-005``) and that its copy is
+the recorded one (``SCH-006``). A step holds nothing of the instance it was exported from: no run
+state, no input, no target, asset, team or document, no key outside the classification of its
+inject. The rules read the step as the export wrote it; JSON
 text inside it is decoded by the caller, within the bounds the readers apply.
 """
 
@@ -124,48 +127,68 @@ def _targets(
     if not isinstance(content, Mapping):
         yield Refusal(STEP_DATA_UNREADABLE, f"{at}/{_CONTENT}")
         return
+    # A target selector only says where targets come from: those typed by hand are in these keys,
+    # and the hosts any other field names are read by POL-003.
     for key in sorted(keys.content_target_keys | fields):
         if content.get(key) not in _NO_TARGET:
             yield Refusal(STEP_TARGETS, key_pointer(f"{at}/{_CONTENT}", key))
-    if content.get("target_selector") == "manual":  # targets typed by hand, not chosen assets
-        yield Refusal(STEP_TARGETS, f"{at}/{_CONTENT}/target_selector")
+
+
+def _has_payload(contract: Mapping[str, Any]) -> bool:
+    return contract.get(_PAYLOAD) not in (None, {})
+
+
+def _listed_injectors(contract: Mapping[str, Any], allowed: set[str] | None) -> set[str] | None:
+    """The injectors the contract lists, when it lists them as known texts (any text when
+    ``allowed`` is ``None``); ``None`` when the list is of another shape. A stored contract no
+    longer lists them, as normalisation removes the list: it then vouches for ``allowed``."""
+    if "injector_contract_injectors" not in contract:
+        return allowed if allowed is not None else set()
+    listed = contract["injector_contract_injectors"]
+    if not (
+        isinstance(listed, list)
+        and listed
+        and all(isinstance(item, str) and (allowed is None or item in allowed) for item in listed)
+    ):
+        return None
+    return set(listed)
 
 
 def _injector(
     data: Mapping[str, Any], at: str, keys: StepDataKeys, contract: Mapping[str, Any]
 ) -> Iterator[Refusal]:
-    """The contract states a known injector type, the inject has that type, and names one known
-    injector of it or none: the platform then takes the contract's. A contract that lists its
-    injectors lists known ones of that type; a stored contract no longer lists them, as
-    normalisation removes the list."""
+    """The contract states an injector type and the inject has that type. An implant's contract
+    (whose payload ``_payload`` checks) runs on a known implant: the inject names one known
+    injector of that type or none, the platform then taking the contract's. A contract with no
+    payload of another type runs on its own injector: the inject names none, or one the contract
+    lists, an identifier of the instance it was exported from."""
     refusal = Refusal(STEP_INJECTOR, f"{at}/inject_injector")
     kind = contract.get("injector_contract_injector_type")
+    implant = kind in keys.injectors.values()
     if not (
         isinstance(kind, str)
-        and kind in keys.injectors.values()
+        and kind
+        and (implant or not _has_payload(contract))  # a payload runs on an implant
         and _same(data.get("inject_type"), kind)
     ):
         yield refusal
         return
-    allowed = {item for item, item_kind in keys.injectors.items() if item_kind == kind}
-    if "injector_contract_injectors" in contract:
-        listed = contract["injector_contract_injectors"]
-        if not (
-            isinstance(listed, list)
-            and listed
-            and all(isinstance(item, str) and item in allowed for item in listed)
-        ):
-            yield refusal
-            return
-        allowed = set(listed)
+    known = {item for item, item_kind in keys.injectors.items() if item_kind == kind}
+    allowed = _listed_injectors(contract, known if implant else None)
     injector = data.get("inject_injector")
-    if injector is not None and (not isinstance(injector, str) or injector not in allowed):
+    if allowed is None or (
+        injector is not None and (not isinstance(injector, str) or injector not in allowed)
+    ):
         yield refusal
 
 
-def _payload(contract: Mapping[str, Any], at: str) -> Iterator[Refusal]:
+def _payload(contract: Mapping[str, Any], at: str, keys: StepDataKeys) -> Iterator[Refusal]:
+    """A contract embeds a payload that runs a command, or none: then it is no implant's."""
     payload = contract.get(_PAYLOAD)
-    if not isinstance(payload, Mapping) or payload.get("payload_type") != "Command":
+    if not _has_payload(contract):
+        if contract.get("injector_contract_injector_type") in keys.injectors.values():
+            yield Refusal(STEP_PAYLOAD, f"{at}/{_CONTRACT}/{_PAYLOAD}")
+    elif not isinstance(payload, Mapping) or payload.get("payload_type") != "Command":
         yield Refusal(STEP_PAYLOAD, f"{at}/{_CONTRACT}/{_PAYLOAD}")
 
 
@@ -184,7 +207,7 @@ def inject_refusals(
     yield from _values(data, at, keys)
     yield from _tags(data, at, tag_ids)
     yield from _targets(data, at, keys, contract, decode)
-    yield from _payload(contract, at)
+    yield from _payload(contract, at, keys)
     yield from _injector(data, at, keys, contract)
 
 

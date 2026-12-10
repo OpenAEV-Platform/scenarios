@@ -1,0 +1,20 @@
+# The repositories a Nuclei inject may fetch its template from (POL-012): GitHub repositories,
+# each as <owner>/<repository> in lower case. The platform fetches the template and runs it, so
+# a link names one of these at a commit, never a branch or a tag, and what the reviewers read is
+# what runs: https://raw.githubusercontent.com/<owner>/<repository>/<commit>/<path>.
+github_repositories:
+  - projectdiscovery/nuclei-templates
+
+# Templates at a commit off a repository's default branch that the maintainers reviewed: the head
+# of a pull request of that repository, a template proposed upstream and not merged yet. A
+# maintainer reads the template at that commit, then lists it here with its path, in a pull request
+# of its own, which a code owner of the policy data approves; the pull request checks read this
+# list as the base branch has it. The check then reports that template at that commit as
+# information instead of blocking (POL-012); another path of the same commit still blocks.
+#
+#   - repository: <one of github_repositories>
+#     commit: <the commit's full hash>
+#     path: <the template's path in that commit, as the link gives it after the commit>
+#     pull_request: <the number of the upstream pull request whose head it is>
+#     justification: <what was read and why it is accepted, 20 to 200 characters>
+reviewed_commits: []
