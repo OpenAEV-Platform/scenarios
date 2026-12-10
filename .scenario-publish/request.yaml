@@ -3,7 +3,7 @@ external_id: 4d1a7c9e-2f86-4b53-9a07-8e6f1c2d94b7
 domain: vulnerabilities
 slug: cve-2024-21887-ivanti-connect-secure-command-injection
 issue: 377
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after #382)"
 severity: critical
 threat:
   cves:
