@@ -21,6 +21,7 @@ from scenario_tools.domain.shared.workflow import (
     NOT_A_LIST,
     NOT_AN_OBJECT,
     SCOPE_NOT_EMPTY,
+    SCOPE_RULE,
     SETTINGS_BOUNDS,
     STANDALONE_NOT_EMPTY,
     TOO_DEEP,
@@ -247,7 +248,7 @@ def test_every_key_of_the_closed_lists_passes() -> None:
     step["step_conditions"][0]["condition_parent_id"] = None
     refused = [refusal.what for refusal in export_refusals(export, KEYS)]
     # the example fills every key, so only its values are refused: settings and scope
-    assert set(refused) <= {SETTINGS_BOUNDS, SCOPE_NOT_EMPTY}
+    assert set(refused) <= {SETTINGS_BOUNDS, SCOPE_NOT_EMPTY, SCOPE_RULE}
 
 
 def test_a_missing_list_counts_as_empty() -> None:
@@ -375,6 +376,77 @@ def test_identifiers_that_are_not_text_are_left_to_later_checks() -> None:
     assert _first(export) is None
 
 
+_RULE: dict[str, Any] = {
+    "workflow_scope_rule_selected_mode": "ALLOWLIST",
+    "workflow_scope_rule_source": "MANUAL",
+    "workflow_scope_rule_value": "example.com",
+    "workflow_scope_rule_value_type": "DOMAIN",
+    "workflow_scope_rule_value_label": None,
+}
+RULE_AT = "/scenario_workflow/workflow_scope_rules/0"
+
+
+def _with_rule(**fields: object) -> dict[str, Any]:
+    export = _export()
+    export["scenario_workflow"]["workflow_scope_rules"] = [{**_RULE, **fields}]
+    return export
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {},
+        {"workflow_scope_rule_selected_mode": "DENYLIST"},
+        {"workflow_scope_rule_value_type": "IP", "workflow_scope_rule_value": "192.0.2.1"},
+        {
+            "workflow_scope_rule_value_type": "IP_SUBNET",
+            "workflow_scope_rule_value": "192.0.2.0/24",
+        },
+    ],
+)
+def test_a_scope_rule_typed_by_hand_passes(fields: dict[str, object]) -> None:
+    assert list(export_refusals(_with_rule(**fields), KEYS)) == []
+
+
+def test_a_scope_rule_without_its_label_passes() -> None:
+    export = _with_rule()
+    del export["scenario_workflow"]["workflow_scope_rules"][0]["workflow_scope_rule_value_label"]
+    assert list(export_refusals(export, KEYS)) == []
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("workflow_scope_rule_selected_mode", "allowlist"),
+        ("workflow_scope_rule_selected_mode", None),
+        ("workflow_scope_rule_source", "ASSET"),
+        ("workflow_scope_rule_source", "CSV"),
+        ("workflow_scope_rule_source", None),
+        ("workflow_scope_rule_value_type", "ASSET_ID"),
+        ("workflow_scope_rule_value_type", "SECURITY_PLATFORM_ID"),
+        ("workflow_scope_rule_value_type", None),
+        ("workflow_scope_rule_value_label", "Example"),
+        ("workflow_scope_rule_value_label", ""),
+        ("workflow_scope_rule_value", None),
+        ("workflow_scope_rule_value", ""),
+        ("workflow_scope_rule_value", " "),
+        ("workflow_scope_rule_value", ["example.com"]),
+    ],
+)
+def test_a_scope_rule_of_another_kind_is_refused_at_its_field(key: str, value: object) -> None:
+    assert list(export_refusals(_with_rule(**{key: value}), KEYS)) == [
+        Refusal(SCOPE_RULE, f"{RULE_AT}/{key}")
+    ]
+
+
+def test_scope_rules_are_kept_in_one_order() -> None:
+    second = {**_RULE, "workflow_scope_rule_value": "a.example.com"}
+    settled = settled_workflow({"workflow_scope_rules": [_RULE, second]})
+    assert settled["workflow_scope_rules"] == [second, _RULE]
+    again = settled_workflow({"workflow_scope_rules": [second, _RULE]})
+    assert again["workflow_scope_rules"] == [second, _RULE]
+
+
 def test_the_refusals_come_in_their_documented_order() -> None:
     export = _export(export_version=2, scenario_injects=[{"inject_id": "i"}])
     workflow = export["scenario_workflow"]
@@ -386,7 +458,15 @@ def test_the_refusals_come_in_their_documented_order() -> None:
         Refusal(INJECTS_AND_WORKFLOW, "/scenario_workflow"),
         Refusal(KEY_UNKNOWN, "/scenario_workflow/workflow_owner"),
         Refusal(KEY_UNKNOWN, "/scenario_workflow/workflow_scope_rules/0/x"),
-        Refusal(SCOPE_NOT_EMPTY, "/scenario_workflow/workflow_scope_rules"),
+        *(
+            Refusal(SCOPE_RULE, f"/scenario_workflow/workflow_scope_rules/0/{key}")
+            for key in (
+                "workflow_scope_rule_selected_mode",
+                "workflow_scope_rule_source",
+                "workflow_scope_rule_value_type",
+                "workflow_scope_rule_value",
+            )
+        ),
         Refusal(TOO_MANY_STEPS, "/scenario_workflow/workflow_steps"),
     ]
 
@@ -396,10 +476,17 @@ def test_the_refusals_come_in_their_documented_order() -> None:
 )
 def test_the_scope_lists_are_bounded_inclusively(part: str) -> None:
     export = _export()
-    export["scenario_workflow"][part] = [{} for _ in range(MAX_SCOPE)]
-    within = STANDALONE_NOT_EMPTY if part == "workflow_standalone_conditions" else SCOPE_NOT_EMPTY
-    assert _first(export) == Refusal(within, f"/scenario_workflow/{part}")
-    export["scenario_workflow"][part].append({})
+    item = _RULE if part == "workflow_scope_rules" else {}
+    export["scenario_workflow"][part] = [dict(item) for _ in range(MAX_SCOPE)]
+    within = {
+        "workflow_scope_rules": None,
+        "workflow_scope_variables": Refusal(SCOPE_NOT_EMPTY, f"/scenario_workflow/{part}"),
+        "workflow_standalone_conditions": Refusal(
+            STANDALONE_NOT_EMPTY, f"/scenario_workflow/{part}"
+        ),
+    }
+    assert _first(export) == within[part]
+    export["scenario_workflow"][part].append(dict(item))
     assert _first(export) == Refusal(TOO_MANY_ENTRIES, f"/scenario_workflow/{part}")
 
 
@@ -546,7 +633,6 @@ def test_a_setting_outside_its_bounds_is_refused_at_its_key(
 @pytest.mark.parametrize(
     "part",
     [
-        "workflow_scope_rules",
         "workflow_scope_variables",
         "workflow_scope_rule_team_members",
         "workflow_standalone_conditions",
@@ -635,13 +721,15 @@ def test_settings_scope_and_conditions_linked_to_no_step_come_in_order() -> None
     export = _with(
         workflow_safe_mode_enabled=False,
         workflow_scope_rule_team_members=[{}],
-        workflow_scope_rules=[{}],
+        workflow_scope_rules=[{**_RULE, "workflow_scope_rule_source": "CSV"}],
+        workflow_scope_variables=[{}],
         workflow_standalone_conditions=[{}],
     )
     assert [refusal.pointer for refusal in export_refusals(export, KEYS)] == [
         "/scenario_workflow/workflow_safe_mode_enabled",
         "/scenario_workflow/workflow_scope_rule_team_members",
-        "/scenario_workflow/workflow_scope_rules",
+        "/scenario_workflow/workflow_scope_rules/0/workflow_scope_rule_source",
+        "/scenario_workflow/workflow_scope_variables",
         "/scenario_workflow/workflow_standalone_conditions",
     ]
 

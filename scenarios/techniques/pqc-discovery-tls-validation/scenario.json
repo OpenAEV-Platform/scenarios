@@ -1,0 +1,1362 @@
+{
+  "export_version": 1,
+  "scenario_articles": [],
+  "scenario_challenges": [],
+  "scenario_channels": [],
+  "scenario_documents": [],
+  "scenario_information": {
+    "scenario_category": "attack-scenario",
+    "scenario_default_kill_chain": null,
+    "scenario_dependencies": null,
+    "scenario_description": "Scheduled daily (Schedule > Daily): Censys, then Shodan 5 minutes later, enumerate the internet-facing hosts of example.com and auto-create them as assets (Censys tags them pqc-scope:in-scope, or pqc-scope:to-confirm when out of scope). 30 minutes later, tls-pqc validates every member of the dynamic group 'PQC - In scope' (discovered and hand-added assets), with the scope guard on the seed domain. Findings land on each asset. Community Edition: no inject chaining, the gap must stay longer than the discovery run.",
+    "scenario_documents": [],
+    "scenario_id": "40800e70-7282-52c7-a3eb-a9ffff985c2a",
+    "scenario_lessons_anonymized": false,
+    "scenario_lessons_enabled": false,
+    "scenario_mail_from": "simulation@example.org",
+    "scenario_main_focus": "endpoint-protection",
+    "scenario_message_footer": null,
+    "scenario_message_header": null,
+    "scenario_name": "Post-quantum readiness - discovery and TLS validation",
+    "scenario_severity": "medium",
+    "scenario_subtitle": null,
+    "scenario_tags": []
+  },
+  "scenario_injects": [
+    {
+      "inject_all_teams": false,
+      "inject_city": null,
+      "inject_content": {
+        "auto_create_assets": true,
+        "create_out_of_scope_assets": true,
+        "domain": "example.com",
+        "expectations": [],
+        "organization": ""
+      },
+      "inject_country": null,
+      "inject_depends_duration": 0,
+      "inject_depends_on": [],
+      "inject_description": "Hosts of example.com known to Censys, in-scope and to-confirm assets auto-created.",
+      "inject_documents": [],
+      "inject_enabled": true,
+      "inject_id": "17dd22ee-ce29-53e8-bd50-c9036c1a7bcb",
+      "inject_injector_contract": {
+        "convertedContent": {
+          "config": {
+            "color_dark": "#0b3d91",
+            "color_light": "#0b3d91",
+            "expose": true,
+            "label": {
+              "en": "Censys",
+              "fr": "Censys"
+            },
+            "type": "openaev_censys"
+          },
+          "contract_attack_patterns_external_ids": [
+            "T1596"
+          ],
+          "contract_id": "9c5d4e7f-3d44-4f51-8e60-4b5c6d7e8f92",
+          "contract_vulnerability_external_ids": [],
+          "domains": [
+            {
+              "domain_color": "#009933",
+              "domain_name": "Network"
+            }
+          ],
+          "external_id": null,
+          "fields": [
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "defaultValue": "",
+              "key": "domain",
+              "label": "Seed domain(s), comma-separated (e.g. example.com)",
+              "linkedFields": [],
+              "mandatory": true,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "defaultValue": "",
+              "key": "organization",
+              "label": "Organization in the certificate subject (optional)",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "defaultValue": false,
+              "key": "auto_create_assets",
+              "label": "Auto-Create assets",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "checkbox",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "defaultValue": false,
+              "key": "create_out_of_scope_assets",
+              "label": "Also create out-of-scope assets, tagged 'pqc-scope:to-confirm' (off: only the seed domain and its subdomains)",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "checkbox",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "availableExpectations": [
+                {
+                  "expectation_description": "Not vulnerable when no TLS service of the target uses a classical-only key exchange or answers a protocol older than TLS 1.2 (same rules as the TLS and post-quantum readiness check). Leaf keys below RSA 3072 are medium findings and do not fail it.",
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_score": 100,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "expectations",
+              "label": "Expectations",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "predefinedExpectations": [
+                {
+                  "expectation_description": "Not vulnerable when no TLS service of the target uses a classical-only key exchange or answers a protocol older than TLS 1.2 (same rules as the TLS and post-quantum readiness check). Leaf keys below RSA 3072 are medium findings and do not fail it.",
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_score": 100,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "readOnly": false,
+              "type": "expectation",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            }
+          ],
+          "is_atomic_testing": true,
+          "label": {
+            "en": "Censys - Domain discovery",
+            "fr": "Censys - Découverte de domaine"
+          },
+          "manual": false,
+          "outputs": [
+            {
+              "field": "tls_posture",
+              "isFindingCompatible": false,
+              "isMultiple": true,
+              "labels": [
+                "censys",
+                "discovery"
+              ],
+              "type": "text"
+            },
+            {
+              "field": "exposures",
+              "isFindingCompatible": true,
+              "isMultiple": true,
+              "labels": [
+                "censys",
+                "discovery"
+              ],
+              "type": "cve"
+            },
+            {
+              "field": "tls_findings",
+              "isFindingCompatible": true,
+              "isMultiple": true,
+              "labels": [
+                "censys",
+                "discovery"
+              ],
+              "type": "text"
+            },
+            {
+              "field": "found_assets",
+              "isFindingCompatible": false,
+              "isMultiple": true,
+              "labels": [
+                "censys",
+                "discovery"
+              ],
+              "type": "asset"
+            },
+            {
+              "field": "hosts",
+              "isFindingCompatible": true,
+              "isMultiple": true,
+              "labels": [
+                "censys",
+                "discovery"
+              ],
+              "type": "ipv4"
+            },
+            {
+              "field": "ports",
+              "isFindingCompatible": true,
+              "isMultiple": true,
+              "labels": [
+                "censys",
+                "discovery"
+              ],
+              "type": "port"
+            },
+            {
+              "field": "certificates",
+              "isFindingCompatible": false,
+              "isMultiple": true,
+              "labels": [
+                "censys",
+                "certificate",
+                "discovery"
+              ],
+              "type": "text"
+            },
+            {
+              "field": "out_of_scope",
+              "isFindingCompatible": false,
+              "isMultiple": true,
+              "labels": [
+                "censys",
+                "discovery",
+                "to-confirm"
+              ],
+              "type": "text"
+            }
+          ],
+          "platforms": [],
+          "variables": [
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.id",
+                  "label": "Id of the user in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.email",
+                  "label": "Email of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.firstname",
+                  "label": "Firstname of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lastname",
+                  "label": "Lastname of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lang",
+                  "label": "Lang of the user",
+                  "type": "String"
+                }
+              ],
+              "key": "user",
+              "label": "User that will receive the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.id",
+                  "label": "Id of the exercise in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.name",
+                  "label": "Name of the exercise",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.description",
+                  "label": "Description of the exercise",
+                  "type": "String"
+                }
+              ],
+              "key": "exercise",
+              "label": "Exercise of the current injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "n",
+              "children": [],
+              "key": "teams",
+              "label": "List of team name for the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "player_uri",
+              "label": "Player interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "challenges_uri",
+              "label": "Challenges interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "scoreboard_uri",
+              "label": "Scoreboard interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "lessons_uri",
+              "label": "Lessons learned interface platform link",
+              "type": "String"
+            }
+          ]
+        },
+        "injector_contract_arch": null,
+        "injector_contract_atomic_testing": true,
+        "injector_contract_attack_patterns": [],
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#0b3d91\",\"color_light\":\"#0b3d91\",\"expose\":true,\"label\":{\"en\":\"Censys\",\"fr\":\"Censys\"},\"type\":\"openaev_censys\"},\"contract_attack_patterns_external_ids\":[\"T1596\"],\"contract_id\":\"9c5d4e7f-3d44-4f51-8e60-4b5c6d7e8f92\",\"contract_vulnerability_external_ids\":[],\"domains\":[{\"domain_color\":\"#009933\",\"domain_name\":\"Network\"}],\"external_id\":null,\"fields\":[{\"argumentType\":null,\"cardinality\":\"1\",\"defaultValue\":\"\",\"key\":\"domain\",\"label\":\"Seed domain(s), comma-separated (e.g. example.com)\",\"linkedFields\":[],\"mandatory\":true,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"cardinality\":\"1\",\"defaultValue\":\"\",\"key\":\"organization\",\"label\":\"Organization in the certificate subject (optional)\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"defaultValue\":false,\"key\":\"auto_create_assets\",\"label\":\"Auto-Create assets\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"checkbox\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"defaultValue\":false,\"key\":\"create_out_of_scope_assets\",\"label\":\"Also create out-of-scope assets, tagged 'pqc-scope:to-confirm' (off: only the seed domain and its subdomains)\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"checkbox\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":\"Not vulnerable when no TLS service of the target uses a classical-only key exchange or answers a protocol older than TLS 1.2 (same rules as the TLS and post-quantum readiness check). Leaf keys below RSA 3072 are medium findings and do not fail it.\",\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Not vulnerable\",\"expectation_score\":100,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"predefinedExpectations\":[{\"expectation_description\":\"Not vulnerable when no TLS service of the target uses a classical-only key exchange or answers a protocol older than TLS 1.2 (same rules as the TLS and post-quantum readiness check). Leaf keys below RSA 3072 are medium findings and do not fail it.\",\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Not vulnerable\",\"expectation_score\":100,\"expectation_type\":\"VULNERABILITY\"}],\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]}],\"is_atomic_testing\":true,\"label\":{\"en\":\"Censys - Domain discovery\",\"fr\":\"Censys - Découverte de domaine\"},\"manual\":false,\"outputs\":[{\"field\":\"tls_posture\",\"isFindingCompatible\":false,\"isMultiple\":true,\"labels\":[\"censys\",\"discovery\"],\"type\":\"text\"},{\"field\":\"exposures\",\"isFindingCompatible\":true,\"isMultiple\":true,\"labels\":[\"censys\",\"discovery\"],\"type\":\"cve\"},{\"field\":\"tls_findings\",\"isFindingCompatible\":true,\"isMultiple\":true,\"labels\":[\"censys\",\"discovery\"],\"type\":\"text\"},{\"field\":\"found_assets\",\"isFindingCompatible\":false,\"isMultiple\":true,\"labels\":[\"censys\",\"discovery\"],\"type\":\"asset\"},{\"field\":\"hosts\",\"isFindingCompatible\":true,\"isMultiple\":true,\"labels\":[\"censys\",\"discovery\"],\"type\":\"ipv4\"},{\"field\":\"ports\",\"isFindingCompatible\":true,\"isMultiple\":true,\"labels\":[\"censys\",\"discovery\"],\"type\":\"port\"},{\"field\":\"certificates\",\"isFindingCompatible\":false,\"isMultiple\":true,\"labels\":[\"censys\",\"certificate\",\"discovery\"],\"type\":\"text\"},{\"field\":\"out_of_scope\",\"isFindingCompatible\":false,\"isMultiple\":true,\"labels\":[\"censys\",\"discovery\",\"to-confirm\"],\"type\":\"text\"}],\"platforms\":[],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"Firstname of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Lastname of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Lang of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the exercise in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the exercise\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the exercise\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team name for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_custom": false,
+        "injector_contract_domains": [
+          "4ca2b500-a91d-5044-9135-578d92423482"
+        ],
+        "injector_contract_execution_threshold_minutes": null,
+        "injector_contract_external_id": null,
+        "injector_contract_id": "9c5d4e7f-3d44-4f51-8e60-4b5c6d7e8f92",
+        "injector_contract_import_available": false,
+        "injector_contract_injector_type": "openaev_censys",
+        "injector_contract_labels": {
+          "en": "Censys - Domain discovery",
+          "fr": "Censys - Découverte de domaine"
+        },
+        "injector_contract_manual": false,
+        "injector_contract_needs_executor": false,
+        "injector_contract_payload": null,
+        "injector_contract_payload_status": null,
+        "injector_contract_platforms": [],
+        "injector_contract_providing": [
+          "asset",
+          "cve",
+          "ipv4",
+          "port",
+          "text"
+        ],
+        "injector_contract_tags": [],
+        "injector_contract_vulnerabilities": [
+          "087b5685-28cf-4cfb-ab05-03b64df2e467",
+          "8f724f67-c90c-4c28-a8d0-92c81e9c1106"
+        ]
+      },
+      "inject_tags": [],
+      "inject_teams": [],
+      "inject_title": "Censys - domain discovery"
+    },
+    {
+      "inject_all_teams": false,
+      "inject_city": null,
+      "inject_content": {
+        "auto_create_assets": true,
+        "expectations": [],
+        "hostname": "example.com",
+        "organization": "",
+        "target_property_selector": "automatic",
+        "target_selector": "manual"
+      },
+      "inject_country": null,
+      "inject_depends_duration": 300,
+      "inject_depends_on": [],
+      "inject_description": "Hosts of example.com known to Shodan, auto-created.",
+      "inject_documents": [],
+      "inject_enabled": true,
+      "inject_id": "20b18898-6652-52db-afb4-4f50ceacaa36",
+      "inject_injector_contract": {
+        "convertedContent": {
+          "config": {
+            "color_dark": "#ff5722",
+            "color_light": "#ff5722",
+            "expose": true,
+            "label": {
+              "en": "Shodan",
+              "fr": "Shodan"
+            },
+            "type": "openaev_shodan"
+          },
+          "contract_attack_patterns_external_ids": [
+            "T1596.005"
+          ],
+          "contract_id": "faf73809-1128-4192-aa90-a08828f8ace5",
+          "contract_vulnerability_external_ids": [],
+          "domains": [
+            {
+              "domain_color": "#009933",
+              "domain_name": "Network"
+            }
+          ],
+          "external_id": null,
+          "fields": [
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": {
+                "asset-groups": "Asset groups",
+                "assets": "Assets",
+                "manual": "Manual"
+              },
+              "defaultValue": [
+                "asset-groups"
+              ],
+              "key": "target_selector",
+              "label": "Type of targets",
+              "linkedFields": [],
+              "mandatory": true,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "select",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "assets",
+              "label": "Targeted assets",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [
+                "target_selector"
+              ],
+              "mandatoryConditionValues": {
+                "target_selector": "assets"
+              },
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "asset",
+              "visibleConditionFields": [
+                "target_selector"
+              ],
+              "visibleConditionValues": {
+                "target_selector": "assets"
+              }
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "asset_groups",
+              "label": "Targeted asset groups",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [
+                "target_selector"
+              ],
+              "mandatoryConditionValues": {
+                "target_selector": "asset-groups"
+              },
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "asset-group",
+              "visibleConditionFields": [
+                "target_selector"
+              ],
+              "visibleConditionValues": {
+                "target_selector": "asset-groups"
+              }
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": {
+                "automatic": "Automatic",
+                "hostname": "Hostname",
+                "local_ip": "Local IP (first)",
+                "seen_ip": "Seen IP"
+              },
+              "defaultValue": [
+                "automatic"
+              ],
+              "key": "target_property_selector",
+              "label": "Targeted assets property",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [
+                "target_selector"
+              ],
+              "mandatoryConditionValues": {
+                "target_selector": [
+                  "assets",
+                  "asset-groups"
+                ]
+              },
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "select",
+              "visibleConditionFields": [
+                "target_selector"
+              ],
+              "visibleConditionValues": {
+                "target_selector": [
+                  "assets",
+                  "asset-groups"
+                ]
+              }
+            },
+            {
+              "argumentType": null,
+              "defaultValue": false,
+              "key": "auto_create_assets",
+              "label": "Auto-Create assets",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "checkbox",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "availableExpectations": [
+                {
+                  "expectation_description": "",
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_score": 100,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "expectations",
+              "label": "Expectations",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "predefinedExpectations": [
+                {
+                  "expectation_description": "",
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_score": 100,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "readOnly": false,
+              "type": "expectation",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "defaultValue": "",
+              "key": "hostname",
+              "label": "Hostname",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [
+                "target_selector"
+              ],
+              "mandatoryConditionValues": {
+                "target_selector": [
+                  "manual"
+                ]
+              },
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": [
+                "target_selector"
+              ],
+              "visibleConditionValues": {
+                "target_selector": [
+                  "manual"
+                ]
+              }
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "defaultValue": "",
+              "key": "organization",
+              "label": "Organization",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": [
+                "target_selector"
+              ],
+              "visibleConditionValues": {
+                "target_selector": [
+                  "manual"
+                ]
+              }
+            }
+          ],
+          "is_atomic_testing": true,
+          "label": {
+            "en": "Shodan - Domain discovery",
+            "fr": "Shodan - Découverte de domaine"
+          },
+          "manual": false,
+          "outputs": [
+            {
+              "field": "found_assets",
+              "isFindingCompatible": false,
+              "isMultiple": true,
+              "labels": [
+                "shodan"
+              ],
+              "type": "asset"
+            },
+            {
+              "field": "ipv4",
+              "isFindingCompatible": true,
+              "isMultiple": true,
+              "labels": [
+                "ipv4",
+                "shodan"
+              ],
+              "type": "ipv4"
+            },
+            {
+              "field": "ports_scan",
+              "isFindingCompatible": true,
+              "isMultiple": true,
+              "labels": [
+                "port",
+                "shodan"
+              ],
+              "type": "portscan"
+            }
+          ],
+          "platforms": [],
+          "variables": [
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.id",
+                  "label": "Id of the user in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.email",
+                  "label": "Email of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.firstname",
+                  "label": "Firstname of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lastname",
+                  "label": "Lastname of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lang",
+                  "label": "Lang of the user",
+                  "type": "String"
+                }
+              ],
+              "key": "user",
+              "label": "User that will receive the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.id",
+                  "label": "Id of the exercise in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.name",
+                  "label": "Name of the exercise",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.description",
+                  "label": "Description of the exercise",
+                  "type": "String"
+                }
+              ],
+              "key": "exercise",
+              "label": "Exercise of the current injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "n",
+              "children": [],
+              "key": "teams",
+              "label": "List of team name for the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "player_uri",
+              "label": "Player interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "challenges_uri",
+              "label": "Challenges interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "scoreboard_uri",
+              "label": "Scoreboard interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "lessons_uri",
+              "label": "Lessons learned interface platform link",
+              "type": "String"
+            }
+          ]
+        },
+        "injector_contract_arch": null,
+        "injector_contract_atomic_testing": true,
+        "injector_contract_attack_patterns": [],
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#ff5722\",\"color_light\":\"#ff5722\",\"expose\":true,\"label\":{\"en\":\"Shodan\",\"fr\":\"Shodan\"},\"type\":\"openaev_shodan\"},\"contract_attack_patterns_external_ids\":[\"T1596.005\"],\"contract_id\":\"faf73809-1128-4192-aa90-a08828f8ace5\",\"contract_vulnerability_external_ids\":[],\"domains\":[{\"domain_color\":\"#009933\",\"domain_name\":\"Network\"}],\"external_id\":null,\"fields\":[{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":{\"asset-groups\":\"Asset groups\",\"assets\":\"Assets\",\"manual\":\"Manual\"},\"defaultValue\":[\"asset-groups\"],\"key\":\"target_selector\",\"label\":\"Type of targets\",\"linkedFields\":[],\"mandatory\":true,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"select\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Targeted assets\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[\"target_selector\"],\"mandatoryConditionValues\":{\"target_selector\":\"assets\"},\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":[\"target_selector\"],\"visibleConditionValues\":{\"target_selector\":\"assets\"}},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Targeted asset groups\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[\"target_selector\"],\"mandatoryConditionValues\":{\"target_selector\":\"asset-groups\"},\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":[\"target_selector\"],\"visibleConditionValues\":{\"target_selector\":\"asset-groups\"}},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":{\"automatic\":\"Automatic\",\"hostname\":\"Hostname\",\"local_ip\":\"Local IP (first)\",\"seen_ip\":\"Seen IP\"},\"defaultValue\":[\"automatic\"],\"key\":\"target_property_selector\",\"label\":\"Targeted assets property\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[\"target_selector\"],\"mandatoryConditionValues\":{\"target_selector\":[\"assets\",\"asset-groups\"]},\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"select\",\"visibleConditionFields\":[\"target_selector\"],\"visibleConditionValues\":{\"target_selector\":[\"assets\",\"asset-groups\"]}},{\"argumentType\":null,\"defaultValue\":false,\"key\":\"auto_create_assets\",\"label\":\"Auto-Create assets\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"checkbox\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":\"\",\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Not vulnerable\",\"expectation_score\":100,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"predefinedExpectations\":[{\"expectation_description\":\"\",\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Not vulnerable\",\"expectation_score\":100,\"expectation_type\":\"VULNERABILITY\"}],\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"cardinality\":\"1\",\"defaultValue\":\"\",\"key\":\"hostname\",\"label\":\"Hostname\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[\"target_selector\"],\"mandatoryConditionValues\":{\"target_selector\":[\"manual\"]},\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":[\"target_selector\"],\"visibleConditionValues\":{\"target_selector\":[\"manual\"]}},{\"argumentType\":null,\"cardinality\":\"1\",\"defaultValue\":\"\",\"key\":\"organization\",\"label\":\"Organization\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":[\"target_selector\"],\"visibleConditionValues\":{\"target_selector\":[\"manual\"]}}],\"is_atomic_testing\":true,\"label\":{\"en\":\"Shodan - Domain discovery\",\"fr\":\"Shodan - Découverte de domaine\"},\"manual\":false,\"outputs\":[{\"field\":\"found_assets\",\"isFindingCompatible\":false,\"isMultiple\":true,\"labels\":[\"shodan\"],\"type\":\"asset\"},{\"field\":\"ipv4\",\"isFindingCompatible\":true,\"isMultiple\":true,\"labels\":[\"ipv4\",\"shodan\"],\"type\":\"ipv4\"},{\"field\":\"ports_scan\",\"isFindingCompatible\":true,\"isMultiple\":true,\"labels\":[\"port\",\"shodan\"],\"type\":\"portscan\"}],\"platforms\":[],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"Firstname of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Lastname of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Lang of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the exercise in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the exercise\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the exercise\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team name for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_custom": false,
+        "injector_contract_domains": [
+          "4ca2b500-a91d-5044-9135-578d92423482"
+        ],
+        "injector_contract_execution_threshold_minutes": null,
+        "injector_contract_external_id": null,
+        "injector_contract_id": "faf73809-1128-4192-aa90-a08828f8ace5",
+        "injector_contract_import_available": false,
+        "injector_contract_injector_type": "openaev_shodan",
+        "injector_contract_labels": {
+          "en": "Shodan - Domain discovery",
+          "fr": "Shodan - Découverte de domaine"
+        },
+        "injector_contract_manual": false,
+        "injector_contract_needs_executor": false,
+        "injector_contract_payload": null,
+        "injector_contract_payload_status": null,
+        "injector_contract_platforms": [],
+        "injector_contract_providing": [
+          "asset",
+          "ipv4",
+          "portscan"
+        ],
+        "injector_contract_tags": [],
+        "injector_contract_vulnerabilities": []
+      },
+      "inject_tags": [],
+      "inject_teams": [],
+      "inject_title": "Shodan - domain discovery"
+    },
+    {
+      "inject_all_teams": false,
+      "inject_city": null,
+      "inject_content": {
+        "confirmed_out_of_scope_hosts": "",
+        "expectations": [
+          {
+            "expectation_description": "Not vulnerable when every endpoint of the target negotiates the hybrid key exchange X25519MLKEM768 and accepts no protocol older than TLS 1.2.",
+            "expectation_expectation_group": false,
+            "expectation_expected_security_platform_types": [
+              "VULNERABILITY_SCANNER"
+            ],
+            "expectation_name": "Post-quantum ready",
+            "expectation_score": 100,
+            "expectation_type": "VULNERABILITY"
+          }
+        ],
+        "ports": "443",
+        "probe_timeout_seconds": "",
+        "scope_domains": "example.com",
+        "target_property_selector": "automatic",
+        "target_selector": "asset-groups",
+        "targets": ""
+      },
+      "inject_country": null,
+      "inject_depends_duration": 1800,
+      "inject_depends_on": [],
+      "inject_description": "Hybrid ML-KEM, TLS versions and certificate algorithms on every in-scope asset.",
+      "inject_documents": [],
+      "inject_enabled": true,
+      "inject_id": "31066915-6de1-5b0d-8c0b-bb7ea162ed6a",
+      "inject_injector_contract": {
+        "convertedContent": {
+          "config": {
+            "color_dark": "#5e35b1",
+            "color_light": "#5e35b1",
+            "expose": true,
+            "label": {
+              "en": "TLS and post-quantum readiness",
+              "fr": "TLS et préparation post-quantique"
+            },
+            "type": "openaev_tls_pqc"
+          },
+          "contract_attack_patterns_external_ids": [
+            "T1595"
+          ],
+          "contract_id": "8f3c2a71-5d4e-4b9a-a6c1-3e7f90d2b154",
+          "contract_vulnerability_external_ids": [],
+          "domains": [
+            {
+              "domain_color": "#009933",
+              "domain_name": "Network"
+            }
+          ],
+          "external_id": null,
+          "fields": [
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": {
+                "asset-groups": "Asset groups",
+                "assets": "Assets",
+                "manual": "Manual"
+              },
+              "defaultValue": [
+                "asset-groups"
+              ],
+              "key": "target_selector",
+              "label": "Type of targets",
+              "linkedFields": [],
+              "mandatory": true,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "select",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "assets",
+              "label": "Targeted assets",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [
+                "target_selector"
+              ],
+              "mandatoryConditionValues": {
+                "target_selector": "assets"
+              },
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "asset",
+              "visibleConditionFields": [
+                "target_selector"
+              ],
+              "visibleConditionValues": {
+                "target_selector": "assets"
+              }
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "asset_groups",
+              "label": "Targeted asset groups",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [
+                "target_selector"
+              ],
+              "mandatoryConditionValues": {
+                "target_selector": "asset-groups"
+              },
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "asset-group",
+              "visibleConditionFields": [
+                "target_selector"
+              ],
+              "visibleConditionValues": {
+                "target_selector": "asset-groups"
+              }
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": {
+                "automatic": "Automatic",
+                "hostname": "Hostname",
+                "local_ip": "Local IP (first)",
+                "seen_ip": "Seen IP"
+              },
+              "defaultValue": [
+                "automatic"
+              ],
+              "key": "target_property_selector",
+              "label": "Targeted assets property",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [
+                "target_selector"
+              ],
+              "mandatoryConditionValues": {
+                "target_selector": [
+                  "assets",
+                  "asset-groups"
+                ]
+              },
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "select",
+              "visibleConditionFields": [
+                "target_selector"
+              ],
+              "visibleConditionValues": {
+                "target_selector": [
+                  "assets",
+                  "asset-groups"
+                ]
+              }
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "defaultValue": "",
+              "key": "targets",
+              "label": "Manual targets (comma-separated: host, host:port or https://host[:port])",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [
+                "target_selector"
+              ],
+              "mandatoryConditionValues": {
+                "target_selector": "manual"
+              },
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": [
+                "target_selector"
+              ],
+              "visibleConditionValues": {
+                "target_selector": "manual"
+              }
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "defaultValue": "443",
+              "key": "ports",
+              "label": "TLS ports to check (comma-separated)",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "defaultValue": "",
+              "key": "probe_timeout_seconds",
+              "label": "Timeout per handshake in seconds (empty: deployment default)",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "defaultValue": "",
+              "key": "scope_domains",
+              "label": "Scope domains, comma-separated (empty: no scope guard). Only these domains and their subdomains are probed",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "defaultValue": "",
+              "key": "confirmed_out_of_scope_hosts",
+              "label": "Out-of-scope hosts confirmed for probing, comma-separated (host names or IPs)",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "availableExpectations": [
+                {
+                  "expectation_description": "Not vulnerable when every endpoint of the target negotiates the hybrid key exchange X25519MLKEM768 and accepts no protocol older than TLS 1.2. Certificate findings (keys below RSA 3072, CA on ECDSA P-256) are medium findings and do not fail it.",
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "VULNERABILITY_SCANNER"
+                  ],
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Post-quantum ready",
+                  "expectation_score": 100,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "expectations",
+              "label": "Expectations",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "predefinedExpectations": [
+                {
+                  "expectation_description": "Not vulnerable when every endpoint of the target negotiates the hybrid key exchange X25519MLKEM768 and accepts no protocol older than TLS 1.2. Certificate findings (keys below RSA 3072, CA on ECDSA P-256) are medium findings and do not fail it.",
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "VULNERABILITY_SCANNER"
+                  ],
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Post-quantum ready",
+                  "expectation_score": 100,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "readOnly": false,
+              "type": "expectation",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            }
+          ],
+          "is_atomic_testing": true,
+          "label": {
+            "en": "TLS and post-quantum readiness check",
+            "fr": "Contrôle TLS et préparation post-quantique"
+          },
+          "manual": false,
+          "outputs": [
+            {
+              "field": "findings",
+              "isFindingCompatible": true,
+              "isMultiple": true,
+              "labels": [
+                "pqc",
+                "tls"
+              ],
+              "type": "text"
+            },
+            {
+              "field": "weaknesses",
+              "isFindingCompatible": true,
+              "isMultiple": true,
+              "labels": [
+                "pqc",
+                "tls"
+              ],
+              "type": "weakness"
+            },
+            {
+              "field": "exposures",
+              "isFindingCompatible": true,
+              "isMultiple": true,
+              "labels": [
+                "pqc",
+                "tls"
+              ],
+              "type": "cve"
+            },
+            {
+              "field": "pqc_ready_endpoints",
+              "isFindingCompatible": false,
+              "isMultiple": true,
+              "labels": [
+                "pqc",
+                "tls"
+              ],
+              "type": "text"
+            },
+            {
+              "field": "action_output",
+              "isFindingCompatible": false,
+              "isMultiple": false,
+              "labels": [
+                "pqc",
+                "tls"
+              ],
+              "type": "action_output"
+            }
+          ],
+          "platforms": [],
+          "variables": [
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.id",
+                  "label": "Id of the user in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.email",
+                  "label": "Email of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.firstname",
+                  "label": "Firstname of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lastname",
+                  "label": "Lastname of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lang",
+                  "label": "Lang of the user",
+                  "type": "String"
+                }
+              ],
+              "key": "user",
+              "label": "User that will receive the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.id",
+                  "label": "Id of the exercise in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.name",
+                  "label": "Name of the exercise",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.description",
+                  "label": "Description of the exercise",
+                  "type": "String"
+                }
+              ],
+              "key": "exercise",
+              "label": "Exercise of the current injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "n",
+              "children": [],
+              "key": "teams",
+              "label": "List of team name for the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "player_uri",
+              "label": "Player interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "challenges_uri",
+              "label": "Challenges interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "scoreboard_uri",
+              "label": "Scoreboard interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "lessons_uri",
+              "label": "Lessons learned interface platform link",
+              "type": "String"
+            }
+          ]
+        },
+        "injector_contract_arch": null,
+        "injector_contract_atomic_testing": true,
+        "injector_contract_attack_patterns": [],
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#5e35b1\",\"color_light\":\"#5e35b1\",\"expose\":true,\"label\":{\"en\":\"TLS and post-quantum readiness\",\"fr\":\"TLS et préparation post-quantique\"},\"type\":\"openaev_tls_pqc\"},\"contract_attack_patterns_external_ids\":[\"T1595\"],\"contract_id\":\"8f3c2a71-5d4e-4b9a-a6c1-3e7f90d2b154\",\"contract_vulnerability_external_ids\":[],\"domains\":[{\"domain_color\":\"#009933\",\"domain_name\":\"Network\"}],\"external_id\":null,\"fields\":[{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":{\"asset-groups\":\"Asset groups\",\"assets\":\"Assets\",\"manual\":\"Manual\"},\"defaultValue\":[\"asset-groups\"],\"key\":\"target_selector\",\"label\":\"Type of targets\",\"linkedFields\":[],\"mandatory\":true,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"select\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Targeted assets\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[\"target_selector\"],\"mandatoryConditionValues\":{\"target_selector\":\"assets\"},\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":[\"target_selector\"],\"visibleConditionValues\":{\"target_selector\":\"assets\"}},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Targeted asset groups\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[\"target_selector\"],\"mandatoryConditionValues\":{\"target_selector\":\"asset-groups\"},\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":[\"target_selector\"],\"visibleConditionValues\":{\"target_selector\":\"asset-groups\"}},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":{\"automatic\":\"Automatic\",\"hostname\":\"Hostname\",\"local_ip\":\"Local IP (first)\",\"seen_ip\":\"Seen IP\"},\"defaultValue\":[\"automatic\"],\"key\":\"target_property_selector\",\"label\":\"Targeted assets property\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[\"target_selector\"],\"mandatoryConditionValues\":{\"target_selector\":[\"assets\",\"asset-groups\"]},\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"select\",\"visibleConditionFields\":[\"target_selector\"],\"visibleConditionValues\":{\"target_selector\":[\"assets\",\"asset-groups\"]}},{\"argumentType\":null,\"cardinality\":\"1\",\"defaultValue\":\"\",\"key\":\"targets\",\"label\":\"Manual targets (comma-separated: host, host:port or https://host[:port])\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[\"target_selector\"],\"mandatoryConditionValues\":{\"target_selector\":\"manual\"},\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":[\"target_selector\"],\"visibleConditionValues\":{\"target_selector\":\"manual\"}},{\"argumentType\":null,\"cardinality\":\"1\",\"defaultValue\":\"443\",\"key\":\"ports\",\"label\":\"TLS ports to check (comma-separated)\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"cardinality\":\"1\",\"defaultValue\":\"\",\"key\":\"probe_timeout_seconds\",\"label\":\"Timeout per handshake in seconds (empty: deployment default)\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"cardinality\":\"1\",\"defaultValue\":\"\",\"key\":\"scope_domains\",\"label\":\"Scope domains, comma-separated (empty: no scope guard). Only these domains and their subdomains are probed\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"cardinality\":\"1\",\"defaultValue\":\"\",\"key\":\"confirmed_out_of_scope_hosts\",\"label\":\"Out-of-scope hosts confirmed for probing, comma-separated (host names or IPs)\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":\"Not vulnerable when every endpoint of the target negotiates the hybrid key exchange X25519MLKEM768 and accepts no protocol older than TLS 1.2. Certificate findings (keys below RSA 3072, CA on ECDSA P-256) are medium findings and do not fail it.\",\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"VULNERABILITY_SCANNER\"],\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Post-quantum ready\",\"expectation_score\":100,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"predefinedExpectations\":[{\"expectation_description\":\"Not vulnerable when every endpoint of the target negotiates the hybrid key exchange X25519MLKEM768 and accepts no protocol older than TLS 1.2. Certificate findings (keys below RSA 3072, CA on ECDSA P-256) are medium findings and do not fail it.\",\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"VULNERABILITY_SCANNER\"],\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Post-quantum ready\",\"expectation_score\":100,\"expectation_type\":\"VULNERABILITY\"}],\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]}],\"is_atomic_testing\":true,\"label\":{\"en\":\"TLS and post-quantum readiness check\",\"fr\":\"Contrôle TLS et préparation post-quantique\"},\"manual\":false,\"outputs\":[{\"field\":\"findings\",\"isFindingCompatible\":true,\"isMultiple\":true,\"labels\":[\"pqc\",\"tls\"],\"type\":\"text\"},{\"field\":\"weaknesses\",\"isFindingCompatible\":true,\"isMultiple\":true,\"labels\":[\"pqc\",\"tls\"],\"type\":\"weakness\"},{\"field\":\"exposures\",\"isFindingCompatible\":true,\"isMultiple\":true,\"labels\":[\"pqc\",\"tls\"],\"type\":\"cve\"},{\"field\":\"pqc_ready_endpoints\",\"isFindingCompatible\":false,\"isMultiple\":true,\"labels\":[\"pqc\",\"tls\"],\"type\":\"text\"},{\"field\":\"action_output\",\"isFindingCompatible\":false,\"isMultiple\":false,\"labels\":[\"pqc\",\"tls\"],\"type\":\"action_output\"}],\"platforms\":[],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"Firstname of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Lastname of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Lang of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the exercise in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the exercise\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the exercise\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team name for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_custom": false,
+        "injector_contract_domains": [
+          "4ca2b500-a91d-5044-9135-578d92423482"
+        ],
+        "injector_contract_execution_threshold_minutes": null,
+        "injector_contract_external_id": null,
+        "injector_contract_id": "8f3c2a71-5d4e-4b9a-a6c1-3e7f90d2b154",
+        "injector_contract_import_available": false,
+        "injector_contract_injector_type": "openaev_tls_pqc",
+        "injector_contract_labels": {
+          "en": "TLS and post-quantum readiness check",
+          "fr": "Contrôle TLS et préparation post-quantique"
+        },
+        "injector_contract_manual": false,
+        "injector_contract_needs_executor": false,
+        "injector_contract_payload": null,
+        "injector_contract_payload_status": null,
+        "injector_contract_platforms": [],
+        "injector_contract_providing": [
+          "action_output",
+          "cve",
+          "text",
+          "weakness"
+        ],
+        "injector_contract_tags": [],
+        "injector_contract_vulnerabilities": [
+          "087b5685-28cf-4cfb-ab05-03b64df2e467",
+          "8f724f67-c90c-4c28-a8d0-92c81e9c1106"
+        ]
+      },
+      "inject_tags": [],
+      "inject_teams": [],
+      "inject_title": "TLS and post-quantum readiness - in-scope assets"
+    }
+  ],
+  "scenario_organizations": [],
+  "scenario_tags": [],
+  "scenario_teams": [],
+  "scenario_users": [],
+  "scenario_variables": []
+}

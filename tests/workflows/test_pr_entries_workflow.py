@@ -76,8 +76,22 @@ def test_the_entries_are_taken_before_they_are_checked_and_scanned_whatever_vali
     taken = names.index("Take the changed entries from the pull request")
     assert taken < names.index("Validate the changed entries")
     assert taken < names.index("Look for secrets in the changed entries")
-    for step in STEPS[names.index("Validate the changed entries") + 1 :]:
+    archives = names.index("Build the import archive of each changed entry")
+    for step in STEPS[names.index("Validate the changed entries") + 1 : archives]:
         assert step["if"] == "${{ !cancelled() }}"
+    # Last, and only once every check passed: the import gate imports validated entries only.
+    assert "if" not in STEPS[archives]
+    assert names[archives + 1 :] == [
+        "See whether there is anything to import",
+        "Start a clean platform",
+        "Wait for the injectors to register",
+        "Import each archive",
+        "Stop the platform",
+    ]
+    assert "if" not in STEPS[archives + 1]
+    for step in STEPS[archives + 2 : -1]:
+        assert step["if"] == "${{ env.IMPORT_GATE == 'on' }}"
+    assert STEPS[-1]["if"] == "${{ always() && env.IMPORT_GATE == 'on' }}"
 
 
 def _copy_script() -> str:
@@ -850,3 +864,15 @@ def test_a_base_catalogue_that_is_no_directory_stops_the_job(tmp_path: Path, sha
 
     assert result.returncode != 0
     assert "the base branch's payloads is no directory" in result.stderr
+
+
+def test_each_nuclei_template_s_commit_is_checked_upstream_with_the_read_only_token() -> None:
+    names = [step.get("name", "") for step in STEPS]
+    named = "Check that each Nuclei template is on its repository's default branch"
+    [step] = [step for step in STEPS if step.get("name") == named]
+
+    assert names.index("Validate the changed entries") < names.index(named)
+    assert step["env"] == {"GITHUB_TOKEN": "${{ github.token }}"}
+    assert DOCUMENT["permissions"] == {"contents": "read"}  # the token reads, never writes
+    assert 'scenario-tools check-templates -- "${entries[@]}"' in step["run"]
+    assert 'exit "$status"' in step["run"]  # what it finds fails the check

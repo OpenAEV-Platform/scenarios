@@ -8,7 +8,14 @@ from typing import Any
 import pytest
 
 from scenario_tools.domain.policy.step_rules import step_refusals
-from scenario_tools.domain.shared.workflow import STEP_DATA_UNREADABLE, STEP_INJECTOR, Refusal
+from scenario_tools.domain.shared.workflow import (
+    STEP_DATA_UNREADABLE,
+    STEP_INJECTOR,
+    STEP_PAYLOAD,
+    STEP_TARGETS,
+    STEP_VALUE,
+    Refusal,
+)
 from tests.support.workflow import KEYS
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -181,3 +188,134 @@ def test_an_injector_that_is_not_text_is_refused(injector: object) -> None:
     assert _all({**STEP, "step_data": data}) == [
         Refusal(STEP_INJECTOR, f"{AT}/step_data/inject_injector")
     ]
+
+
+# A step that runs a built-in contract of an external injector: no payload, the contract's own
+# injector, whose identifier is the instance's.
+CENSYS = "openaev_censys"
+CENSYS_INJECTOR = "2a6f0c3e-0000-4000-8000-000000000001"
+INJECTOR_AT = f"{AT}/step_data/inject_injector"
+PAYLOAD_AT = f"{AT}/step_data/inject_injector_contract/injector_contract_payload"
+
+
+def _external(**changes: Any) -> dict[str, Any]:
+    data = json.loads(STEP["step_data"])
+    contract = data["inject_injector_contract"]
+    contract.pop("injector_contract_payload")
+    contract["injector_contract_injector_type"] = CENSYS
+    contract["injector_contract_injectors"] = [CENSYS_INJECTOR]
+    contract["injector_contract_content"] = json.dumps(
+        {
+            "fields": [
+                {"key": "domain", "type": "text"},
+                {"key": "targets", "type": "targeted-asset"},
+            ]
+        }
+    )
+    data["inject_type"] = CENSYS
+    data["inject_injector"] = CENSYS_INJECTOR
+    data["inject_content"] = {"domain": "", "targets": "", "target_selector": "manual"}
+    for key, value in changes.items():
+        if key.startswith("contract_"):
+            contract[key.removeprefix("contract_")] = value
+        else:
+            data[key] = value
+    return {**STEP, "step_data": data}
+
+
+def test_a_step_that_runs_the_contract_of_an_external_injector_has_no_refusal() -> None:
+    assert _all(_external()) == []
+
+
+@pytest.mark.parametrize("payload", [None, {}])
+def test_an_empty_payload_counts_as_none(payload: object) -> None:
+    assert _all(_external(contract_injector_contract_payload=payload)) == []
+
+
+def test_an_external_step_may_leave_its_injector_to_the_contract() -> None:
+    assert _all(_external(inject_injector=None)) == []
+
+
+def test_a_stored_external_step_names_no_injector_and_its_contract_lists_none() -> None:
+    step = _external(inject_injector=None)
+    step["step_data"]["inject_injector_contract"].pop("injector_contract_injectors")
+    assert _all(step) == []
+
+
+@pytest.mark.parametrize(
+    "injector", ["another-injector", IMPLANT, 5, []], ids=["unlisted", "implant", "number", "list"]
+)
+def test_an_external_step_runs_only_on_an_injector_its_contract_lists(injector: object) -> None:
+    assert _all(_external(inject_injector=injector)) == [Refusal(STEP_INJECTOR, INJECTOR_AT)]
+
+
+def test_an_external_step_whose_contract_lists_no_injector_names_none() -> None:
+    step = _external()
+    step["step_data"]["inject_injector_contract"].pop("injector_contract_injectors")
+    assert _all(step) == [Refusal(STEP_INJECTOR, INJECTOR_AT)]
+
+
+@pytest.mark.parametrize(
+    "listed",
+    [[], None, "2a6f0c3e-0000-4000-8000-000000000001", [CENSYS_INJECTOR, 5]],
+    ids=["empty", "null", "text", "not-text"],
+)
+def test_an_external_contract_lists_its_injectors_as_texts(listed: object) -> None:
+    step = _external(contract_injector_contract_injectors=listed)
+    assert _all(step) == [Refusal(STEP_INJECTOR, INJECTOR_AT)]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"inject_type": "openaev_shodan"},
+        {"inject_type": None},
+        {"contract_injector_contract_injector_type": None},
+        {"contract_injector_contract_injector_type": ""},
+        {"contract_injector_contract_injector_type": 5, "inject_type": 5},
+    ],
+    ids=["other-type", "no-inject-type", "no-contract-type", "empty-type", "number-type"],
+)
+def test_an_external_step_has_the_type_of_its_contract(change: dict[str, Any]) -> None:
+    assert _all(_external(**change)) == [Refusal(STEP_INJECTOR, INJECTOR_AT)]
+
+
+def test_an_implant_contract_without_a_payload_is_refused() -> None:
+    step = _external(
+        contract_injector_contract_injector_type="openaev_implant",
+        contract_injector_contract_injectors=[IMPLANT],
+        inject_type="openaev_implant",
+        inject_injector=IMPLANT,
+    )
+    assert _all(step) == [Refusal(STEP_PAYLOAD, PAYLOAD_AT)]
+
+
+@pytest.mark.parametrize("payload", ["text", [], {"payload_type": "Executable"}])
+def test_a_contract_with_a_payload_runs_a_command_on_the_implant(payload: object) -> None:
+    assert _all(_external(contract_injector_contract_payload=payload)) == [
+        Refusal(STEP_PAYLOAD, PAYLOAD_AT),
+        Refusal(STEP_INJECTOR, INJECTOR_AT),
+    ]
+
+
+@pytest.mark.parametrize("selector", ["manual", ["manual"], "assets"])
+def test_a_target_selector_names_no_target_while_the_targets_are_empty(selector: object) -> None:
+    step = _external()
+    step["step_data"]["inject_content"]["target_selector"] = selector
+    assert _all(step) == []
+
+
+@pytest.mark.parametrize("key", ["targets", "domain"])
+def test_a_manual_target_typed_in_a_target_key_is_still_refused(key: str) -> None:
+    step = _external()
+    content = step["step_data"]["inject_content"]
+    content[key] = "host.example.com"
+    expected = [Refusal(STEP_TARGETS, f"{AT}/step_data/inject_content/targets")]
+    assert _all(step) == (expected if key == "targets" else [])
+
+
+@pytest.mark.parametrize(("value", "refused"), [(None, False), (0, True), (5, True)])
+def test_the_execution_threshold_of_a_step_is_the_contract_s(value: object, refused: bool) -> None:
+    step = _external(inject_execution_threshold_minutes=value)
+    expected = [Refusal(STEP_VALUE, f"{AT}/step_data/inject_execution_threshold_minutes")]
+    assert _all(step) == (expected if refused else [])

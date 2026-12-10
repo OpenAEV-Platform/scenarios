@@ -2,6 +2,8 @@
 of its nodes and its bounds.
 
 A scenario in chaining holds its injects in the steps of a workflow instead of the injects part.
+Its scope holds only rules typed by hand, whose values POL-003 reads; no scope variable and no
+team member.
 The keys of the workflow, of a step, of a condition, of a scope rule and of a scope variable are
 closed lists taken from the platform's exporter and kept as data: a key outside them may carry a
 behaviour no reviewer saw, so it is refused rather than dropped. Each refusal has a fixed message
@@ -14,13 +16,27 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any, TypeGuard
 
+from scenario_tools.domain.shared.canonical import jcs
 from scenario_tools.domain.shared.stored import INJECTS, STEPS, WORKFLOW
 
 CONDITIONS = "step_conditions"
 _EXPORT_VERSION = "export_version"
-_SCOPE_RULES = "workflow_scope_rules"
+SCOPE_RULES = "workflow_scope_rules"
 _SCOPE_VARIABLES = "workflow_scope_variables"
 _STANDALONE = "workflow_standalone_conditions"
+SCOPE_RULE_VALUE = "workflow_scope_rule_value"
+SCOPE_RULE_VALUE_TYPE = "workflow_scope_rule_value_type"
+SCOPE_RULE_MODE = "workflow_scope_rule_selected_mode"
+# What a scope rule may hold beside its value: a domain, an address or a network typed by hand,
+# allowed or denied. POL-003 reads its value.
+_SCOPE_RULE_FIELDS: Mapping[str, tuple[object, ...]] = MappingProxyType(
+    {
+        SCOPE_RULE_MODE: ("ALLOWLIST", "DENYLIST"),
+        "workflow_scope_rule_source": ("MANUAL",),
+        SCOPE_RULE_VALUE_TYPE: ("DOMAIN", "IP", "IP_SUBNET"),
+        "workflow_scope_rule_value_label": (None,),
+    }
+)
 _TEAM_MEMBERS = "workflow_scope_rule_team_members"
 CONDITION_ID, CONDITION_PARENT = "condition_id", "condition_parent_id"
 STEP_ID = "step_id"
@@ -77,8 +93,13 @@ STEP_TARGETS = (
     "a step names no target, asset, team or document: they are set where the scenario is "
     "installed; empty this key in the export"
 )
-STEP_INJECTOR = "a step runs on the platform's implant, as its contract and inject type say"
-STEP_PAYLOAD = "a step's contract embeds a payload that runs a command"
+STEP_INJECTOR = (
+    "a step runs on the injector its contract and inject type name: the platform's implant for a "
+    "payload, the contract's own injector otherwise"
+)
+STEP_PAYLOAD = (
+    "a step's contract embeds a payload that runs a command, or none when no implant runs it"
+)
 TOO_MANY_STEPS = f"a workflow holds at most {MAX_STEPS} steps"
 TOO_MANY_CONDITIONS = f"a step holds at most {MAX_CONDITIONS} conditions"
 TOO_MANY_ENTRIES = f"this list of the workflow holds at most {MAX_SCOPE} entries"
@@ -89,8 +110,13 @@ SETTINGS_BOUNDS = (
     f"{PERIOD_RANGE[0]} to {PERIOD_RANGE[1]} seconds"
 )
 SCOPE_NOT_EMPTY = (
-    "a scenario of the catalogue has no scope: its targets are set where it is installed; empty "
-    "this list in the export"
+    "a scenario of the catalogue has no scope variable and no team member in its scope: its "
+    "targets are set where it is installed; empty this list in the export"
+)
+SCOPE_RULE = (
+    "a scope rule allows or denies a domain, an address or a network typed by hand: its mode is "
+    "ALLOWLIST or DENYLIST, its source MANUAL, its value type DOMAIN, IP or IP_SUBNET, its value "
+    "a text and its label empty"
 )
 STANDALONE_NOT_EMPTY = "every condition belongs to a step: this list must be empty"
 TOO_DEEP = (
@@ -111,8 +137,8 @@ DEPEND_ON_DANGLING = "a dependency waits for a step of the scenario"
 CYCLE = "a step never waits for itself, directly or through other steps"
 ID_NOT_KNOWN = "this identifier must be a canonical UUID, which normalisation rewrites"
 STEPS_SAME_SIGNATURE = (
-    "two steps run the same payload under the same title after the same steps: give them "
-    "different titles"
+    "two steps run the same payload or contract under the same title after the same steps: give "
+    "them different titles"
 )
 CONDITION_MAPPER = (
     "a condition never maps the output of a step into another: the data passed between steps "
@@ -367,6 +393,16 @@ def _settings(workflow: Mapping[str, Any]) -> Iterator[str]:
         yield _PACE_ON
 
 
+def _scope_rule(rule: Mapping[str, Any], at: str) -> Iterator[Refusal]:
+    """A refusal for each field of a scope rule that holds what no rule typed by hand holds."""
+    for key, allowed in _SCOPE_RULE_FIELDS.items():
+        if rule.get(key) not in allowed:
+            yield Refusal(SCOPE_RULE, f"{at}/{key}")
+    value = rule.get(SCOPE_RULE_VALUE)
+    if not isinstance(value, str) or not value.strip():
+        yield Refusal(SCOPE_RULE, f"{at}/{SCOPE_RULE_VALUE}")
+
+
 def _workflow(workflow: Mapping[str, Any], keys: ExportKeys) -> Iterator[Refusal]:
     pointer = f"/{WORKFLOW}"
     yield from _keys(workflow, pointer, keys.workflow, frozenset())
@@ -374,7 +410,7 @@ def _workflow(workflow: Mapping[str, Any], keys: ExportKeys) -> Iterator[Refusal
         yield Refusal(SETTINGS_BOUNDS, f"{pointer}/{setting}")
     if workflow.get(_TEAM_MEMBERS) not in (None, []):
         yield Refusal(SCOPE_NOT_EMPTY, f"{pointer}/{_TEAM_MEMBERS}")
-    for part, known in ((_SCOPE_RULES, keys.scope_rule), (_SCOPE_VARIABLES, keys.scope_variable)):
+    for part, known in ((SCOPE_RULES, keys.scope_rule), (_SCOPE_VARIABLES, keys.scope_variable)):
         found, refusal = _listed(workflow, part, pointer)
         if refusal is not None:
             yield refusal
@@ -383,7 +419,9 @@ def _workflow(workflow: Mapping[str, Any], keys: ExportKeys) -> Iterator[Refusal
             continue
         for at, item in found:
             yield from _keys(item, at, known, frozenset())
-        if found:
+            if part == SCOPE_RULES:
+                yield from _scope_rule(item, at)
+        if found and part != SCOPE_RULES:
             yield Refusal(SCOPE_NOT_EMPTY, f"{pointer}/{part}")
     standalone, refusal = _listed(workflow, _STANDALONE, pointer)
     if refusal is not None:
@@ -437,15 +475,18 @@ def export_refusals(export: object, keys: ExportKeys) -> Iterator[Refusal]:
 def settled_workflow(workflow: Mapping[str, Any]) -> dict[str, Any]:
     """``workflow`` as it is stored, once ``export_refusals`` has found nothing to refuse: every
     setting written, with the value the import applies when the export does not hold it or holds
-    it as null; the lists of scope and of conditions linked to no step written empty; and without
+    it as null; the lists of scope and of conditions linked to no step written empty when absent,
+    the scope rules in the order of their canonical form; and without
     the version, which changes each time an edited workflow is launched. The result is a new
     object; the values it shares with ``workflow`` are not changed."""
     settled = {key: value for key, value in workflow.items() if key != _VERSION}
     for key, value in SETTINGS_WHEN_ABSENT.items():
         if settled.get(key) is None:
             settled[key] = value
-    for part in (_SCOPE_RULES, _SCOPE_VARIABLES, _STANDALONE):
+    for part in (SCOPE_RULES, _SCOPE_VARIABLES, _STANDALONE):
         settled[part] = settled.get(part) or []
+    # in one order, so that two exports of one scope give one file
+    settled[SCOPE_RULES] = sorted(settled[SCOPE_RULES], key=lambda rule: jcs(rule))
     settled.pop(_TEAM_MEMBERS, None)  # written by the exporter only when not empty
     return settled
 

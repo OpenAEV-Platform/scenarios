@@ -15,6 +15,7 @@ from scenario_tools.domain.shared.workflow import (
     DEPEND_ON,
     MAX_DEPTH,
     MAX_STEPS,
+    SCOPE_RULES,
     STEP_ID,
     TOO_MANY_STEPS,
     text_or_none,
@@ -98,6 +99,16 @@ def conditions(stored: object) -> Iterator[tuple[str, Mapping[str, Any]]]:
         for position, condition in enumerate(found if isinstance(found, list) else []):
             if isinstance(condition, Mapping):
                 yield f"/{WORKFLOW}/{STEPS}/{index}/{CONDITIONS}/{position}", condition
+
+
+def scope_rules(stored: object) -> Iterator[tuple[str, Mapping[str, Any]]]:
+    """Every scope rule of the workflow of a stored scenario, with the pointer it is reported
+    at. Lenient, as the walk over injects is: a part of another shape gives nothing."""
+    workflow = stored.get(WORKFLOW) if isinstance(stored, Mapping) else None
+    rules = workflow.get(SCOPE_RULES) if isinstance(workflow, Mapping) else None
+    for index, rule in enumerate(rules if isinstance(rules, list) else []):
+        if isinstance(rule, Mapping):
+            yield f"/{WORKFLOW}/{SCOPE_RULES}/{index}", rule
 
 
 def holds_workflow(stored: object) -> bool:

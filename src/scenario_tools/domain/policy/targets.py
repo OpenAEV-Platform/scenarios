@@ -1,6 +1,6 @@
-"""The hosts and addresses a scenario may name, read from the maintainers' data: example names
-with their subdomains, networks (loopback, test ranges and the test environment's), and exact
-authorised external targets. A host that cannot be read is never allowed."""
+"""The hosts, addresses and networks a scenario may name, read from the maintainers' data: example
+names with their subdomains, networks (loopback, test ranges and the test environment's), and
+exact authorised external targets. A host or a network that cannot be read is never allowed."""
 
 import ipaddress
 import re
@@ -62,6 +62,17 @@ class AllowedTargets:
         domain, so it does not count here."""
         host = host.strip().lower().removesuffix(".")
         return any(host == domain or host.endswith(f".{domain}") for domain in self.domains)
+
+    def allows_network(self, text: str) -> bool:
+        """Whether the network ``text`` lies within an allowed network, so that every address it
+        holds may be named. A network written with host bits cannot be read: which one it means
+        is a guess."""
+        try:
+            network = ipaddress.ip_network(text.strip())
+        except ValueError:
+            return False
+        first, last = network.network_address, network.broadcast_address
+        return any(first in allowed and last in allowed for allowed in self.networks)
 
     def allows(self, host: str) -> bool:
         """Whether ``host``, a name or an address, may be named."""

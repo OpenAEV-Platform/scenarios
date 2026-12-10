@@ -665,3 +665,73 @@ def test_a_long_loop_of_parents_is_found_in_linear_time() -> None:
 
     assert time.perf_counter() - started < 3.0
     assert "- More conditions below, not shown." in sheet
+
+
+def _scoped(*rules: tuple[object, object, object]) -> dict[str, Any]:
+    stored = copy.deepcopy(STORED)
+    stored["scenario_workflow"]["workflow_scope_rules"] = [
+        {
+            "workflow_scope_rule_selected_mode": mode,
+            "workflow_scope_rule_source": "MANUAL",
+            "workflow_scope_rule_value_type": kind,
+            "workflow_scope_rule_value": value,
+            "workflow_scope_rule_value_label": None,
+        }
+        for mode, kind, value in rules
+    ]
+    return stored
+
+
+def test_a_workflow_with_no_scope_shows_none() -> None:
+    sheet = _sheet()
+    assert "## Scope" not in sheet
+    assert "targets are set by the operator after import" in sheet.split("## Caveats")[1]
+
+
+def test_the_scope_of_a_workflow_is_shown_rule_by_rule() -> None:
+    sheet = _sheet(
+        _scoped(
+            ("ALLOWLIST", "DOMAIN", "example.com"),
+            ("DENYLIST", "IP", "192.0.2.10"),
+            ("ALLOWLIST", "IP_SUBNET", "198.51.100.0/24"),
+        )
+    )
+    assert sheet.index("## Workflow") < sheet.index("## Scope") < sheet.index("## Steps")
+    scope = sheet[sheet.index("## Scope") : sheet.index("## Steps")]
+    assert scope == (
+        "## Scope\n\n"
+        "- Allows the domain `example.com`.\n"
+        "- Denies the address `192.0.2.10`.\n"
+        "- Allows the network `198.51.100.0/24`.\n\n"
+    )
+
+
+def test_a_scope_rule_of_another_kind_is_shown_as_it_is() -> None:
+    sheet = _sheet(
+        _scoped(
+            ("OTHER", None, "x\ny"),
+            (["ALLOWLIST"], "ASSET_ID", None),
+            ("ALLOWLIST", "ASSET_ID", "a"),
+            ("OTHER", "DOMAIN", "b"),
+        )
+    )
+    scope = sheet[sheet.index("## Scope") : sheet.index("## Steps")]
+    assert "- Rule `OTHER`, of type no value: `x y`." in scope
+    assert "- Rule `['ALLOWLIST']`, of type `ASSET_ID`: no value." in scope
+    assert "- Rule `ALLOWLIST`, of type `ASSET_ID`: `a`." in scope
+    assert "- Rule `OTHER`, of type `DOMAIN`: `b`." in scope
+
+
+def test_the_operator_replaces_the_example_hosts_of_the_scope() -> None:
+    sheet = _sheet(_scoped(("ALLOWLIST", "DOMAIN", "example.com")))
+    caveats = sheet.split("## Caveats")[1]
+    assert "targets are set by the operator after import" not in caveats
+    assert (
+        "- The scope names example hosts only: the operator replaces them after import with the "
+        "hosts the scenario may reach, on the platform that runs it."
+    ) in caveats
+    targets = sheet[sheet.index("## Targets to fill in") :]
+    assert targets.startswith(
+        "## Targets to fill in\n\nThe hosts of the scope, replaced by the operator after "
+        "import, on the platform that runs it."
+    )

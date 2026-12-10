@@ -2,9 +2,11 @@
 loopback and test addresses, the test environment's ranges and authorised external targets, so
 that a shared scenario never points at someone's system.
 
-The content of every inject, the exercise texts (articles, channels, challenges) and the name,
-description, key and value of the conditions of a workflow's steps (each item of a list on its own,
-never the step a dependency names) are read;
+The content of every inject but the link of its Nuclei template, which a rule of its own reads
+(POL-012), the exercise texts (articles, channels, challenges) and the name, description, key and
+value of the conditions of a workflow's steps (each item of a list on its own, never the step a
+dependency names) are read, and the value of each scope rule, whole, as its type says: a
+network lies within an allowed one, any other value is an allowed host or address;
 descriptions, which hold references, recorded contract copies, which their own check compares,
 and e-mail addresses, which a rule of their own reads, are not. A text is first read as a tool
 would: compatibility forms folded, invisible characters dropped, and every variable the platform
@@ -32,9 +34,11 @@ from scenario_tools.domain.policy.payloads import (
 )
 from scenario_tools.domain.policy.rule import EntryContent, PolicyData, Rule, Violation
 from scenario_tools.domain.policy.targets import AllowedTargets
+from scenario_tools.domain.policy.templates import TEMPLATE_URL
 from scenario_tools.domain.shared.finding import Severity
 from scenario_tools.domain.shared.stored import injects
-from scenario_tools.domain.shared.stored_workflow import conditions
+from scenario_tools.domain.shared.stored_workflow import conditions, scope_rules
+from scenario_tools.domain.shared.workflow import SCOPE_RULE_VALUE, SCOPE_RULE_VALUE_TYPE
 
 _CONTENT = "inject_content"
 # What a person reads of a condition of a step: its name, its description and the key it reads;
@@ -74,7 +78,10 @@ _WHOLE_HOST = re.compile(
     rf"(?P<host>(?:{_LABEL}\.)+[^\W\d_]{{2,63}}\.?)(?P<port>:[0-9]{{1,5}})?(?P<path>[/?#].*)?"
 )
 _NAME_LIMIT = 254  # the longest DNS name, with its final dot
-# The last labels that make a whole value a file name rather than a host.
+# The last labels that are also top-level domains: a whole value ending in one is a host name, such
+# as evil.sh, whatever file it may look like; a file name stays one beside a path or in a sentence.
+_DELEGATED = frozenset({"md", "pl", "py", "sh", "so", "zip"})
+# The last labels that make a whole value a file name rather than a host, but those delegated.
 _FILE_EXTENSIONS = frozenset(
     {
         "exe",
@@ -259,7 +266,7 @@ def _whole_host(text: str) -> str | None:
         return None
     host = match["host"]
     last = host.removesuffix(".").rpartition(".")[2].lower()
-    if last in _FILE_EXTENSIONS and not match["port"] and not match["path"]:
+    if last in _FILE_EXTENSIONS - _DELEGATED and not match["port"] and not match["path"]:
         return None  # a file name
     return host
 
@@ -279,12 +286,20 @@ def _names_another_host(text: str, allowed: AllowedTargets, *, key: bool) -> boo
     return host is not None and not allowed.allows(host)
 
 
+def _without_template(held: object) -> object:
+    """The content of an inject without the link of its Nuclei template, which names where the
+    template comes from, never a target: its own rule reads it (POL-012)."""
+    if not isinstance(held, Mapping):
+        return held
+    return {key: value for key, value in held.items() if key != TEMPLATE_URL}
+
+
 def _read(stored: object) -> Iterator[tuple[str, object]]:
     """The parts of the stored scenario the rule reads, with their pointers."""
     if not isinstance(stored, Mapping):
         return
     for found in injects(stored):
-        yield f"{found.pointer}/{_CONTENT}", found.inject.get(_CONTENT)
+        yield f"{found.pointer}/{_CONTENT}", _without_template(found.inject.get(_CONTENT))
     for part in _EXERCISE_TEXTS:
         yield f"/{part}", stored.get(part)
     for pointer, condition in conditions(stored):
@@ -304,6 +319,22 @@ def _read(stored: object) -> Iterator[tuple[str, object]]:
                 yield field, resolved
 
 
+def _scope_refused(stored: object, allowed: AllowedTargets) -> Iterator[str]:
+    """The pointer of each scope rule value that is no allowed host, address or network, read
+    whole as its type says. A rule with no value names no host; a value that is not text cannot
+    be read, so it is never allowed."""
+    for pointer, rule in scope_rules(stored):
+        value = rule.get(SCOPE_RULE_VALUE)
+        if value is None or (isinstance(value, str) and not value.strip()):
+            continue
+        if not isinstance(value, str) or not (
+            allowed.allows_network(value)
+            if rule.get(SCOPE_RULE_VALUE_TYPE) == "IP_SUBNET"
+            else allowed.allows(value)
+        ):
+            yield f"{pointer}/{SCOPE_RULE_VALUE}"
+
+
 def _check(data: PolicyData, content: EntryContent) -> Iterator[Violation]:
     path = f"{content.directory}/scenario.json"
     reported: set[str] = set()
@@ -312,12 +343,15 @@ def _check(data: PolicyData, content: EntryContent) -> Iterator[Violation]:
             if field not in reported and _names_another_host(text, data.targets, key=key):
                 reported.add(field)
                 yield Violation(path, field, _MESSAGE)
+    for field in _scope_refused(content.stored, data.targets):
+        yield Violation(path, field, _MESSAGE)
 
 
 RULE = Rule(
     "POL-003",
     Severity.BLOCKING,
-    "Injects, exercise texts and the texts of a workflow's conditions name only example names, "
-    "loopback and test addresses, the test environment's ranges and authorised external targets.",
+    "Injects, exercise texts, the texts of a workflow's conditions and its scope name only example "
+    "names, loopback and test addresses, the test environment's ranges and authorised external "
+    "targets.",
     _check,
 )
