@@ -8,6 +8,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from typing import Any
 
 from scenario_tools.domain.catalogue.export_reading import (
+    CONTRACT,
     ESCAPED_ID_CHARACTER,
     JSON_TEXT_FIELDS,
     UUID_IN_TEXT,
@@ -46,6 +47,7 @@ from scenario_tools.domain.shared.workflow import (
     settled_workflow,
 )
 
+_INJECTOR = "inject_injector"
 # A step's inject is stored as an object four levels down: in the workflow, in its list of steps,
 # in its step.
 _STEP_DATA_DEPTH = 4
@@ -103,8 +105,11 @@ def _readable(data: Mapping[str, Any]) -> bool:
 
 
 def stored_step_data(data: Mapping[str, Any], keys: StepDataKeys) -> dict[str, Any]:
-    """A step's inject as it is stored: without the keys a running instance writes."""
-    return {key: value for key, value in data.items() if key not in keys.removed}
+    """A step's inject as it is stored: without the keys a running instance writes, nor, for a
+    contract with no payload, the injector, an identifier of the instance it was exported from:
+    the platform then takes the contract's."""
+    removed = keys.removed if embedded_payload(data) is not None else keys.removed | {_INJECTOR}
+    return {key: value for key, value in data.items() if key not in removed}
 
 
 def with_decoded_steps(export: dict[str, Any]) -> dict[str, Any]:
@@ -163,14 +168,22 @@ def _masked(value: Any) -> Any:
     return value
 
 
+def run_key(inject: Mapping[str, Any], namespace: uuid.UUID) -> str:
+    """What an inject or a step runs, as its signature reads it: the stable identifier of its
+    payload, from the payload's name, since a contract created from a payload is specific to an
+    instance and the payload's name is not; else the identifier of its contract, a built-in one
+    the same on every instance."""
+    payload = embedded_payload(inject)
+    if payload is not None:
+        return stable_id(namespace, "payload", payload_base(payload))
+    contract = inject.get(CONTRACT) or {}
+    return str(contract.get("injector_contract_id") or "")
+
+
 def _runs(inject: Mapping[str, Any], namespace: uuid.UUID) -> tuple[str, str]:
-    """What a step runs, as its signature reads it: the stable identifier of its payload, from
-    the payload's name, and its title, with the identifiers it quotes masked."""
-    payload = embedded_payload(inject) or {}
-    return (
-        stable_id(namespace, "payload", payload_base(payload)),
-        _masked(text_in(inject, "inject_title", "step_data")),
-    )
+    """What a step runs, as its signature reads it, and its title, with the identifiers it
+    quotes masked."""
+    return run_key(inject, namespace), _masked(text_in(inject, "inject_title", "step_data"))
 
 
 def previous_step_signatures(

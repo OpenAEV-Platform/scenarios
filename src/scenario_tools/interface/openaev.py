@@ -80,18 +80,33 @@ def openaev_export(ctx: click.Context, scenario_id: str, out: Path) -> None:
 
 @openaev.command(name="import")
 @click.argument("archive", type=click.Path(path_type=Path))
+@click.option(
+    "--without-licence",
+    is_flag=True,
+    help="The platform has no Enterprise licence: an archive whose scenario holds a workflow, "
+    "which it would refuse, is not sent, and an information (OAV-005) says so.",
+)
 @click.pass_context
-def openaev_import(ctx: click.Context, archive: Path) -> None:
+def openaev_import(ctx: click.Context, archive: Path, without_licence: bool) -> None:
     """Import ARCHIVE, once it passes the archive checks and nothing it embeds would be replaced
     by another payload the platform holds under the same identifier (OAV-002, as openaev check
-    says); each inject the platform skips is a blocking finding."""
+    says); each inject the platform skips (OAV-001), or that the scenario it created lacks when
+    exported again (OAV-003), is a blocking finding."""
     archive = Path(os.path.normpath(archive.absolute()))  # without "..", links left as they are
 
     def produce() -> Report:
         platform = HttpOpenAEV.from_environment(os.environ)
         data = read_export_archive(archive)
         path = repository_path(str(archive), Path.cwd())
-        return import_archive(platform, data, path, scenario_from_export(data, str(archive)))
+        return import_archive(
+            platform,
+            data,
+            path,
+            scenario_from_export(data, str(archive)),
+            # The scenario created, as the platform exports it, read with the same checks.
+            read=lambda exported: scenario_from_export(exported, f"{archive} (as imported)"),
+            licensed=not without_licence,
+        )
 
     _emit(
         ctx,

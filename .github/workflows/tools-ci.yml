@@ -195,7 +195,7 @@ jobs:
             mutants: >-
               scenario_tools.domain.policy.actions. scenario_tools.domain.policy.payloads.
               scenario_tools.domain.policy.registry. scenario_tools.domain.policy.targets.
-              scenario_tools.domain.policy.vendors.
+              scenario_tools.domain.policy.templates. scenario_tools.domain.policy.vendors.
           - share: verification versioning
             mutants: >-
               scenario_tools.domain.verification.versioning.
@@ -208,6 +208,7 @@ jobs:
           - share: verification payloads and release output
             mutants: >-
               scenario_tools.domain.verification.held_payloads.
+              scenario_tools.domain.verification.imported_injects.
               scenario_tools.domain.verification.payload_catalogue.
               scenario_tools.domain.verification.payload_version.
               scenario_tools.domain.verification.release_output.

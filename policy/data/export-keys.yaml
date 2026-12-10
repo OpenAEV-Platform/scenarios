@@ -120,6 +120,8 @@ step_data:
     inject_all_teams: [false]
     inject_assets: [[]]
     inject_asset_groups: [[]]
+    # Null: the inject keeps the execution threshold of its contract.
+    inject_execution_threshold_minutes: [null]
   kept:
     - inject_title
     - inject_description
@@ -134,9 +136,12 @@ step_data:
   # Read by the platform when a step runs, never written by its exporter.
   refused_by_name:
     - _chaining_target
-  # The injectors a step may use: an endpoint implant that runs a command payload.
+  # The implants a step's command payload may run on. A step that runs a contract with no
+  # payload runs on the contract's own injector, which is none of these: the contract is a
+  # built-in one the tools recorded (builtin-contracts.yaml).
   injectors:
     - {type: openaev_implant, id: 49229430-b5b5-431f-ba5b-f36f599b0144}
   # Keys of a step's inject content that name targets: they must be empty.
-  # Fields typed as assets in the contract are targets too; a target selector set to manual is.
+  # Fields typed as assets in the contract are targets too. A target selector only says where
+  # the targets come from: those typed by hand are in these keys.
   content_target_keys: [targets, targets_assets, assets, asset_groups]

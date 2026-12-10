@@ -25,6 +25,7 @@ from collections.abc import Mapping
 from types import TracebackType
 from typing import Any
 
+from scenario_tools.adapters.openaev_answers import ANSWER_LIMIT, import_result, scenario_ids_of
 from scenario_tools.adapters.safe_readers import parse_json
 from scenario_tools.adapters.safe_zip import ARCHIVE_LIMIT
 from scenario_tools.domain.verification.held_payloads import HeldContract
@@ -33,7 +34,7 @@ from scenario_tools.ports.errors import (
     OutcomeUnknownError,
     UnsafeInputError,
 )
-from scenario_tools.ports.openaev import ImportResult, SkippedInject
+from scenario_tools.ports.openaev import ImportResult
 
 # Teams are kept, as the policy checks their names; players and variable values are internal.
 EXPORT_OPTIONS = (
@@ -43,11 +44,11 @@ EXPORT_OPTIONS = (
     ("isWithScopeDefinition", "true"),
 )
 TIMEOUT = 120.0
-ANSWER_LIMIT = 1024 * 1024
 CONTRACT_LIMIT = 4 * 1024 * 1024  # bytes of one contract, its payload and its copy included
 PAGE_SIZE = 200  # payloads read per page of the platform's search
 PAGE_LIMIT = 16 * 1024 * 1024  # bytes of one page of payloads
 PAGES = 250  # pages read at most: 50,000 payloads
+SCENARIOS_LIMIT = 16 * 1024 * 1024  # bytes of the list of the platform's scenarios
 _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
 # A bearer token (RFC 6750): no output of the tools escapes these characters, so a token that
 # shows anywhere shows as it is, where the guard of the commands finds it.
@@ -305,7 +306,8 @@ def _base_url(url: str) -> tuple[str, bool]:
 
 
 class HttpOpenAEV:
-    """The two platform endpoints the tools call: scenario export and scenario import."""
+    """The platform endpoints the tools call: scenario export, import and list, and the reads of
+    contracts and payloads before an import."""
 
     def __init__(
         self,
@@ -437,7 +439,7 @@ class HttpOpenAEV:
             content_type=f"multipart/form-data; boundary={boundary}",
             acts=True,
         )
-        return _import_result(data)
+        return import_result(data)
 
     def held_contract(self, contract_id: str) -> HeldContract | None:
         if contract_id in ("", ".", ".."):  # a path segment that names no contract
@@ -482,6 +484,14 @@ class HttpOpenAEV:
         raise EnvironmentProblemError(
             f"the platform holds more than {PAGES * PAGE_SIZE} payloads: they cannot all be read"
         )
+
+    def scenario_ids(self) -> frozenset[str]:
+        data = self._call("GET", "/api/scenarios", SCENARIOS_LIMIT)
+        if len(data) > SCENARIOS_LIMIT:
+            raise EnvironmentProblemError(
+                f"the list of the platform's scenarios is larger than {SCENARIOS_LIMIT} bytes"
+            )
+        return scenario_ids_of(_answer(data, SCENARIOS_LIMIT, "the list of scenarios"))
 
     def _payload_page_document(self, page: int) -> object:
         """The JSON document of one page of the platform's payloads, bounded."""
@@ -571,25 +581,3 @@ def _failure(status: int, not_found: str) -> tuple[str, bool]:
     else:
         message = f"the platform answered HTTP {status}"
     return message, may_have_acted
-
-
-def _import_result(data: bytes) -> ImportResult:
-    unexpected = OutcomeUnknownError(
-        "the platform's answer to the import is not the expected JSON object"
-    )
-    try:
-        document = parse_json(data, limit=ANSWER_LIMIT)
-    except UnsafeInputError as error:
-        raise unexpected from error
-    actions = document.get("missingActions") if isinstance(document, dict) else None
-    if not isinstance(actions, list):
-        raise unexpected
-    skipped = []
-    for action in actions:
-        if not isinstance(action, dict):
-            raise unexpected
-        kind, name = action.get("type"), action.get("name")
-        if not all(value is None or isinstance(value, str) for value in (kind, name)):
-            raise unexpected
-        skipped.append(SkippedInject(kind, name))
-    return ImportResult(tuple(skipped))

@@ -93,7 +93,9 @@ def test_every_workflow_is_a_yml_file(path: Path) -> None:
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda path: path.name)
 def test_no_job_calls_a_workflow_or_runs_in_an_image(path: Path) -> None:
-    """A called workflow or an image is code no rule here reads, pinned or not."""
+    """A called workflow or an image is code no rule here reads, pinned or not. The import gate
+    starts its platform with docker compose instead, its images pinned by digest and checked in
+    test_import_gate.py."""
     for job in _load(path)["jobs"].values():
         assert not {"uses", "container", "services"} & set(job)
 
@@ -236,17 +238,20 @@ def test_a_pull_request_target_checks_out_the_pull_request_beside_the_base_only(
     document = _load(path)
     if "pull_request_target" not in _triggers(document):
         return
-    checkouts = [
-        step["with"]
-        for step in _steps(document)
-        if step.get("uses", "").startswith("actions/checkout@")
-    ]
-    assert checkouts[0]["ref"] == "${{ github.event.pull_request.base.sha }}"
-    assert "path" not in checkouts[0]  # the base is what runs
-    for checkout in checkouts[1:]:  # the pull request's head, as data beside it, if at all
-        assert checkout.get("path") == "pull", "never over the base, nor within its tools"
-    for checkout in checkouts:
-        assert "head" not in str(checkout.get("repository", "")) or checkout.get("path")
+    for job in document["jobs"].values():  # each job checks out the base first, on its own runner
+        checkouts = [
+            step["with"]
+            for step in job.get("steps", [])
+            if step.get("uses", "").startswith("actions/checkout@")
+        ]
+        if not checkouts:
+            continue
+        assert checkouts[0]["ref"] == "${{ github.event.pull_request.base.sha }}"
+        assert "path" not in checkouts[0]  # the base is what runs
+        for checkout in checkouts[1:]:  # the pull request's head, as data beside it, if at all
+            assert checkout.get("path") == "pull", "never over the base, nor within its tools"
+        for checkout in checkouts:
+            assert "head" not in str(checkout.get("repository", "")) or checkout.get("path")
     assert "defaults" not in document
     for job in document["jobs"].values():
         assert "defaults" not in job  # a working directory in the pull request's tree
@@ -262,6 +267,7 @@ def test_a_pull_request_target_checks_out_the_pull_request_beside_the_base_only(
 # decoded its escapes.
 ALLOWED_SECRETS: dict[str, frozenset[str]] = {
     "tools-ci.yml": frozenset({"HYGIENE_TERMS"}),  # the private terms of the hygiene test
+    "pr-entries.yml": frozenset({"github.token"}),  # read-only, to compare a template's commit
     "release.yml": frozenset(
         {
             "github.token",  # to read the reviews, in its approvals job, and publish the release
@@ -277,11 +283,39 @@ ALLOWED_SECRETS: dict[str, frozenset[str]] = {
 # The jobs of a workflow that may use what it is allowed; the others use nothing.
 SECRET_JOBS: dict[str, frozenset[str]] = {
     "release.yml": frozenset({"approvals", "publish"}),
+    "pr-entries.yml": frozenset({"entries"}),
     "scenario-publish.yml": frozenset({"publish"}),
 }
 # And within them, the steps that use it, each by its name and exactly what it runs: never a step
 # that runs another's code but the tools.
 SECRET_STEPS: dict[str, dict[str, dict[str, dict[str, Any]]]] = {
+    "pr-entries.yml": {
+        "entries": {
+            # Only the base branch's tools run, on the entries as data: the token never reaches
+            # the pull request's code, and reads only.
+            "Check that each Nuclei template is on its repository's default branch": {
+                "if": "${{ !cancelled() }}",
+                "env": {"GITHUB_TOKEN": "${{ github.token }}"},
+                "run": (
+                    "set -euo pipefail\n"
+                    '[ -f "$RUNNER_TEMP/entries" ] || exit 0  # the entries were never taken\n'
+                    "mapfile -d '' entries < \"$RUNNER_TEMP/entries\"\n"
+                    'if [ "${#entries[@]}" -eq 0 ]; then exit 0; fi\n'
+                    "status=0\n"
+                    "uv run --frozen --no-dev scenario-tools check-templates -- "
+                    '"${entries[@]}" \\\n'
+                    '  > "$RUNNER_TEMP/templates" 2>&1 || status=$?\n'
+                    "{\n"
+                    '  echo "## Nuclei templates"\n'
+                    "  echo\n"
+                    "  sed 's/^/    /' \"$RUNNER_TEMP/templates\"\n"
+                    '} >> "$GITHUB_STEP_SUMMARY"\n'
+                    'cat "$RUNNER_TEMP/templates"\n'
+                    'exit "$status"\n'
+                ),
+            },
+        },
+    },
     "scenario-publish.yml": {
         "publish": {
             "Take a token of the publish app": {
