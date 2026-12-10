@@ -435,3 +435,49 @@ def test_two_external_steps_that_run_one_contract_under_one_title_are_refused() 
     refusal = _refusal(_external_steps(CENSYS, CENSYS))
     assert refusal is not None
     assert refusal[0] == STEPS_SAME_SIGNATURE
+
+
+def _external_with(**contract: object) -> Any:
+    def change(data: dict[str, Any]) -> None:
+        _external(data)
+        data["inject_injector_contract"].update(contract)
+
+    return change
+
+
+def _stored_step(export: dict[str, Any], kind: str) -> dict[str, Any]:
+    steps = normalise(export, ENTRY_ID, RULES).document["scenario_workflow"]["workflow_steps"]
+    (step,) = [step for step in steps if step["step_data"]["inject_type"] == kind]
+    data: dict[str, Any] = step["step_data"]
+    return data
+
+
+def test_the_techniques_an_instance_links_to_an_external_step_s_contract_are_emptied() -> None:
+    linked = [{"attack_pattern_external_id": "T1596"}]
+    export = _with_data(_external_with(injector_contract_attack_patterns=linked))
+    contract = _stored_step(export, "openaev_censys")["inject_injector_contract"]
+    assert contract["injector_contract_attack_patterns"] == []
+    unlinked = _with_data(_external_with(injector_contract_attack_patterns=[]))
+    assert _stored_step(unlinked, "openaev_censys") == _stored_step(export, "openaev_censys")
+
+
+def test_the_techniques_of_a_payload_step_s_contract_are_kept() -> None:
+    linked = [{"attack_pattern_external_id": "T1059"}]
+
+    def change(data: dict[str, Any]) -> None:
+        data["inject_injector_contract"]["injector_contract_attack_patterns"] = linked
+
+    steps = normalise(_with_data(change), ENTRY_ID, RULES).document["scenario_workflow"]
+    kept = [
+        step["step_data"]["inject_injector_contract"].get("injector_contract_attack_patterns")
+        for step in steps["workflow_steps"]
+    ]
+    assert linked in kept
+
+
+def test_an_external_step_with_an_empty_payload_is_stored_with_it_empty() -> None:
+    export = _with_data(_external_with(injector_contract_payload={}))
+    assert _refusal(export) == PASSED
+    data = _stored_step(export, "openaev_censys")
+    assert data["inject_injector_contract"]["injector_contract_payload"] == {}
+    assert "inject_injector" not in data
