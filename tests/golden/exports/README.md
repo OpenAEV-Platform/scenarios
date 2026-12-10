@@ -18,6 +18,11 @@ every built-in Nuclei contract changed. The copies are the platform's own, captu
 3.261016.0 instance; nothing else in the archives is altered. This keeps them consistent with
 `policy/data/builtin-contracts.yaml` so `SCH-006` (built-in contract drift) passes.
 
+In `salt-typhoon-cve-ttps-validation.zip` the copy of the **Nuclei - TEMPLATES Scan** contract was
+re-recorded again when the scan injectors gained a `scan_timeout_seconds` field
+(openaev/injectors#579, through `injector_common/scan_budget.py`): the copy is the platform's own,
+taken from a factory export of that contract; nothing else in the archive is altered.
+
 They are kept raw on purpose, as the input of the normalisation tests: they keep the values
 they hold in the OpenAEV sources, such as sender addresses. Their reviewed normalised form is
 in `../normalised/`. After a deliberate change to normalisation, regenerate it from the
