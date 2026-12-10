@@ -12,9 +12,6 @@ threat:
     - T1190
     - T1059
     - T1203
-  products:
-    - Ivanti Connect Secure
-    - Ivanti Policy Secure
 sources:
   - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
     tlp: "TLP:CLEAR"
