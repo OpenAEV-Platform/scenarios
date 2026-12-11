@@ -1,0 +1,39 @@
+schema_version: 1
+external_id: 3e9b6c41-7a25-4d8f-b0e3-92c1f5a8d7e6
+version: 1.0.0
+status: VERIFIED
+name: CVE-2026-102764 - Remote Support Appliance Authentication Bypass Detection (Nuclei)
+description: 'Detection-only check for CVE-2026-102764 (authentication bypass by spoofing, CWE-290, in a remote support appliance; CISA KEV 2026-10-16). One Nuclei TEMPLATES Scan using the official projectdiscovery/nuclei-templates template pinned to commit ea78bdd41af2 (http/cves/2026/CVE-2026-102764.yaml): a single read-only HTTP GET to the appliance version endpoint, matched against the affected version range. The template is not tagged intrusive and uses no OAST. No file operations, no shell/C2/persistence/privilege escalation, no state change (no cleanup needed). ATT&CK: T1190 Exploit Public-Facing Application, T1595.002 Vulnerability Scanning. Prerequisites: OpenAEV >=1.18.0, Community Edition, injector openaev_nuclei, no execution agent required. Target: replace the lab target with your authorized appliance FQDN/IP ({{TARGET_HOST}}).'
+severity: critical
+category: vulnerability-exploitation
+main_focus: incident-response
+type: time-based
+platforms:
+- Generic
+threat:
+  cves:
+  - CVE-2026-102764
+  ttps:
+  - T1190
+  - T1078
+sources:
+- url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-102764
+  tlp: TLP:CLEAR
+  title: CISA Known Exploited Vulnerabilities Catalog - CVE-2026-102764
+- url: https://nvd.nist.gov/vuln/detail/CVE-2026-102764
+  tlp: TLP:CLEAR
+  title: NVD - CVE-2026-102764
+- url: https://www.beyondtrust.com/trust-center/security-advisories/bt26-05
+  tlp: TLP:CLEAR
+  title: BeyondTrust security advisory BT26-05
+- url: https://github.com/projectdiscovery/nuclei-templates/blob/ea78bdd41af25ffad3caa89bf31c1915e3d845c3/http/cves/2026/CVE-2026-102764.yaml
+  tlp: TLP:CLEAR
+  title: projectdiscovery/nuclei-templates - CVE-2026-102764 template (pinned commit ea78bdd4)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_nuclei
+  executors: []
+payloads: []
+generated_by: scenario-publish pipeline
