@@ -1,0 +1,30 @@
+mode: new
+external_id: 7a3f9c2e-5d18-4b6a-9e04-2c71f8b3a6d9
+domain: vulnerabilities
+slug: cve-2026-75650-adobe-commerce-template-injection-rce
+issue: 393
+generated_by: "scenario-publish pipeline"
+severity: critical
+threat:
+  cves:
+    - CVE-2026-75650
+  intrusion_sets: []
+  ttps:
+    - T1190
+    - T1059
+sources:
+  - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+    tlp: "TLP:CLEAR"
+    title: CISA Known Exploited Vulnerabilities Catalog (CVE-2026-75650 added 2026-09-08)
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2026-75650
+    tlp: "TLP:CLEAR"
+    title: NVD - CVE-2026-75650 detail
+  - url: https://github.com/projectdiscovery/nuclei-templates/blob/ea78bdd41af25ffad3caa89bf31c1915e3d845c3/http/cves/2026/CVE-2026-75650.yaml
+    tlp: "TLP:CLEAR"
+    title: Nuclei template http/cves/2026/CVE-2026-75650.yaml (pinned commit ea78bdd4)
+  - url: https://helpx.adobe.com/security/products/magento/apsb26-146.html
+    tlp: "TLP:CLEAR"
+    title: Adobe Security Bulletin APSB26-146 - Adobe Commerce
+  - url: https://sansec.io/research/stylesmuggler-0day
+    tlp: "TLP:CLEAR"
+    title: Sansec - StyleSmuggler 0day research
