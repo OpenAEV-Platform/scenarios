@@ -1,0 +1,30 @@
+mode: new
+external_id: 1f8c6a53-9d24-4e07-b1af-70c3e5d82a4b
+domain: vulnerabilities
+slug: cve-2026-41940-cpanel-whm-auth-bypass
+issue: 389
+generated_by: "scenario-publish pipeline"
+severity: critical
+threat:
+  cves:
+    - CVE-2026-41940
+  intrusion_sets: []
+  ttps:
+    - T1190
+    - T1078
+sources:
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2026-41940
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-41940 (cPanel/WHM authentication bypass)"
+  - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: https://github.com/cisagov/vulnrichment
+    tlp: "TLP:CLEAR"
+    title: "cisagov/vulnrichment"
+  - url: https://github.com/projectdiscovery/nuclei-templates/blob/fb956f805fff680309a8dc3455cea54492038c86/http/cves/2026/CVE-2026-41940.yaml
+    tlp: "TLP:CLEAR"
+    title: "projectdiscovery/nuclei-templates - CVE-2026-41940 (pinned)"
+  - url: https://labs.watchtowr.com/the-internet-is-falling-down-falling-down-falling-down-cpanel-whm-authentication-bypass-cve-2026-41940/
+    tlp: "TLP:CLEAR"
+    title: "watchTowr Labs - cPanel/WHM authentication bypass CVE-2026-41940"
