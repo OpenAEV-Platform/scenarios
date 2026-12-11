@@ -4,7 +4,6 @@ domain: vulnerabilities
 slug: cve-2026-104935-ivanti-connect-secure-auth-bypass
 issue: 387
 generated_by: "scenario-publish pipeline"
-severity: critical
 threat:
   cves:
     - CVE-2026-104935
