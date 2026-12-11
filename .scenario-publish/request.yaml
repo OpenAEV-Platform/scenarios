@@ -8,7 +8,6 @@ severity: critical
 threat:
   cves:
     - CVE-2026-41940
-  intrusion_sets: []
   ttps:
     - T1190
     - T1078
