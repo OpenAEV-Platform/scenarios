@@ -1,0 +1,28 @@
+mode: new
+external_id: 3e7b9d24-6a1f-4c58-9b02-d8f4a1c6e937
+domain: vulnerabilities
+slug: cve-2026-59310-vmware-vcenter-syslog-traversal-rce
+issue: 404
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-59310
+  ttps:
+    - T1190
+    - T1595.002
+sources:
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: "https://nvd.nist.gov/vuln/detail/CVE-2026-59310"
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-59310"
+  - url: "https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/security-advisories/0/38017"
+    tlp: "TLP:CLEAR"
+    title: "Broadcom security advisory for VMware vCenter Server (CVE-2026-59310)"
+  - url: "https://github.com/atredispartners/advisories/blob/master/2026/ATREDIS-2026-0008.md"
+    tlp: "TLP:CLEAR"
+    title: "Atredis Partners advisory ATREDIS-2026-0008"
+  - url: "https://github.com/projectdiscovery/nuclei-templates/blob/ef47088bc7a5b10f61c068960a2ae392eccd413a/http/cves/2026/CVE-2026-59310.yaml"
+    tlp: "TLP:CLEAR"
+    title: "Nuclei template CVE-2026-59310 (projectdiscovery/nuclei-templates@ef47088b)"
