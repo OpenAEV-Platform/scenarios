@@ -1,0 +1,31 @@
+mode: new
+external_id: 4b7e1d93-2a6f-4c58-9e31-d8f05a2c7b16
+domain: vulnerabilities
+slug: cve-2026-83548-sonicwall-sma1000-workplace-ssrf
+issue: 402
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-83548
+  ttps:
+    - T1190
+    - T1090
+sources:
+  - url: "https://nvd.nist.gov/vuln/detail/CVE-2026-83548"
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-83548"
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: "https://www.first.org/epss/"
+    tlp: "TLP:CLEAR"
+    title: "FIRST Exploit Prediction Scoring System (EPSS)"
+  - url: "https://github.com/cisagov/vulnrichment"
+    tlp: "TLP:CLEAR"
+    title: "CISA Vulnrichment (SSVC decision data)"
+  - url: "https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2026-0016"
+    tlp: "TLP:CLEAR"
+    title: "SonicWall PSIRT advisory SNWLID-2026-0016"
+  - url: "https://github.com/projectdiscovery/nuclei-templates/blob/f4a8bb30631295b09935694ee2cd3a3578bf2e9a/javascript/cves/2026/CVE-2026-83548.yaml"
+    tlp: "TLP:CLEAR"
+    title: "projectdiscovery/nuclei-templates - CVE-2026-83548 template (pinned commit f4a8bb30)"
