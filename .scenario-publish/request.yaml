@@ -1,0 +1,28 @@
+mode: new
+external_id: 8c4f1a62-9d73-4e58-b2a0-5f16e3c90a47
+domain: vulnerabilities
+slug: cve-2025-4427-ivanti-epmm-auth-bypass-rce
+issue: 398
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2025-4427
+  ttps:
+    - T1190
+    - T1059
+sources:
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2025-4427
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2025-4427"
+  - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog (added 2025-05-19)"
+  - url: https://forums.ivanti.com/s/article/Security-Advisory-Ivanti-Endpoint-Manager-Mobile-EPMM
+    tlp: "TLP:CLEAR"
+    title: "Ivanti Security Advisory - Endpoint Manager Mobile (EPMM)"
+  - url: https://github.com/projectdiscovery/nuclei-templates/blob/2f6378612787d642deb62daf3253ac87460ffc53/http/cves/2025/CVE-2025-4427.yaml
+    tlp: "TLP:CLEAR"
+    title: "projectdiscovery/nuclei-templates - CVE-2025-4427.yaml (pinned commit)"
+  - url: https://github.com/cisagov/vulnrichment
+    tlp: "TLP:CLEAR"
+    title: "CISA vulnrichment - SSVC Act decision"
