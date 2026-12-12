@@ -1,0 +1,29 @@
+mode: new
+external_id: 6d2b9f47-3c81-4e5a-a9d6-0f7e2c4b8a13
+domain: vulnerabilities
+slug: cve-2026-86060-mikrotik-routeros-ssh-argument-injection
+issue: 400
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-86060
+  ttps:
+    - T1190
+    - T1068
+    - T1021.004
+sources:
+  - url: "https://nvd.nist.gov/vuln/detail/CVE-2026-86060"
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-86060"
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: "https://api.first.org/data/v1/epss?cve=CVE-2026-86060"
+    tlp: "TLP:CLEAR"
+    title: "FIRST EPSS - CVE-2026-86060"
+  - url: "https://github.com/cisagov/vulnrichment/blob/develop/2026/86xxx/CVE-2026-86060.json"
+    tlp: "TLP:CLEAR"
+    title: "CISA Vulnrichment (SSVC) - CVE-2026-86060"
+  - url: "https://cert.pl/en/posts/2026/09/mikrotik-routeros-cve"
+    tlp: "TLP:CLEAR"
+    title: "CERT.PL advisory - MikroTik RouterOS CVE-2026-86060"
