@@ -1,0 +1,28 @@
+mode: new
+external_id: 5c8e2a17-4f93-4d6b-b2e1-9a7d3c6f0e48
+domain: vulnerabilities
+slug: sonicwall-sma1000-cve-2026-15409
+issue: 396
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-15409
+  ttps:
+    - T1190
+    - T1090
+sources:
+  - url: "https://nvd.nist.gov/vuln/detail/CVE-2026-15409"
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-15409"
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-15409"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog - CVE-2026-15409"
+  - url: "https://api.first.org/data/v1/epss?cve=CVE-2026-15409"
+    tlp: "TLP:CLEAR"
+    title: "FIRST EPSS - CVE-2026-15409"
+  - url: "https://github.com/cisagov/vulnrichment/blob/develop/2026/15xxx/CVE-2026-15409.json"
+    tlp: "TLP:CLEAR"
+    title: "CISA Vulnrichment (SSVC) - CVE-2026-15409"
+  - url: "https://github.com/projectdiscovery/nuclei-templates/blob/3f0e0307bfc335f93e544eab4f8a2a5d3539d4ca/javascript/cves/2026/CVE-2026-15409.yaml"
+    tlp: "TLP:CLEAR"
+    title: "projectdiscovery/nuclei-templates - CVE-2026-15409 (pinned 3f0e0307)"
