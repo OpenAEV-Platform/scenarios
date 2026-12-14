@@ -3,7 +3,7 @@ external_id: 7d3e9a51-2c84-4f6b-a1e7-5b9c0d2f8e36
 domain: vulnerabilities
 slug: geoserver-cve-2026-129243
 issue: 406
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after #421)"
 threat:
   cves:
     - CVE-2026-129243
