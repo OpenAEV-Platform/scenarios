@@ -1,0 +1,28 @@
+mode: new
+external_id: 6b2e9f14-8c3d-4a57-9e21-d4f7a0c58b93
+domain: vulnerabilities
+slug: cve-2025-34028-commvault-command-center-ssrf-rce
+issue: 416
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2025-34028
+  ttps:
+    - T1190
+    - T1505.003
+sources:
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2025-34028
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2025-34028"
+  - url: https://documentation.commvault.com/securityadvisories/CV_2025_04_1.html
+    tlp: "TLP:CLEAR"
+    title: "Commvault security advisory CV_2025_04_1 - Command Center Innovation Release 11.38"
+  - url: https://labs.watchtowr.com/fire-in-the-hole-were-breaching-the-vault-commvault-remote-code-execution-cve-2025-34028/
+    tlp: "TLP:CLEAR"
+    title: "watchTowr Labs - Fire In The Hole, We're Breaching The Vault: Commvault Remote Code Execution (CVE-2025-34028)"
+  - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: https://github.com/projectdiscovery/nuclei-templates/blob/c277e456737590c4a5f81c51f208a027c78ab521/http/cves/2025/CVE-2025-34028.yaml
+    tlp: "TLP:CLEAR"
+    title: "projectdiscovery nuclei-templates - CVE-2025-34028 detection template (pinned commit c277e456)"
