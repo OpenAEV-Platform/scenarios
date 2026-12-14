@@ -3,7 +3,7 @@ external_id: 3e7b9d24-6a1f-4c58-9b02-d8f4a1c6e937
 domain: vulnerabilities
 slug: cve-2026-59310-vmware-vcenter-syslog-traversal-rce
 issue: 404
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after #421)"
 threat:
   cves:
     - CVE-2026-59310
