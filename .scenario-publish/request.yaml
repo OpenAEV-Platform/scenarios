@@ -3,7 +3,7 @@ external_id: 4b7e1d93-2a6f-4c58-9e31-d8f05a2c7b16
 domain: vulnerabilities
 slug: cve-2026-83548-sonicwall-sma1000-workplace-ssrf
 issue: 402
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after #421)"
 threat:
   cves:
     - CVE-2026-83548
