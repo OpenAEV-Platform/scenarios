@@ -3,7 +3,7 @@ external_id: 6d2a9f41-3c87-4b5e-a1f9-8e04b7c2d563
 domain: vulnerabilities
 slug: cve-2025-5777-netscaler-citrixbleed-2-memory-overread
 issue: 410
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after #421)"
 threat:
   cves:
     - CVE-2025-5777
