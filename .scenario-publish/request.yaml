@@ -3,7 +3,7 @@ external_id: 8c4f1a62-9d73-4e58-b2a0-5f16e3c90a47
 domain: vulnerabilities
 slug: cve-2025-4427-ivanti-epmm-auth-bypass-rce
 issue: 398
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after #421)"
 threat:
   cves:
     - CVE-2025-4427
