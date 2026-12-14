@@ -3,7 +3,7 @@ external_id: 2a9f4c71-6e58-4b3a-8d1f-0c7e92a4b5d6
 domain: vulnerabilities
 slug: pan-os-cve-2026-0257
 issue: 425
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after #421)"
 threat:
   cves:
     - CVE-2026-0257
