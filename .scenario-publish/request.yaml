@@ -3,7 +3,7 @@ external_id: 5c8e2a17-4b93-4f6d-a0e1-9d37b6f28c45
 domain: vulnerabilities
 slug: xen-orchestra-cve-2026-133469
 issue: 431
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after #421)"
 threat:
   cves:
     - CVE-2026-133469
