@@ -3,7 +3,7 @@ external_id: 7b2e4d19-3c6a-4f85-ad02-0f1e6c9b4a73
 domain: vulnerabilities
 slug: cve-2025-5086-delmia-apriso-deserialization-rce
 issue: 418
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after #421)"
 threat:
   cves:
     - CVE-2025-5086
