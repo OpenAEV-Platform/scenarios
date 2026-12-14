@@ -16,7 +16,7 @@
     {
       "name": "salt-typhoon-cve-ttps-validation.zip",
       "scenario_name": "[SALT TYPHOON] CVE & TTPs validation",
-      "sha256": "c5fd8a4ce18e6386926b8b9bddfbfaa7fd79f27be9f6bb86c2dbc12db78badff"
+      "sha256": "bd466206660a56ad8cdce669abf140c866d5beda5fe33e8d60e79797bc03a2db"
     },
     {
       "name": "tabletop-exercise-akira-ransomware-crisis.zip",
