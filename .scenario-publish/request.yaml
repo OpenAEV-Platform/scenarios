@@ -3,7 +3,7 @@ external_id: 6d2b8f41-3c97-4e0a-a5d1-8f7e2c94b063
 domain: vulnerabilities
 slug: cve-2026-20131-cisco-fmc-deserialization-rce
 issue: 414
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after #421)"
 threat:
   cves:
     - CVE-2026-20131
