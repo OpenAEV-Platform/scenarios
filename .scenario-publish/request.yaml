@@ -3,7 +3,7 @@ external_id: 7f4a1c3e-2b85-4d61-9a07-5e3c8f20b94d
 domain: vulnerabilities
 slug: cve-2026-133968-monai-label-path-traversal
 issue: 429
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after #421)"
 threat:
   cves:
     - CVE-2026-133968
