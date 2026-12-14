@@ -186,15 +186,28 @@ fault:
   its identifier is the instance's: the platform takes the contract's at import. A step holds no
   run state, no input, and no target, asset, team or document: a target selector set to
   `manual` is accepted while no target is typed;
-- a step holds no condition, or one dependency, or filters. A dependency (`DEPEND_ON`) is the
-  only condition of its step and names a step of the scenario, and steps never wait for each
-  other, directly or through others. Filters (`EQ`, `NEQ`, `GT`, `GTE`, `LT`, `LTE`, `IN`,
+- a step holds no condition, or one dependency, or filters, and beside them any mappers. A
+  dependency (`DEPEND_ON`) is the only condition of its step but its mappers and names a step of
+  the scenario, and steps never wait for each other, directly or through others. Filters (`EQ`, `NEQ`, `GT`, `GTE`, `LT`, `LTE`, `IN`,
   `NIN`, `IS_NULL`, `IS_NOT_NULL`) stand alone or grouped under `AND` and `OR`: a group holds at
   least one condition and a filter none, an `IN` or `NIN` list names at least one value, and a
   filter compares with a text or nothing, never with the identifier of a step or a condition. No
   condition names a step to read from: `condition_step_from_id` is empty on every condition;
-- a condition that maps the output of a step into another is refused for good: the data passed
-  between steps is not reviewed.
+- a mapper (`MAPPER`) fills a field of its step, when the step runs, with each value the run
+  found of its types, values no review saw. It is a root of its step that holds no condition and
+  no value of its own, and reads the run's values (`GLOBAL` or `LOCAL`), never a value it sets.
+  It reads only types whose format the platform checks before a value enters the run: `domain`,
+  `ipv4`, `ipv6`, `ip_subnet`, `port` or `number`, never free text, which could carry an option
+  or a command. Its key names an argument of the step's payload or a field of the step's
+  contract. A mapper that fills a host needs an `ALLOWLIST` scope rule of its kind, so that a
+  target cannot send the step to a host the operator did not allow: `DOMAIN` for a domain, `IP`
+  or `IP_SUBNET` for an address, `IP_SUBNET` for a network. The step's payload never runs a
+  mapped argument as code: the argument is never the command of a line, a group or a command
+  substitution, and its line never evaluates text (`eval`, `iex`, `Invoke-Expression`, a script
+  block, `source`, a shell started on a command string with `-c` or `/c`, or an interpreter given
+  inline code). The platform gives an argument to the shell as a variable, never as command text,
+  from OpenAEV 3.260805.0, and checks the format of these types and a host against the scope from
+  3.260921.0, both before the release a scenario in chaining requires.
 
 The metadata says what the scenario is: for an export holding a workflow, the `scenario.yaml`
 that `intake` starts writes `type: chained` and `requires.edition: EE`, since chaining needs the

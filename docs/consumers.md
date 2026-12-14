@@ -146,9 +146,13 @@ A release with any finding below is not used at all.
      either: check and import from one place, on a platform that others do not change meanwhile.
 
    A consumer that lacks either of these must not import an archive whose scenario is in
-   chaining. The repository also refuses a condition that copies a step's output into the next
-   step's inject (a mapper): it would run on the platform data read from a targeted host, which
-   no review saw. Do not add that behaviour on your side.
+   chaining. A step may fill a field with values the run found on its targets (a mapper), which
+   no review saw: the repository accepts a mapper only for types whose format the platform
+   checks (a domain, an address, a network, a port or a number), into an argument or a field
+   the step has, with an allowlist scope rule for a host, and a payload that never runs the
+   argument as code (see [`intake.md`](intake.md#scenarios-in-chaining)). Before importing one,
+   replace the scope's example hosts with an allowlist of the hosts the scenario may reach: with
+   no allowlist rule of a host's kind, the platform accepts any host a target reports.
 
 The canonical hash of a payload, with test vectors, is described in
 [`conformance/payload-hash.json`](../conformance/payload-hash.json).

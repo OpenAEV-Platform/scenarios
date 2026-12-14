@@ -64,6 +64,7 @@ from scenario_tools.domain.catalogue.volatile_fields import (
     unlink_builtin_lists,
 )
 from scenario_tools.domain.catalogue.workflow_steps import (
+    decoded_or_none,
     previous_step_signatures,
     run_key,
     step_identifiers,
@@ -72,6 +73,7 @@ from scenario_tools.domain.catalogue.workflow_steps import (
     with_decoded_steps,
     workflow_step_refusals,
 )
+from scenario_tools.domain.policy.mapper_rules import mapper_refusals
 from scenario_tools.domain.policy.workflow_rules import graph_refusals, subset_refusals
 from scenario_tools.domain.shared.identifiers import CANONICAL_UUID
 from scenario_tools.domain.shared.stored import STEPS, WORKFLOW
@@ -419,6 +421,7 @@ def _checked_export(export: object, rules: NormalisationRules) -> dict[str, Any]
             next(workflow_step_refusals(export, rules.export_keys.step_data), None)
             or next(graph_refusals(workflow), None)
             or next(subset_refusals(workflow, rules.export_keys.condition_types), None)
+            or next(mapper_refusals(export, decoded_or_none), None)
         )
         if refusal is not None:
             raise structure_error(refusal.what, pointer=refusal.pointer)

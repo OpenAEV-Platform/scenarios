@@ -1,10 +1,11 @@
 """The rules the graph of a workflow keeps before its identifiers are derived.
 
-Each step appears once, and each condition belongs to the tree of one step: one root, every other
-condition under a parent of the same step. The export repeats a condition once for each path to
-it, so identical copies are one condition. A dependency names a step of the scenario, and no step
-waits for itself, directly or through other steps. The rules read the source identifiers of the
-export, before any is rewritten; identifiers that are not text are left to the identifier checks.
+Each step appears once, and each condition belongs to the tree of one step: one root besides its
+mappers, every other condition under a parent of the same step. The export repeats a condition once
+for each path to it, so identical copies are one condition. A dependency names a step of the
+scenario, and no step waits for itself, directly or through other steps. The rules read the source
+identifiers of the export, before any is rewritten; identifiers that are not text are left to the
+identifier checks.
 """
 
 from collections.abc import Iterator
@@ -18,6 +19,9 @@ from scenario_tools.domain.shared.workflow import (
     CONDITION_LEAF_CHILD,
     CONDITION_LIST_EMPTY,
     CONDITION_MAPPER,
+    CONDITION_MAPPER_KEY,
+    CONDITION_MAPPER_MODE,
+    CONDITION_MAPPER_TYPE,
     CONDITION_NOT_YET,
     CONDITION_PARENT_ELSEWHERE,
     CONDITION_ROOT,
@@ -36,6 +40,10 @@ _DEPEND_ON = "DEPEND_ON"
 _MAPPER = "MAPPER"
 _GROUPS = frozenset({"AND", "OR"})
 _LISTS = frozenset({"IN", "NIN"})
+# The types whose values the platform checks the format of before they enter the run, so that a
+# value read from a target can be no option, no command and no text a shell reads.
+MAPPED_TYPES = frozenset({"domain", "ipv4", "ipv6", "ip_subnet", "port", "number"})
+_MAPPING_MODES = frozenset({"GLOBAL", "LOCAL"})
 
 
 def _distinct(step: Step) -> list[Condition]:
@@ -96,7 +104,7 @@ def _trees(workflow: Workflow) -> Iterator[Refusal]:
                     yield Refusal(CONDITION_ROOT, condition.pointer)  # an orphan
             elif condition.is_root is not (parent is None):
                 yield Refusal(CONDITION_ROOT, condition.pointer)
-            elif parent is None:
+            elif parent is None and condition.kind != _MAPPER:  # mappers are roots of their own
                 roots += 1
                 if roots > 1:
                     yield Refusal(CONDITION_ROOT, condition.pointer)
@@ -175,24 +183,44 @@ def _value_refusal(condition: Condition, identifiers: list[str]) -> Refusal | No
     return None
 
 
+def _mapper_refusals(condition: Condition, parents: set[object]) -> Iterator[Refusal]:
+    """Why a mapper is refused: it is not a root that holds nothing, it has a value of its own,
+    it reads no pool of the run, or it reads a type whose format the platform does not check, or
+    names no key to fill. The rules that read its step and the scope are ``mapper_rules``'."""
+    if condition.parent is not None or condition.identifier in parents:
+        yield Refusal(CONDITION_MAPPER, condition.pointer)
+    elif condition.value not in (None, ""):
+        yield Refusal(CONDITION_MAPPER, f"{condition.pointer}/condition_value")
+    if condition.fields.get("condition_mapping_type") not in _MAPPING_MODES:
+        yield Refusal(CONDITION_MAPPER_MODE, f"{condition.pointer}/condition_mapping_type")
+    types = condition.fields.get("condition_key_types")
+    if not isinstance(types, list) or not types or not all(kind in MAPPED_TYPES for kind in types):
+        yield Refusal(CONDITION_MAPPER_TYPE, f"{condition.pointer}/condition_key_types")
+    key = condition.fields.get("condition_key")
+    if not isinstance(key, str) or not key:
+        yield Refusal(CONDITION_MAPPER_KEY, f"{condition.pointer}/condition_key")
+
+
 def subset_refusals(workflow: Workflow, supported: frozenset[str]) -> Iterator[Refusal]:
-    """The conditions of ``workflow`` outside the subset: a mapper, refused for good; a type not
-    ``supported``; a dependency that is not the only condition of its step, at its root; a filter
-    that holds a condition, AND or OR holding none; and a filter's value that is an empty list or
-    quotes a step or a condition. The graph rules have made each step's conditions one tree."""
+    """The conditions of ``workflow`` outside the subset: a type not ``supported``; a mapper of
+    another shape; a dependency that is not the only condition of its step but its mappers, at
+    its root; a filter that holds a condition, AND or OR holding none; and a filter's value that
+    is an empty list or quotes a step or a condition. The graph rules have made each step's
+    conditions one tree."""
     identifiers = _identifiers(workflow)
     for step in workflow.steps:
         conditions = _distinct(step)
-        parents = {
+        parents: set[object] = {
             condition.parent for condition in conditions if isinstance(condition.parent, str)
         }
+        others = sum(condition.kind != _MAPPER for condition in conditions)
         for condition in conditions:
-            if condition.kind == _MAPPER:
-                yield Refusal(CONDITION_MAPPER, condition.pointer)
-            elif not isinstance(condition.kind, str) or condition.kind not in supported:
+            if not isinstance(condition.kind, str) or condition.kind not in supported:
                 yield Refusal(CONDITION_NOT_YET, condition.pointer)
+            elif condition.kind == _MAPPER:
+                yield from _mapper_refusals(condition, parents)
             elif condition.kind == _DEPEND_ON:
-                if len(conditions) > 1:
+                if others > 1:
                     yield Refusal(CONDITION_DEPEND_NESTED, condition.pointer)
             elif condition.kind in _GROUPS:
                 if condition.identifier not in parents:

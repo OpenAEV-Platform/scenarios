@@ -17,6 +17,7 @@ from scenario_tools.domain.catalogue.metadata import is_tabletop
 from scenario_tools.domain.shared.workflow import (
     CONDITION_LIST_EMPTY,
     CONDITION_MAPPER,
+    CONDITION_MAPPER_SCOPE,
     CONDITION_STEP_FROM,
     CYCLE,
     MAX_STEPS,
@@ -63,10 +64,36 @@ def test_a_condition_out_of_the_subset_keeps_the_scenario_out_of_an_archive() ->
     waiting["step_conditions"][0]["condition_type"] = "MAPPER"
     index = _steps(stored).index(waiting)
     with pytest.raises(ExportStructureError) as error:
-        checked_workflow(stored, SUPPORTED)
+        checked_workflow(stored, SUPPORTED | {"MAPPER"})
     assert (error.value.what, error.value.pointer) == (
         CONDITION_MAPPER,
-        f"{STEPS}/{index}/step_conditions/0",
+        f"{STEPS}/{index}/step_conditions/0/condition_value",
+    )
+
+
+def test_a_mapper_outside_the_scope_keeps_the_scenario_out_of_an_archive() -> None:
+    stored = copy.deepcopy(STORED)
+    waiting = next(step for step in _steps(stored) if step["step_conditions"])
+    mapper = {
+        "condition_id": "00000000-0000-4000-8000-0000000000a1",
+        "condition_parent_id": None,
+        "condition_is_root": True,
+        "condition_type": "MAPPER",
+        "condition_mapping_type": "GLOBAL",
+        "condition_key": "obfuscator",
+        "condition_key_types": ["port"],
+        "condition_value": None,
+        "condition_step_from_id": None,
+    }
+    waiting["step_conditions"].append(mapper)
+    index = _steps(stored).index(waiting)
+    checked_workflow(stored, SUPPORTED | {"MAPPER"})
+    mapper["condition_key_types"] = ["domain"]
+    with pytest.raises(ExportStructureError) as error:
+        checked_workflow(stored, SUPPORTED | {"MAPPER"})
+    assert (error.value.what, error.value.pointer) == (
+        CONDITION_MAPPER_SCOPE,
+        f"{STEPS}/{index}/step_conditions/1/condition_key_types",
     )
 
 

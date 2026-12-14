@@ -41,6 +41,7 @@ _TEAM_MEMBERS = "workflow_scope_rule_team_members"
 CONDITION_ID, CONDITION_PARENT = "condition_id", "condition_parent_id"
 STEP_ID = "step_id"
 DEPEND_ON = "DEPEND_ON"
+MAPPER = "MAPPER"
 _VERSION = "workflow_version"
 _TIMEOUT_ON, _TIMEOUT = "workflow_timeout_enabled", "workflow_timeout_seconds"
 _SAFE_MODE = "workflow_safe_mode_enabled"
@@ -141,13 +142,30 @@ STEPS_SAME_SIGNATURE = (
     "them different titles"
 )
 CONDITION_MAPPER = (
-    "a condition never maps the output of a step into another: the data passed between steps "
-    "is not reviewed"
+    "a mapper is a root of its step that holds no condition and no value: it fills a field with "
+    "what the run found, never with a value of its own"
+)
+CONDITION_MAPPER_MODE = "a mapper reads what the run found: its mapping type is GLOBAL or LOCAL"
+CONDITION_MAPPER_TYPE = (
+    "a mapper reads only values whose format the platform checks before they enter the run: "
+    "domain, ipv4, ipv6, ip_subnet, port or number"
+)
+CONDITION_MAPPER_KEY = (
+    "a mapper fills an argument of the step's payload or a field of its contract: its key names one"
+)
+CONDITION_MAPPER_SCOPE = (
+    "a mapper that fills a host needs an ALLOWLIST scope rule of its kind: DOMAIN for a domain, "
+    "IP or IP_SUBNET for an address, IP_SUBNET for a network"
+)
+CONDITION_MAPPER_RUN = (
+    "a payload never runs a mapped argument as code: not as the command itself, nor on a line "
+    "that evaluates text (eval, iex, Invoke-Expression, a shell or interpreter given inline code)"
 )
 CONDITION_NOT_YET = (
-    "this type of condition is not supported: a condition is a dependency, a filter, AND or OR"
+    "this type of condition is not supported: a condition is a dependency, a filter, AND, OR or "
+    "a mapper"
 )
-CONDITION_DEPEND_NESTED = "a dependency is the only condition of its step"
+CONDITION_DEPEND_NESTED = "a dependency is the only condition of its step but its mappers"
 CONDITION_LEAF_CHILD = "a filter holds no condition of its own: only AND and OR hold conditions"
 CONDITION_GROUP_EMPTY = "AND and OR hold at least one condition"
 CONDITION_LIST_EMPTY = (

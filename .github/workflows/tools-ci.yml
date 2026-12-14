@@ -190,6 +190,7 @@ jobs:
           - share: policy steps and workflows
             mutants: >-
               scenario_tools.domain.policy.workflow_rules. scenario_tools.domain.policy.step_rules.
+              scenario_tools.domain.policy.mapper_rules.
               scenario_tools.domain.policy.rule. scenario_tools.domain.policy.exceptions.
           - share: policy actions and targets
             mutants: >-

@@ -18,6 +18,9 @@ from scenario_tools.domain.catalogue.volatile_fields import NormalisationRules
 from scenario_tools.domain.shared.workflow import (
     CONDITION_DEPEND_NESTED,
     CONDITION_MAPPER,
+    CONDITION_MAPPER_KEY,
+    CONDITION_MAPPER_SCOPE,
+    CONDITION_MAPPER_TYPE,
     CONDITION_NOT_YET,
     CONDITION_SIBLINGS_SAME,
     ID_NOT_KNOWN,
@@ -342,12 +345,61 @@ def test_a_dependency_under_a_group_is_refused_even_once_filters_are_accepted() 
 
 
 @pytest.mark.parametrize(
-    ("kind", "what"), [("MAPPER", CONDITION_MAPPER), ("UNKNOWN", CONDITION_NOT_YET)]
+    ("kind", "what", "at"),
+    [("MAPPER", CONDITION_MAPPER, "/condition_value"), ("UNKNOWN", CONDITION_NOT_YET, "")],
 )
-def test_a_condition_out_of_the_subset_is_refused_by_normalisation(kind: str, what: str) -> None:
+def test_a_condition_out_of_the_subset_is_refused_by_normalisation(
+    kind: str, what: str, at: str
+) -> None:
     export = copy.deepcopy(EXPORT)
     _steps(export)[1]["step_conditions"][0].update(condition_type=kind, condition_value="x")
-    assert _refusal(export) == (what, f"{AT}/1/step_conditions/0")
+    assert _refusal(export) == (what, f"{AT}/1/step_conditions/0{at}")
+
+
+def _with_mapper(export: dict[str, Any], **fields: object) -> dict[str, Any]:
+    """``export`` with a mapper on its second step, beside the dependency, as the editor links
+    one to a field of the step's contract."""
+    mapped = copy.deepcopy(export)
+    _steps(mapped)[1]["step_conditions"].append(
+        {
+            "condition_description": None,
+            "condition_id": "00000000-0000-4000-8000-0000000000a1",
+            "condition_is_root": True,
+            "condition_key": "obfuscator",
+            "condition_key_types": ["port"],
+            "condition_mapping_type": "GLOBAL",
+            "condition_name": None,
+            "condition_parent_id": None,
+            "condition_step_from_id": None,
+            "condition_type": "MAPPER",
+            "condition_value": None,
+            **fields,
+        }
+    )
+    return mapped
+
+
+def test_a_mapper_beside_a_dependency_is_stored_under_a_stable_identifier() -> None:
+    stored = _stored(_with_mapper(EXPORT))
+    conditions = _by_title(stored)["Step 2 - list processes again"]["step_conditions"]
+    (mapper,) = [condition for condition in conditions if condition["condition_type"] == "MAPPER"]
+    assert mapper["condition_id"] != "00000000-0000-4000-8000-0000000000a1"
+    assert (mapper["condition_key"], mapper["condition_key_types"]) == ("obfuscator", ["port"])
+    assert _stored(_with_mapper(EXPORT)) == stored
+
+
+@pytest.mark.parametrize(
+    ("fields", "what", "key"),
+    [
+        ({"condition_key_types": ["text"]}, CONDITION_MAPPER_TYPE, "condition_key_types"),
+        ({"condition_key": "no-such-field"}, CONDITION_MAPPER_KEY, "condition_key"),
+        ({"condition_key_types": ["domain"]}, CONDITION_MAPPER_SCOPE, "condition_key_types"),
+    ],
+)
+def test_a_mapper_that_does_not_fit_its_step_or_the_scope_is_refused_by_normalisation(
+    fields: dict[str, object], what: str, key: str
+) -> None:
+    assert _refusal(_with_mapper(EXPORT, **fields)) == (what, f"{AT}/1/step_conditions/1/{key}")
 
 
 def test_a_dependency_with_a_child_is_refused_by_normalisation() -> None:

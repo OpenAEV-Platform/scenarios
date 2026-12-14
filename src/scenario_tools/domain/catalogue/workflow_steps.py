@@ -59,7 +59,7 @@ def decoded_step_data(text: str) -> Any:
     return decoded_text(text, "step_data", copies=1, depth=_STEP_DATA_DEPTH)
 
 
-def _decoded_or_none(text: str, field: str) -> Any:
+def decoded_or_none(text: str, field: str) -> Any:
     """The JSON text of a step's field decoded within the readers' bounds, or ``None``: a step's
     inject may hold one contract copy."""
     try:
@@ -92,7 +92,7 @@ def workflow_step_refusals(export: Mapping[str, Any], keys: StepDataKeys) -> Ite
         if isinstance(data, Mapping) and not _readable(data):
             yield Refusal(STEP_DATA_UNREADABLE, f"{at}/step_data")
         else:
-            yield from step_refusals(step, at, keys, tag_ids, _decoded_or_none)
+            yield from step_refusals(step, at, keys, tag_ids, decoded_or_none)
 
 
 def _readable(data: Mapping[str, Any]) -> bool:

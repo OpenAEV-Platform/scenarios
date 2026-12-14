@@ -14,6 +14,9 @@ from scenario_tools.domain.shared.workflow import (
     CONDITION_LEAF_CHILD,
     CONDITION_LIST_EMPTY,
     CONDITION_MAPPER,
+    CONDITION_MAPPER_KEY,
+    CONDITION_MAPPER_MODE,
+    CONDITION_MAPPER_TYPE,
     CONDITION_NOT_YET,
     CONDITION_PARENT_ELSEWHERE,
     CONDITION_ROOT,
@@ -307,12 +310,126 @@ def test_a_condition_of_a_type_not_supported_yet_is_refused(kind: object) -> Non
     ]
 
 
-def test_a_mapper_is_refused_for_good_at_any_depth() -> None:
+def _mapper(identifier: str, parent: object = None, **fields: object) -> dict[str, Any]:
+    """A mapper as the editor links one to a contract field: a root of its step, reading the
+    values the run found of one type, with no value of its own."""
+    return _condition(
+        identifier,
+        parent,
+        kind="MAPPER",
+        value=None,
+        **{
+            "condition_key": "domain",
+            "condition_key_types": ["domain"],
+            "condition_mapping_type": "GLOBAL",
+            **fields,
+        },
+    )
+
+
+WITH_MAPPERS = frozenset({"DEPEND_ON", "AND", "MAPPER"})
+
+
+@pytest.mark.parametrize("kind", ["domain", "ipv4", "ipv6", "ip_subnet", "port", "number"])
+@pytest.mark.parametrize("mode", ["GLOBAL", "LOCAL"])
+def test_a_mapper_of_a_strictly_formatted_type_is_in_the_subset(kind: str, mode: str) -> None:
+    mapper = _mapper("c2", condition_key_types=[kind], condition_mapping_type=mode)
+    assert _subset(_step("s1"), _step("s2", mapper), supported=WITH_MAPPERS) == []
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_a_mapper_with_no_value_of_its_own_passes(value: object) -> None:
+    mapper = _mapper("c1", condition_value=value)
+    assert _subset(_step("s1", mapper), supported=WITH_MAPPERS) == []
+
+
+def test_a_mapper_is_not_supported_while_the_list_leaves_it_out() -> None:
+    assert _subset(_step("s1", _mapper("c1"))) == [Refusal(CONDITION_NOT_YET, _at(0, 0))]
+
+
+def test_mappers_and_one_dependency_share_a_step() -> None:
+    step = _step("s2", _condition("c1"), _mapper("c2"), _mapper("c3", condition_key="port"))
+    assert _subset(_step("s1"), step, supported=WITH_MAPPERS) == []
+    assert _refusals(_step("s1"), step) == []
+
+
+def test_mappers_are_roots_of_their_own_but_another_root_is_still_refused() -> None:
+    group = _condition("c3", kind="AND", value=None)
+    step = _step("s2", _condition("c1"), _mapper("c2"), group)
+    assert _refusals(_step("s1"), step) == [Refusal(CONDITION_ROOT, _at(1, 2))]
+
+
+def test_a_mapper_under_a_group_is_refused() -> None:
     group = _condition("c1", kind="AND", value=None)
-    mapper = _condition("c2", "c1", kind="MAPPER", value="x")
-    supported = frozenset({"DEPEND_ON", "AND", "MAPPER"})
-    assert _subset(_step("s1"), _step("s2", group, mapper), supported=supported) == [
+    mapper = _mapper("c2", "c1")
+    assert _subset(_step("s1"), _step("s2", group, mapper), supported=WITH_MAPPERS) == [
         Refusal(CONDITION_MAPPER, _at(1, 1))
+    ]
+
+
+def test_a_mapper_holding_a_condition_is_refused() -> None:
+    child = _condition("c2", "c1", kind="EQ", value="x")
+    supported = WITH_MAPPERS | {"EQ"}
+    assert _subset(_step("s1", _mapper("c1"), child), supported=supported) == [
+        Refusal(CONDITION_MAPPER, _at(0, 0))
+    ]
+
+
+@pytest.mark.parametrize("value", ["example.com", "x", 5])
+def test_a_mapper_with_a_value_of_its_own_is_refused(value: object) -> None:
+    mapper = _mapper("c1", condition_value=value)
+    assert _subset(_step("s1", mapper), supported=WITH_MAPPERS) == [
+        Refusal(CONDITION_MAPPER, _at(0, 0, "condition_value"))
+    ]
+
+
+@pytest.mark.parametrize("mode", ["DEFAULT", None, "global", 1])
+def test_a_mapper_that_reads_no_pool_of_the_run_is_refused(mode: object) -> None:
+    mapper = _mapper("c1", condition_mapping_type=mode)
+    assert _subset(_step("s1", mapper), supported=WITH_MAPPERS) == [
+        Refusal(CONDITION_MAPPER_MODE, _at(0, 0, "condition_mapping_type"))
+    ]
+
+
+@pytest.mark.parametrize(
+    "types",
+    [["text"], ["host"], ["username"], ["domain", "text"], [], None, "domain", ["Domain"], [5]],
+)
+def test_a_mapper_of_a_type_whose_format_is_not_checked_is_refused(types: object) -> None:
+    mapper = _mapper("c1", condition_key_types=types)
+    assert _subset(_step("s1", mapper), supported=WITH_MAPPERS) == [
+        Refusal(CONDITION_MAPPER_TYPE, _at(0, 0, "condition_key_types"))
+    ]
+
+
+@pytest.mark.parametrize("key", [None, "", 5])
+def test_a_mapper_that_names_no_key_is_refused(key: object) -> None:
+    mapper = _mapper("c1", condition_key=key)
+    assert _subset(_step("s1", mapper), supported=WITH_MAPPERS) == [
+        Refusal(CONDITION_MAPPER_KEY, _at(0, 0, "condition_key"))
+    ]
+
+
+def test_every_fault_of_a_mapper_is_reported() -> None:
+    mapper = _mapper(
+        "c1",
+        condition_value="x",
+        condition_mapping_type="DEFAULT",
+        condition_key_types=["text"],
+        condition_key=None,
+    )
+    assert _subset(_step("s1", mapper), supported=WITH_MAPPERS) == [
+        Refusal(CONDITION_MAPPER, _at(0, 0, "condition_value")),
+        Refusal(CONDITION_MAPPER_MODE, _at(0, 0, "condition_mapping_type")),
+        Refusal(CONDITION_MAPPER_TYPE, _at(0, 0, "condition_key_types")),
+        Refusal(CONDITION_MAPPER_KEY, _at(0, 0, "condition_key")),
+    ]
+
+
+def test_a_mapper_that_reads_a_step_is_refused() -> None:
+    mapper = _mapper("c2", condition_step_from_id="s1")
+    assert _refusals(_step("s1"), _step("s2", mapper)) == [
+        Refusal(CONDITION_STEP_FROM, _at(1, 0, "condition_step_from_id"))
     ]
 
 
@@ -336,13 +453,11 @@ def test_copies_of_a_dependency_count_once() -> None:
 
 
 def test_every_condition_out_of_the_subset_is_reported_in_order() -> None:
-    supported = frozenset({"DEPEND_ON", "AND"})
+    supported = frozenset({"DEPEND_ON", "AND", "MAPPER"})
     group = _condition("c1", kind="AND", value=None)
     assert _subset(
         _step("s1"),
-        _step(
-            "s2", group, _condition("c2", "c1", kind="MAPPER"), _condition("c3", "c1", kind="EQ")
-        ),
+        _step("s2", group, _mapper("c2", "c1"), _condition("c3", "c1", kind="EQ")),
         supported=supported,
     ) == [Refusal(CONDITION_MAPPER, _at(1, 1)), Refusal(CONDITION_NOT_YET, _at(1, 2))]
 
@@ -351,12 +466,6 @@ def test_every_condition_out_of_the_subset_is_reported_in_order() -> None:
 def test_a_condition_type_that_is_not_text_is_not_supported(kind: object) -> None:
     assert _subset(_step("s1"), _step("s2", _condition("c1", kind=kind))) == [
         Refusal(CONDITION_NOT_YET, _at(1, 0))
-    ]
-
-
-def test_a_mapper_is_refused_for_good_with_the_list_of_the_cut() -> None:
-    assert _subset(_step("s1"), _step("s2", _condition("c1", kind="MAPPER"))) == [
-        Refusal(CONDITION_MAPPER, _at(1, 0))
     ]
 
 
@@ -440,10 +549,11 @@ def test_a_dependency_under_a_group_is_still_refused_in_the_full_format() -> Non
     ]
 
 
-def test_a_mapper_is_still_refused_in_the_full_format() -> None:
+def test_a_mapper_under_a_group_is_still_refused_in_the_full_format() -> None:
     group = _condition("c1", kind="OR", value=None)
-    mapper = _condition("c2", "c1", kind="MAPPER", value="x")
-    assert _full(_step("s1"), _step("s2", group, mapper)) == [Refusal(CONDITION_MAPPER, _at(1, 1))]
+    assert _subset(
+        _step("s1"), _step("s2", group, _mapper("c2", "c1")), supported=FULL | {"MAPPER"}
+    ) == [Refusal(CONDITION_MAPPER, _at(1, 1))]
 
 
 @pytest.mark.parametrize("parent", [["c1"], {"id": "c1"}, 5])
