@@ -3,7 +3,7 @@ external_id: 5c8e2a17-4f93-4d6b-b2e1-9a7d3c6f0e48
 domain: vulnerabilities
 slug: sonicwall-sma1000-cve-2026-15409
 issue: 396
-generated_by: "scenario-publish pipeline"
+generated_by: "scenario-publish pipeline (re-run after #421)"
 threat:
   cves:
     - CVE-2026-15409
