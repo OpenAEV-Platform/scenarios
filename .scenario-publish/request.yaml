@@ -1,0 +1,21 @@
+mode: new
+external_id: 3b7e9c14-5a2d-4f86-b1e0-7c4d92a6f835
+domain: vulnerabilities
+slug: cve-2026-123039-check-point-gaia-dynamiccli-root-socket-exposure
+issue: 433
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-123039
+  ttps:
+    - T1068
+sources:
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-123039"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog - CVE-2026-123039"
+  - url: "https://nvd.nist.gov/vuln/detail/CVE-2026-123039"
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-123039"
+  - url: "https://attack.mitre.org/techniques/T1068/"
+    tlp: "TLP:CLEAR"
+    title: "MITRE ATT&CK - T1068 Exploitation for Privilege Escalation"
