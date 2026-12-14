@@ -22,6 +22,9 @@ In `salt-typhoon-cve-ttps-validation.zip` the copy of the **Nuclei - TEMPLATES S
 re-recorded again when the scan injectors gained a `scan_timeout_seconds` field
 (openaev/injectors#579, through `injector_common/scan_budget.py`): the copy is the platform's own,
 taken from a platform export of that contract; nothing else in the archive is altered.
+It was re-recorded once more when the Nuclei injector declared the Logging expectation in its
+contracts (OpenAEV-Platform/injectors 3.261210.0): the copy is the platform's own, taken from a platform
+export of that contract; nothing else in the archive is altered.
 
 They are kept raw on purpose, as the input of the normalisation tests: they keep the values
 they hold in the OpenAEV sources, such as sender addresses. Their reviewed normalised form is
