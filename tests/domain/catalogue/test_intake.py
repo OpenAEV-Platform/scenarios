@@ -231,6 +231,21 @@ def test_a_request_without_generated_by_gives_no_such_field() -> None:
     assert "generated_by" not in IntakeRequest.from_document(document).metadata()
 
 
+def test_a_request_s_targets_are_given_before_generated_by() -> None:
+    targets = [
+        {"placeholder": "routeros-ssh-hosts", "description": "The FQDN or IP of a RouterOS device."}
+    ]
+
+    metadata = _request(targets=targets).metadata()
+
+    assert metadata["targets"] == targets
+    assert list(metadata) == ["threat", "sources", "targets", "generated_by"]
+
+
+def test_a_request_without_targets_gives_no_such_field() -> None:
+    assert "targets" not in _request().metadata()
+
+
 @pytest.mark.parametrize(
     ("first", "second"),
     [

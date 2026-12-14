@@ -56,6 +56,32 @@
       "minLength": 1,
       "maxLength": 200
     },
+    "targets": {
+      "description": "For a new entry: the targets a user must provide on their own platform, written in scenario.yaml as they are; the scenario ships with none.",
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "placeholder",
+          "description"
+        ],
+        "properties": {
+          "placeholder": {
+            "description": "A short name for the target: lower-case letters, digits and hyphens, starting with a letter or a digit.",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{1,62}$"
+          },
+          "description": {
+            "description": "What the user must provide as this target.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        }
+      }
+    },
     "severity": {
       "description": "The scenario's severity, for an export that has none: it is written in the stored scenario, so the platform imports it, and in scenario.yaml.",
       "enum": [
@@ -141,6 +167,11 @@
             {
               "required": [
                 "generated_by"
+              ]
+            },
+            {
+              "required": [
+                "targets"
               ]
             }
           ]
