@@ -930,6 +930,18 @@ def test_a_new_entry_request_cannot_ask_for_a_rewrite(validator: JsonSchemaValid
     assert validator.validate("intake-request", {**INTAKE, "rewrite": True})
 
 
+def test_a_new_entry_request_may_give_targets_and_an_update_none(
+    validator: JsonSchemaValidator,
+) -> None:
+    targets = [
+        {"placeholder": "routeros-ssh-hosts", "description": "The FQDN or IP of a RouterOS device."}
+    ]
+    assert validator.validate("intake-request", {**INTAKE, "targets": targets}) == ()
+    assert validator.validate("intake-request", {**INTAKE, "targets": [{"placeholder": "x"}]})
+    update = {key: INTAKE[key] for key in ("external_id", "domain", "slug", "issue")}
+    assert validator.validate("intake-request", {**update, "mode": "update", "targets": targets})
+
+
 def test_a_channel_pointer_the_domain_writes_meets_its_schema(
     validator: JsonSchemaValidator,
 ) -> None:

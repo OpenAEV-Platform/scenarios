@@ -41,6 +41,8 @@ class IntakeRequest:
     threat: Mapping[str, Any] = field(default_factory=dict)
     sources: tuple[Any, ...] = ()
     generated_by: str | None = None
+    # The targets a user provides on their own platform, as scenario.yaml lists them.
+    targets: tuple[Mapping[str, Any], ...] = ()
     # Catalogue facets for an export that has none, by the request's name of each.
     facets: Mapping[str, str] = field(default_factory=dict)
     # Hints about the payloads the export embeds, as the request gives them.
@@ -58,6 +60,7 @@ class IntakeRequest:
             threat=document.get("threat", {}),
             sources=tuple(document.get("sources", ())),
             generated_by=document.get("generated_by"),
+            targets=tuple(document.get("targets", ())),
             facets={name: document[name] for name in FACETS if name in document},
             claims=tuple(document.get("payloads", ())),
         )
@@ -70,6 +73,8 @@ class IntakeRequest:
     def metadata(self) -> dict[str, Any]:
         """The fields of ``scenario.yaml`` a request for a new entry gives."""
         given: dict[str, Any] = {"threat": dict(self.threat), "sources": list(self.sources)}
+        if self.targets:  # before generated_by, in the order of the data model
+            given["targets"] = [dict(target) for target in self.targets]
         if self.generated_by is not None:
             given["generated_by"] = self.generated_by
         return given
