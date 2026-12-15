@@ -307,3 +307,60 @@ def test_no_staging_files_is_nothing_to_do(tmp_path: Path) -> None:
         publish._staging(root, work)
 
     assert raised.value.code == 0
+
+
+def test_the_preflight_runs_the_publish_checks_and_commits_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "repo"
+    _stage(root, {"request.yaml": _REQUEST.format(mode="new"), "export.json": "{}"})
+    (root / "policy" / "data").mkdir(parents=True)
+    allowed = (_ROOT / "policy" / "data" / "allowed-targets.yaml").read_text(encoding="utf-8")
+    (root / "policy" / "data" / "allowed-targets.yaml").write_text(allowed, encoding="utf-8")
+    checked: list[str] = []
+
+    def materialise(
+        at: Path, request: dict[str, Any], export: Path, request_path: Path, work: Path
+    ) -> str:
+        checked.append(request["slug"])
+        assert export.is_file()
+        assert not (at / "pull").exists()  # copied out first: the checkout intake reads is clean
+        return f"scenarios/{request['domain']}/{request['slug']}"
+
+    def commit(*_: object) -> str:
+        raise AssertionError("the preflight never commits")
+
+    monkeypatch.setattr(publish, "_materialise", materialise)
+    monkeypatch.setattr(publish, "_commit", commit)
+    monkeypatch.chdir(root)
+    for name in ("PUBLISH_TOKEN", "HEAD_REF", "HEAD_SHA", "GITHUB_REPOSITORY"):
+        monkeypatch.delenv(name, raising=False)
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+
+    publish.main(["--check"])
+
+    assert checked == ["cve-2024-3400-exploitation-attempt"]
+    assert "scenarios/vulnerabilities/cve-2024-3400-exploitation-attempt" in summary.read_text(
+        encoding="utf-8"
+    )
+
+
+def test_the_preflight_fails_on_what_the_publish_refuses(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "repo"
+    _stage(root, {"request.yaml": _REQUEST.format(mode="update"), "export.json": "{}"})
+    monkeypatch.chdir(root)
+
+    with pytest.raises(SystemExit) as raised:
+        publish.main(["--check"])
+
+    assert raised.value.code == 1
+
+
+def test_an_unknown_argument_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(SystemExit) as raised:
+        publish.main(["--dry-run"])
+
+    assert raised.value.code == 1
