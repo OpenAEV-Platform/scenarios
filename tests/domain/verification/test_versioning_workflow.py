@@ -73,6 +73,28 @@ def test_what_a_step_waits_for_changed_needs_a_major_version() -> None:
     assert found.field == f"{STEPS}/{index}/step_conditions"
 
 
+def test_a_mapper_added_removed_or_changed_needs_a_major_version() -> None:
+    mapper = {
+        "condition_id": "00000000-0000-4000-8000-0000000000a1",
+        "condition_parent_id": None,
+        "condition_is_root": True,
+        "condition_type": "MAPPER",
+        "condition_mapping_type": "GLOBAL",
+        "condition_key": "obfuscator",
+        "condition_key_types": ["domain"],
+        "condition_value": None,
+    }
+    mapped = copy.deepcopy(STORED)
+    _first(mapped)["step_conditions"].append(mapper)
+    changed = copy.deepcopy(mapped)
+    next(step for step in _steps(changed) if mapper in step["step_conditions"])["step_conditions"][
+        0
+    ]["condition_key_types"] = ["ipv4"]
+    for before, after in ((STORED, mapped), (mapped, STORED), (mapped, changed)):
+        found = changes(METADATA, before, METADATA, after)
+        assert [(c.bump, c.reason) for c in found] == [(Bump.MAJOR, "a step's conditions changed")]
+
+
 @pytest.mark.parametrize(
     ("key", "value"),
     [
