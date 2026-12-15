@@ -42,6 +42,7 @@ generated_by: run 42        # optional
 targets:                    # optional: what a user provides on their own platform
   - placeholder: internet-facing-assets
     description: The hosts to scan, each by IP address or FQDN.
+executors: [openaev]        # optional: the executors its injects need on the endpoints
 issue: 12                   # the issue the pull request closes, a whole number
 severity: high              # optional: only for an export without a severity
 category: attack-scenario   # optional: only for an export without a category
@@ -65,16 +66,20 @@ issue: 13
 rewrite: true               # only when the scenario was renamed on the platform
 ```
 
-An update gives no `threat`, `sources`, `generated_by` or `targets`, and a new entry no
-`rewrite`. The schema bounds the rest: a new entry needs `threat` and `sources`, `threat` holds
+An update gives no `threat`, `sources`, `generated_by`, `targets` or `executors`, and a new entry
+no `rewrite`. The schema bounds the rest: a new entry needs `threat` and `sources`, `threat` holds
 at most its three lists, `sources` at most 50 entries, `generated_by` 1 to 200 characters,
 `targets` at most 100 (each a kebab-case `placeholder` and a `description` of at most 300
-characters), and `issue` is from 1 to 2^53-1. `domain` and `slug` are names, never a path,
-whatever the schema says.
+characters), `executors` at most 50 distinct names, and `issue` is from 1 to 2^53-1. `domain`
+and `slug` are names, never a path, whatever the schema says.
 
 `targets` are written into `scenario.yaml` as they are, and the sheet lists them under "Targets to
 fill in": give one for each manual target of the export (such as `host.example.com`) that a user
 replaces on their own platform.
+
+`executors` are written into `requires.executors` of `scenario.yaml`, the rest of `requires` as
+intake starts it: give them when an inject runs through an executor on an endpoint (a payload or
+a command run by the agent), such as `[openaev]` for the OpenAEV agent.
 
 `severity`, `category` and `main_focus` are the scenario's catalogue facets. The export holds
 them, and the platform imports them from it, so they are read there first. For an export that

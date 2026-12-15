@@ -82,6 +82,17 @@
         }
       }
     },
+    "executors": {
+      "description": "For a new entry: the types of the executors its injects need on the targeted endpoints, written in scenario.yaml's requires.executors; the scenario starts with none.",
+      "type": "array",
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      }
+    },
     "severity": {
       "description": "The scenario's severity, for an export that has none: it is written in the stored scenario, so the platform imports it, and in scenario.yaml.",
       "enum": [
@@ -172,6 +183,11 @@
             {
               "required": [
                 "targets"
+              ]
+            },
+            {
+              "required": [
+                "executors"
               ]
             }
           ]

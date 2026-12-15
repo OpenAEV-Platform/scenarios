@@ -942,6 +942,18 @@ def test_a_new_entry_request_may_give_targets_and_an_update_none(
     assert validator.validate("intake-request", {**update, "mode": "update", "targets": targets})
 
 
+def test_a_new_entry_request_may_give_executors_and_an_update_none(
+    validator: JsonSchemaValidator,
+) -> None:
+    assert validator.validate("intake-request", {**INTAKE, "executors": ["openaev"]}) == ()
+    assert validator.validate("intake-request", {**INTAKE, "executors": ["openaev", "openaev"]})
+    assert validator.validate("intake-request", {**INTAKE, "executors": [""]})
+    update = {key: INTAKE[key] for key in ("external_id", "domain", "slug", "issue")}
+    assert validator.validate(
+        "intake-request", {**update, "mode": "update", "executors": ["openaev"]}
+    )
+
+
 def test_a_channel_pointer_the_domain_writes_meets_its_schema(
     validator: JsonSchemaValidator,
 ) -> None:
