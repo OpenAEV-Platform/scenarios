@@ -1,0 +1,31 @@
+mode: new
+external_id: 3b7e9a21-4c86-4d5f-9a02-6e1f8b40c7d3
+domain: vulnerabilities
+slug: adobe-coldfusion-cve-2026-48282
+issue: 450
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-48282
+  ttps:
+    - T1190
+    - T1505.003
+sources:
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2026-48282
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-48282"
+  - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog (CVE-2026-48282 added 2026-07-07)"
+  - url: https://www.first.org/epss/
+    tlp: "TLP:CLEAR"
+    title: "FIRST EPSS - CVE-2026-48282 (0.99903, p100)"
+  - url: https://github.com/cisagov/vulnrichment
+    tlp: "TLP:CLEAR"
+    title: "CISA Vulnrichment - SSVC Act for CVE-2026-48282"
+  - url: https://github.com/projectdiscovery/nuclei-templates/blob/eb2fee2700b9d3ead45e22170700d2a358055b94/http/cves/2026/CVE-2026-48282.yaml
+    tlp: "TLP:CLEAR"
+    title: "projectdiscovery/nuclei-templates - official CVE-2026-48282 template (pinned commit)"
+targets:
+  - placeholder: coldfusion-rds-target
+    description: "The lab Adobe ColdFusion server (RDS enabled, auth disabled) to scan; replaces the manual target host.example.com of the Nuclei detection inject."
