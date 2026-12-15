@@ -1,0 +1,28 @@
+mode: new
+external_id: 5e2a9c71-4b8d-4f36-a1c0-8d73e94b2f65
+domain: vulnerabilities
+slug: forticlientems-cve-2026-21643
+issue: 456
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-21643
+  ttps:
+    - T1190
+    - T1059
+sources:
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2026-21643
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-21643"
+  - url: https://www.fortiguard.com/psirt/FG-IR-2026-21643
+    tlp: "TLP:CLEAR"
+    title: "FortiGuard PSIRT advisory - FortiClientEMS SQL injection (CVE-2026-21643)"
+  - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: https://github.com/projectdiscovery/nuclei-templates/blob/609cca171aa556fa8c3091935d2dde1db2cae543/http/cves/2026/CVE-2026-21643.yaml
+    tlp: "TLP:CLEAR"
+    title: "ProjectDiscovery Nuclei template CVE-2026-21643 (pinned commit)"
+targets:
+  - placeholder: forticlientems-host
+    description: "A lab Fortinet FortiClientEMS server (7.4.4 or earlier, multi-site enabled) reachable over HTTPS; replaces the manual target host.example.com of the Nuclei inject."
