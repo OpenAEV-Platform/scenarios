@@ -42,6 +42,7 @@ generated_by: run 42        # optional
 targets:                    # optional: what a user provides on their own platform
   - placeholder: internet-facing-assets
     description: The hosts to scan, each by IP address or FQDN.
+executors: [openaev]        # optional: the executors its injects need on the endpoints
 issue: 12                   # the issue the pull request closes, a whole number
 severity: high              # optional: only for an export without a severity
 category: attack-scenario   # optional: only for an export without a category
@@ -65,16 +66,20 @@ issue: 13
 rewrite: true               # only when the scenario was renamed on the platform
 ```
 
-An update gives no `threat`, `sources`, `generated_by` or `targets`, and a new entry no
-`rewrite`. The schema bounds the rest: a new entry needs `threat` and `sources`, `threat` holds
+An update gives no `threat`, `sources`, `generated_by`, `targets` or `executors`, and a new entry
+no `rewrite`. The schema bounds the rest: a new entry needs `threat` and `sources`, `threat` holds
 at most its three lists, `sources` at most 50 entries, `generated_by` 1 to 200 characters,
 `targets` at most 100 (each a kebab-case `placeholder` and a `description` of at most 300
-characters), and `issue` is from 1 to 2^53-1. `domain` and `slug` are names, never a path,
-whatever the schema says.
+characters), `executors` at most 50 distinct names, and `issue` is from 1 to 2^53-1. `domain`
+and `slug` are names, never a path, whatever the schema says.
 
 `targets` are written into `scenario.yaml` as they are, and the sheet lists them under "Targets to
 fill in": give one for each manual target of the export (such as `host.example.com`) that a user
 replaces on their own platform.
+
+`executors` are written into `requires.executors` of `scenario.yaml`, the rest of `requires` as
+intake starts it: give them when an inject runs through an executor on an endpoint (a payload or
+a command run by the agent), such as `[openaev]` for the OpenAEV agent.
 
 `severity`, `category` and `main_focus` are the scenario's catalogue facets. The export holds
 them, and the platform imports them from it, so they are read there first. For an export that
@@ -194,15 +199,36 @@ fault:
   its identifier is the instance's: the platform takes the contract's at import. A step holds no
   run state, no input, and no target, asset, team or document: a target selector set to
   `manual` is accepted while no target is typed;
-- a step holds no condition, or one dependency, or filters. A dependency (`DEPEND_ON`) is the
-  only condition of its step and names a step of the scenario, and steps never wait for each
-  other, directly or through others. Filters (`EQ`, `NEQ`, `GT`, `GTE`, `LT`, `LTE`, `IN`,
+- a step holds no condition, or one dependency, or filters, and beside them any mappers. A
+  dependency (`DEPEND_ON`) is the only condition of its step but its mappers and names a step of
+  the scenario, and steps never wait for each other, directly or through others. Filters (`EQ`, `NEQ`, `GT`, `GTE`, `LT`, `LTE`, `IN`,
   `NIN`, `IS_NULL`, `IS_NOT_NULL`) stand alone or grouped under `AND` and `OR`: a group holds at
   least one condition and a filter none, an `IN` or `NIN` list names at least one value, and a
   filter compares with a text or nothing, never with the identifier of a step or a condition. No
   condition names a step to read from: `condition_step_from_id` is empty on every condition;
-- a condition that maps the output of a step into another is refused for good: the data passed
-  between steps is not reviewed.
+- a mapper (`MAPPER`) fills a field of its step, when the step runs, with each value the run
+  found of its types, values no review saw. It is a root of its step that holds no condition and
+  no value of its own, and reads the run's values (`GLOBAL` or `LOCAL`), never a value it sets.
+  It reads only hosts, whose format and scope the platform checks before a value enters the run:
+  `domain`, `ipv4`, `ipv6` or `ip_subnet`, never free text, which could carry an option or a
+  command, and not yet a `port` or a `number`, which a command may read as an address where a
+  host goes (curl reads `65535` as `0.0.255.255`). Its key names an argument of the step's
+  payload or a field of the step's contract. Each host type needs an `ALLOWLIST` scope rule of
+  its kind: `DOMAIN` for a domain, `IP` or `IP_SUBNET` for an address, `IP_SUBNET` for a network.
+  The platform then enters a value in the run only when it has the strict format of its type and
+  lies in the scope (a domain the allowlist names exactly, an address or a network within an
+  allowed network), so a mapped value is always a host the operator allowed, never text a target
+  chose: that, not a reading of the payload, is the guarantee. As defence in depth, the checks
+  also refuse, on a best effort basis, a payload that may run a mapped argument as code: as the
+  command of a line, a group or a command substitution, through a command that runs another
+  (`exec`, `env`, `sudo`, `xargs`, `find -exec`, `nohup`, `timeout`, `command` and the like), or
+  in a payload that evaluates text (`eval`, `source`, `iex`, `Invoke-Expression`,
+  `Start-Process`, a script block, a shell or an interpreter, given a command string or fed from
+  a pipe or a here-string). They read the payload's words, quotes taken off, and a shell has more
+  ways to run text than such a reading sees. The platform gives an argument to the shell as a
+  variable, never as command text, from OpenAEV 3.260805.0, and checks the format of these types
+  and a host against the scope from 3.260921.0, both before the release a scenario in chaining
+  requires.
 
 The metadata says what the scenario is: for an export holding a workflow, the `scenario.yaml`
 that `intake` starts writes `type: chained` and `requires.edition: EE`, since chaining needs the

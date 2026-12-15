@@ -162,6 +162,17 @@ def test_a_new_entry_takes_its_targets_from_the_request() -> None:
     assert SCHEMA.validate("scenario", result.metadata) == ()
 
 
+def test_a_new_entry_takes_its_executors_from_the_request() -> None:
+    result = _intake({**NEW, "executors": ["openaev"]})
+
+    assert result.refusals == ()
+    assert result.metadata is not None
+    assert result.metadata["requires"]["executors"] == ["openaev"]
+    assert set(result.metadata["requires"]) == {"openaev", "edition", "injectors", "executors"}
+    assert SCHEMA.validate("scenario", result.metadata) == ()
+    assert "/requires/executors" not in {finding.field for finding in result.to_complete}
+
+
 @pytest.mark.parametrize(
     ("change", "pointer"),
     [({"mode": "replace"}, "/mode"), ({"slug": "Bad_Slug"}, "/slug")],
