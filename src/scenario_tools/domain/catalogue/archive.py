@@ -22,6 +22,8 @@ from scenario_tools.domain.catalogue.structure import (
     not_an_export,
     require_object,
 )
+from scenario_tools.domain.catalogue.workflow_steps import decoded_or_none
+from scenario_tools.domain.policy.mapper_rules import mapper_refusals
 from scenario_tools.domain.policy.workflow_rules import graph_refusals, subset_refusals
 from scenario_tools.domain.shared.finding import Finding, Severity
 from scenario_tools.domain.shared.stored import INJECTS, WORKFLOW, injects
@@ -77,18 +79,20 @@ def archive_findings(document: object, path: str) -> tuple[Finding, ...]:
 
 
 def checked_workflow(document: object, condition_types: frozenset[str]) -> None:
-    """Refuse, before an archive is built, a workflow whose graph is not sound or whose
-    conditions are out of the subset, ``condition_types`` being the types a step may hold: the
-    stored file may have been edited by hand since it was normalised, and the rest of what
-    normalisation checks is checked by normalising it again."""
+    """Refuse, before an archive is built, a workflow whose graph is not sound, whose conditions
+    are out of the subset, ``condition_types`` being the types a step may hold, or whose mappers do
+    not fit their steps and the scope: the stored file may have been edited by hand since it was
+    normalised, and the rest of what normalisation checks is checked by normalising it again."""
     try:
         workflow = checked_stored_workflow(document)
     except ValueError as error:
         raise not_an_export(str(error)) from error
     if workflow is None:
         return
-    refusal = next(graph_refusals(workflow), None) or next(
-        subset_refusals(workflow, condition_types), None
+    refusal = (
+        next(graph_refusals(workflow), None)
+        or next(subset_refusals(workflow, condition_types), None)
+        or next(mapper_refusals(document, decoded_or_none), None)
     )
     if refusal is not None:
         refused = not_an_export(refusal.what)
