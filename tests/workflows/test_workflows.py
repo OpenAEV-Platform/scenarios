@@ -91,6 +91,22 @@ def test_every_workflow_is_a_yml_file(path: Path) -> None:
     assert not path.is_symlink()
 
 
+_STEP_OUTPUT = re.compile(r"steps\.([A-Za-z0-9_-]+)\.outputs\.")
+
+
+@pytest.mark.parametrize("path", WORKFLOWS, ids=lambda path: path.name)
+def test_a_step_reads_only_the_outputs_of_an_earlier_step(path: Path) -> None:
+    """An output read before its step ran is empty: a token taken after the step that needs it
+    gives that step no token, and GitHub reports no error for it."""
+    for name, job in _load(path)["jobs"].items():
+        earlier: set[str] = set()
+        for step in job.get("steps", []):
+            read = set(_STEP_OUTPUT.findall(yaml.safe_dump(step)))
+            assert read <= earlier, (name, step.get("name"), sorted(read - earlier))
+            if "id" in step:
+                earlier.add(step["id"])
+
+
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda path: path.name)
 def test_no_job_calls_a_workflow_or_runs_in_an_image(path: Path) -> None:
     """A called workflow or an image is code no rule here reads, pinned or not. The import gate
@@ -270,9 +286,9 @@ ALLOWED_SECRETS: dict[str, frozenset[str]] = {
     "pr-entries.yml": frozenset({"github.token"}),  # read-only, to compare a template's commit
     "release.yml": frozenset(
         {
-            "github.token",  # to read the reviews, in its approvals job, and publish the release
+            "github.token",  # to read the reviews, in its approvals job
             "RELEASE_APP_PRIVATE_KEY",  # the release app's key, for the two tokens below
-            "steps.app.outputs.token",  # a token to move the channel
+            "steps.app.outputs.token",  # a token to publish the release and move the channel
             "steps.members.outputs.token",  # a token to read the organisation's members
         }
     ),
@@ -416,7 +432,7 @@ SECRET_STEPS: dict[str, dict[str, dict[str, dict[str, Any]]]] = {
         "publish": {
             "Publish the release": {
                 "env": {
-                    "GH_TOKEN": "${{ github.token }}",
+                    "GH_TOKEN": "${{ steps.app.outputs.token }}",
                     "CHANNEL": "${{ inputs.channel }}",
                 },
                 "run": (
@@ -701,9 +717,9 @@ def test_a_release_is_published_after_its_builds_compared_approved_and_verified(
         "Approve the release",
         "Verify the approved release as its consumers will",
         "Write the channel's next pointer",
+        "Take a token of the release app",
         "Publish the release",
         "Check the published release against the next pointer",
-        "Take a token of the release app",
         "Move the channel to the release",
         "Say what was published",
     ]
