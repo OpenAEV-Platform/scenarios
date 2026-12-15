@@ -1,0 +1,28 @@
+mode: new
+external_id: 7f4a1c3e-2b85-4d61-9a07-5e3c8f20b94d
+domain: vulnerabilities
+slug: cve-2026-133968-monai-label-path-traversal
+issue: 429
+generated_by: "scenario-publish pipeline (re-stage after review)"
+threat:
+  cves:
+    - CVE-2026-133968
+  ttps:
+    - T1190
+    - T1083
+sources:
+  - url: https://github.com/Project-MONAI/MONAILabel/security/advisories/GHSA-qc22-rmgc-vg94
+    tlp: "TLP:CLEAR"
+    title: "GHSA-qc22-rmgc-vg94 - MONAI Label path traversal advisory"
+  - url: https://github.com/Project-MONAI/MONAILabel/pull/1915
+    tlp: "TLP:CLEAR"
+    title: "Project-MONAI/MONAILabel PR #1915 - fix for the path traversal"
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2026-133968
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-133968"
+  - url: https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/3fd409c118c48185604cc7acc0abc65621489ec3/http/cves/2026/CVE-2026-133968.yaml
+    tlp: "TLP:CLEAR"
+    title: "Nuclei template CVE-2026-133968.yaml (pinned)"
+targets:
+  - placeholder: monai-label-host
+    description: "The FQDN or IP of your own authorized MONAI Label server to scan. It replaces the manual target host.example.com of the inject."
