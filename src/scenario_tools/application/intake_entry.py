@@ -308,8 +308,7 @@ def _new(
     )
     if prepared.refusals or verdict is None:
         return IntakeResult(request, prepared.refusals)
-    given = request.metadata()
-    metadata = {**(prepared.metadata or {}), **given}  # a first preparation always starts one
+    metadata = request.completed(prepared.metadata or {})  # a first preparation always starts one
     violations = schema.validate("scenario", metadata)
     if violations:
         why = "the scenario.yaml the request completes breaks its schema: nothing is written"
@@ -323,9 +322,7 @@ def _new(
                 ),
             ),
         )
-    left = tuple(
-        finding for finding in prepared.to_complete if finding.field.strip("/") not in given
-    )
+    left = tuple(finding for finding in prepared.to_complete if not request.gives(finding.field))
     if verdict.refusals:
         return IntakeResult(request, verdict.refusals)
     scenario_json = stored_form(verdict.stored)  # each claimed copy under its name, as written
