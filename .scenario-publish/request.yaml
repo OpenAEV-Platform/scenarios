@@ -1,0 +1,29 @@
+mode: new
+external_id: 7c3e1a84-2f69-4d05-b8a1-6e4f20c9d573
+domain: vulnerabilities
+slug: nemesiis-cve-2026-142748
+issue: 468
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-142748
+  ttps:
+    - T1190
+    - T1059.003
+    - T1552.004
+sources:
+  - url: https://www.crowdstrike.com/en-us/blog/crowdstrike-falcon-platform-defends-against-nemesiis/
+    tlp: "TLP:CLEAR"
+    title: "CrowdStrike - How the Falcon Platform Defends Against CVE-2026-142748 (NemesIIS)"
+  - url: https://www.crowdstrike.com/en-us/blog/crowdstrike-responds-to-exploitation-nemesiis/
+    tlp: "TLP:CLEAR"
+    title: "CrowdStrike - CrowdStrike responds to exploitation of NemesIIS"
+  - url: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748
+    tlp: "TLP:CLEAR"
+    title: "Microsoft Security Update Guide - CVE-2026-142748"
+  - url: https://nvd.nist.gov/vuln/detail/cve-2026-142748
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-142748"
+targets:
+  - placeholder: windows-iis-host
+    description: "The authorized Windows host running an OpenAEV agent on which the implant inject runs; replaces the manual target host.example.com of the inject."
