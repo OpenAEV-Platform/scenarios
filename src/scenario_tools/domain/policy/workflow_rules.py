@@ -40,9 +40,11 @@ _DEPEND_ON = "DEPEND_ON"
 _MAPPER = "MAPPER"
 _GROUPS = frozenset({"AND", "OR"})
 _LISTS = frozenset({"IN", "NIN"})
-# The types whose values the platform checks the format of before they enter the run, so that a
-# value read from a target can be no option, no command and no text a shell reads.
-MAPPED_TYPES = frozenset({"domain", "ipv4", "ipv6", "ip_subnet", "port", "number"})
+# The hosts whose format the platform checks before they enter the run, and whose scope it
+# checks against the allowlist rule each needs: a value read from a target is then a host the
+# operator allowed, never text the target chose. A number or a port is no host the scope checks,
+# yet a tool reads it as an address (2130706433 is 127.0.0.1).
+MAPPED_TYPES = frozenset({"domain", "ipv4", "ipv6", "ip_subnet"})
 _MAPPING_MODES = frozenset({"GLOBAL", "LOCAL"})
 
 
@@ -185,16 +187,22 @@ def _value_refusal(condition: Condition, identifiers: list[str]) -> Refusal | No
 
 def _mapper_refusals(condition: Condition, parents: set[object]) -> Iterator[Refusal]:
     """Why a mapper is refused: it is not a root that holds nothing, it has a value of its own,
-    it reads no pool of the run, or it reads a type whose format the platform does not check, or
-    names no key to fill. The rules that read its step and the scope are ``mapper_rules``'."""
+    it reads no pool of the run, or it reads anything but a host whose format and scope the
+    platform checks, or names no key to fill. The rules that read its step and the scope are
+    ``mapper_rules``'."""
     if condition.parent is not None or condition.identifier in parents:
         yield Refusal(CONDITION_MAPPER, condition.pointer)
     elif condition.value not in (None, ""):
         yield Refusal(CONDITION_MAPPER, f"{condition.pointer}/condition_value")
-    if condition.fields.get("condition_mapping_type") not in _MAPPING_MODES:
+    mode = condition.fields.get("condition_mapping_type")
+    if not isinstance(mode, str) or mode not in _MAPPING_MODES:
         yield Refusal(CONDITION_MAPPER_MODE, f"{condition.pointer}/condition_mapping_type")
     types = condition.fields.get("condition_key_types")
-    if not isinstance(types, list) or not types or not all(kind in MAPPED_TYPES for kind in types):
+    if (
+        not isinstance(types, list)
+        or not types
+        or not all(isinstance(kind, str) and kind in MAPPED_TYPES for kind in types)
+    ):
         yield Refusal(CONDITION_MAPPER_TYPE, f"{condition.pointer}/condition_key_types")
     key = condition.fields.get("condition_key")
     if not isinstance(key, str) or not key:

@@ -61,8 +61,8 @@ def _payload_step(command: str, *conditions: dict[str, Any], **payload: Any) -> 
 
 
 def _contract_step(*conditions: dict[str, Any], text: bool = False) -> dict[str, Any]:
-    """A step that runs a contract with no payload, whose fields are ``domain`` and ``port``."""
-    fields = {"fields": [{"key": "domain"}, {"key": "port"}]}
+    """A step that runs a contract with no payload, whose fields are ``domain`` and ``address``."""
+    fields = {"fields": [{"key": "domain"}, {"key": "address"}]}
     data: Any = {
         "inject_injector_contract": {"injector_contract_content": json.dumps(fields)},
     }
@@ -91,8 +91,8 @@ DOMAIN_ALLOWED = (_rule("DOMAIN"),)
 
 @pytest.mark.parametrize("text", [False, True])
 def test_a_mapper_that_fills_a_field_of_its_contract_passes(text: bool) -> None:
-    step = _contract_step(_mapper(), _mapper("port", "port"), text=text)
-    assert _refusals(step, rules=DOMAIN_ALLOWED) == []
+    step = _contract_step(_mapper(), _mapper("address", "ipv4"), text=text)
+    assert _refusals(step, rules=(_rule("DOMAIN"), _rule("IP"))) == []
 
 
 def test_a_mapper_that_fills_an_argument_of_its_payload_passes() -> None:
@@ -148,11 +148,6 @@ def test_a_host_within_an_allowlist_rule_of_its_kind_passes(kind: str, rule: str
     assert _refusals(_contract_step(_mapper("domain", kind)), rules=(_rule(rule),)) == []
 
 
-@pytest.mark.parametrize("kind", ["port", "number"])
-def test_a_port_or_a_number_needs_no_scope(kind: str) -> None:
-    assert _refusals(_contract_step(_mapper("port", kind))) == []
-
-
 def test_a_mapper_with_several_host_types_needs_a_rule_for_each() -> None:
     mapper = _mapper("domain", "domain", "ipv4")
     assert _refusals(_contract_step(mapper), rules=DOMAIN_ALLOWED) == [
@@ -191,6 +186,41 @@ def test_a_mapper_with_several_host_types_needs_a_rule_for_each() -> None:
         "echo `#{domain}`",
         "{ #{domain}; }",
         "dig example.com\neval #{domain}",
+        "exec #{domain}",
+        "env #{domain}",
+        "env LANG=C nslookup #{domain}",
+        "sudo nslookup #{domain}",
+        "echo ok | xargs -n1 #{domain}",
+        "xargs nslookup #{domain}",
+        "find . -exec #{domain} \\;",
+        "find . -name x -execdir #{domain} {} +",
+        "echo #{domain} | bash",
+        "echo #{domain} | /bin/sh -s",
+        'bash <<< "#{domain}"',
+        '"bash" -c "#{domain}"',
+        "bash '-c' \"#{domain}\"",
+        "Start-Process #{domain}",
+        'Start-Process -FilePath "nslookup" -ArgumentList #{domain}',
+        "command #{domain}",
+        "nohup nslookup #{domain} &",
+        "timeout 5 nslookup #{domain}",
+        "if #{domain}; then echo ok; fi",
+        'while true; do "#{domain}"; done',
+        '& "#{domain}"',
+        "A=1 #{domain}",
+        'x="#{domain}"\neval "$x"',
+        "bash -c 'echo ok'\nnslookup #{domain}",
+        "eval #{other}\nnslookup #{domain}",
+        "nslookup #{domain} \\\n  | sh",
+        "'eval' #{domain}",
+        "e\\val #{domain}",
+        "ev\\\nal x\nnslookup #{domain}",
+        "cat <(eval x) #{domain}",
+        "cmd.exe /c echo #{domain}",
+        "C:\\Windows\\System32\\cmd.exe /c echo #{domain}",
+        "sudo bash -c 'echo ok'\nnslookup #{domain}",
+        "/bin/s\\h -c 'echo ok'\nnslookup #{domain}",
+        "# resolve the host\neval x\nnslookup #{domain}",
     ],
 )
 def test_a_payload_that_runs_a_mapped_argument_as_code_is_refused(command: str) -> None:
@@ -208,8 +238,18 @@ def test_a_payload_that_runs_a_mapped_argument_as_code_is_refused(command: str) 
         "curl -s https://#{domain}/ -o /dev/null",
         "echo $(dig +short #{domain})",
         "ssh -c aes128-ctr user@#{domain}",
-        "bash -c 'echo ok'\nnslookup #{domain}",
-        "eval #{other}\nnslookup #{domain}",
+        "curl https://#{domain}/source",
+        "nslookup \\\n  #{domain}",
+        "echo ok > #{domain}.log",
+        "echo '#x' \"a;b\" #{domain}",
+        "nslookup #{domain} 2>&1",
+        "nslookup #{domain} # a comment; eval would run it",
+        "curl -d source=1 https://#{domain}/eval/exec",
+        "echo it's #{domain}",
+        "#!/bin/bash\n# eval or sh -c would run it\nnslookup #{domain}",
+        "nslookup #{domain} # never piped to sh",
+        "for host in #{domain}; do nslookup $host; done",
+        "C:\\Windows\\System32\\nslookup.exe #{domain}",
         "openssl s_client -connect #{domain}:443 </dev/null",
         "Resolve-DnsName -Name #{domain}",
     ],
@@ -272,8 +312,26 @@ def test_fields_and_arguments_of_another_shape_name_nothing() -> None:
     step = {
         "step_id": "s1",
         "step_data": {"inject_injector_contract": contract},
-        "step_conditions": [_mapper(), _mapper("port", "port")],
+        "step_conditions": [_mapper(), _mapper("address", "ipv4")],
     }
-    assert _refusals(step, rules=DOMAIN_ALLOWED) == [
+    assert _refusals(step, rules=(_rule("DOMAIN"), _rule("IP"))) == [
         Refusal(CONDITION_MAPPER_KEY, f"{AT}/0/step_conditions/1/condition_key")
     ]
+
+
+def test_a_rule_or_a_key_of_another_shape_is_read_as_none() -> None:
+    rules = ({**_rule("DOMAIN"), "workflow_scope_rule_value_type": ["DOMAIN"]},)
+    assert _refusals(_contract_step(_mapper()), rules=rules) == [
+        Refusal(CONDITION_MAPPER_SCOPE, f"{AT}/0/step_conditions/0/condition_key_types")
+    ]
+    mapper = {**_mapper(), "condition_key": ["domain"]}
+    assert _refusals(_contract_step(mapper), rules=DOMAIN_ALLOWED) == [
+        Refusal(CONDITION_MAPPER_KEY, f"{AT}/0/step_conditions/0/condition_key")
+    ]
+
+
+def test_a_part_of_another_shape_is_read_as_nothing() -> None:
+    step = {**_contract_step(), "step_conditions": None}
+    assert _refusals(step, rules=DOMAIN_ALLOWED) == []
+    mapper = {**_mapper(), "condition_key_types": None}
+    assert _refusals(_contract_step(mapper)) == []

@@ -19,6 +19,7 @@ from scenario_tools.domain.shared.workflow import (
     CONDITION_DEPEND_NESTED,
     CONDITION_MAPPER,
     CONDITION_MAPPER_KEY,
+    CONDITION_MAPPER_MODE,
     CONDITION_MAPPER_SCOPE,
     CONDITION_MAPPER_TYPE,
     CONDITION_NOT_YET,
@@ -356,17 +357,31 @@ def test_a_condition_out_of_the_subset_is_refused_by_normalisation(
     assert _refusal(export) == (what, f"{AT}/1/step_conditions/0{at}")
 
 
-def _with_mapper(export: dict[str, Any], **fields: object) -> dict[str, Any]:
-    """``export`` with a mapper on its second step, beside the dependency, as the editor links
-    one to a field of the step's contract."""
+ALLOWED_DOMAIN = {
+    "workflow_scope_rule_selected_mode": "ALLOWLIST",
+    "workflow_scope_rule_source": "MANUAL",
+    "workflow_scope_rule_value": "example.com",
+    "workflow_scope_rule_value_label": None,
+    "workflow_scope_rule_value_type": "DOMAIN",
+}
+
+
+def _with_mapper(
+    export: dict[str, Any], *, scoped: bool = True, **fields: object
+) -> dict[str, Any]:
+    """``export`` with a mapper of a domain on its second step, beside the dependency, as the
+    editor links one to a field of the step's contract, and, when ``scoped``, the allowlist rule
+    a domain needs."""
     mapped = copy.deepcopy(export)
+    if scoped:
+        mapped["scenario_workflow"]["workflow_scope_rules"].append(dict(ALLOWED_DOMAIN))
     _steps(mapped)[1]["step_conditions"].append(
         {
             "condition_description": None,
             "condition_id": "00000000-0000-4000-8000-0000000000a1",
             "condition_is_root": True,
             "condition_key": "obfuscator",
-            "condition_key_types": ["port"],
+            "condition_key_types": ["domain"],
             "condition_mapping_type": "GLOBAL",
             "condition_name": None,
             "condition_parent_id": None,
@@ -384,7 +399,7 @@ def test_a_mapper_beside_a_dependency_is_stored_under_a_stable_identifier() -> N
     conditions = _by_title(stored)["Step 2 - list processes again"]["step_conditions"]
     (mapper,) = [condition for condition in conditions if condition["condition_type"] == "MAPPER"]
     assert mapper["condition_id"] != "00000000-0000-4000-8000-0000000000a1"
-    assert (mapper["condition_key"], mapper["condition_key_types"]) == ("obfuscator", ["port"])
+    assert (mapper["condition_key"], mapper["condition_key_types"]) == ("obfuscator", ["domain"])
     assert _stored(_with_mapper(EXPORT)) == stored
 
 
@@ -392,14 +407,23 @@ def test_a_mapper_beside_a_dependency_is_stored_under_a_stable_identifier() -> N
     ("fields", "what", "key"),
     [
         ({"condition_key_types": ["text"]}, CONDITION_MAPPER_TYPE, "condition_key_types"),
+        ({"condition_key_types": ["port"]}, CONDITION_MAPPER_TYPE, "condition_key_types"),
+        ({"condition_key_types": [[]]}, CONDITION_MAPPER_TYPE, "condition_key_types"),
+        ({"condition_mapping_type": []}, CONDITION_MAPPER_MODE, "condition_mapping_type"),
         ({"condition_key": "no-such-field"}, CONDITION_MAPPER_KEY, "condition_key"),
-        ({"condition_key_types": ["domain"]}, CONDITION_MAPPER_SCOPE, "condition_key_types"),
+        ({"condition_key": []}, CONDITION_MAPPER_KEY, "condition_key"),
+        ({"scoped": False}, CONDITION_MAPPER_SCOPE, "condition_key_types"),
     ],
 )
 def test_a_mapper_that_does_not_fit_its_step_or_the_scope_is_refused_by_normalisation(
-    fields: dict[str, object], what: str, key: str
+    fields: dict[str, Any], what: str, key: str
 ) -> None:
     assert _refusal(_with_mapper(EXPORT, **fields)) == (what, f"{AT}/1/step_conditions/1/{key}")
+
+
+def test_a_mapper_whose_parent_is_not_an_identifier_is_refused_not_raised() -> None:
+    export = _with_mapper(EXPORT, condition_parent_id=[], condition_is_root=False)
+    assert _refusal(export) == (CONDITION_MAPPER, f"{AT}/1/step_conditions/1")
 
 
 def test_a_dependency_with_a_child_is_refused_by_normalisation() -> None:

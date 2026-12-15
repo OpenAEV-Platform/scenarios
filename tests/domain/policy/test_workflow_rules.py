@@ -330,7 +330,7 @@ def _mapper(identifier: str, parent: object = None, **fields: object) -> dict[st
 WITH_MAPPERS = frozenset({"DEPEND_ON", "AND", "MAPPER"})
 
 
-@pytest.mark.parametrize("kind", ["domain", "ipv4", "ipv6", "ip_subnet", "port", "number"])
+@pytest.mark.parametrize("kind", ["domain", "ipv4", "ipv6", "ip_subnet"])
 @pytest.mark.parametrize("mode", ["GLOBAL", "LOCAL"])
 def test_a_mapper_of_a_strictly_formatted_type_is_in_the_subset(kind: str, mode: str) -> None:
     mapper = _mapper("c2", condition_key_types=[kind], condition_mapping_type=mode)
@@ -348,7 +348,12 @@ def test_a_mapper_is_not_supported_while_the_list_leaves_it_out() -> None:
 
 
 def test_mappers_and_one_dependency_share_a_step() -> None:
-    step = _step("s2", _condition("c1"), _mapper("c2"), _mapper("c3", condition_key="port"))
+    step = _step(
+        "s2",
+        _condition("c1"),
+        _mapper("c2"),
+        _mapper("c3", condition_key="address", condition_key_types=["ipv4"]),
+    )
     assert _subset(_step("s1"), step, supported=WITH_MAPPERS) == []
     assert _refusals(_step("s1"), step) == []
 
@@ -383,7 +388,7 @@ def test_a_mapper_with_a_value_of_its_own_is_refused(value: object) -> None:
     ]
 
 
-@pytest.mark.parametrize("mode", ["DEFAULT", None, "global", 1])
+@pytest.mark.parametrize("mode", ["DEFAULT", None, "global", 1, [], {}])
 def test_a_mapper_that_reads_no_pool_of_the_run_is_refused(mode: object) -> None:
     mapper = _mapper("c1", condition_mapping_type=mode)
     assert _subset(_step("s1", mapper), supported=WITH_MAPPERS) == [
@@ -393,7 +398,24 @@ def test_a_mapper_that_reads_no_pool_of_the_run_is_refused(mode: object) -> None
 
 @pytest.mark.parametrize(
     "types",
-    [["text"], ["host"], ["username"], ["domain", "text"], [], None, "domain", ["Domain"], [5]],
+    [
+        ["text"],
+        ["host"],
+        ["username"],
+        ["domain", "text"],
+        [],
+        None,
+        "domain",
+        ["Domain"],
+        [5],
+        [[]],
+        [{}],
+        # A port or a number would be read as an address where a host goes: curl takes
+        # 65535 as 0.0.255.255, so neither feeds a step until a host position can be told apart.
+        ["port"],
+        ["number"],
+        ["domain", "port"],
+    ],
 )
 def test_a_mapper_of_a_type_whose_format_is_not_checked_is_refused(types: object) -> None:
     mapper = _mapper("c1", condition_key_types=types)
@@ -402,7 +424,7 @@ def test_a_mapper_of_a_type_whose_format_is_not_checked_is_refused(types: object
     ]
 
 
-@pytest.mark.parametrize("key", [None, "", 5])
+@pytest.mark.parametrize("key", [None, "", 5, [], {}])
 def test_a_mapper_that_names_no_key_is_refused(key: object) -> None:
     mapper = _mapper("c1", condition_key=key)
     assert _subset(_step("s1", mapper), supported=WITH_MAPPERS) == [

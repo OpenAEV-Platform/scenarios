@@ -168,20 +168,21 @@ def step_mappers(step: Mapping[str, Any]) -> tuple[Mapper, ...]:
     conditions = [
         item for item in (found if isinstance(found, list) else []) if isinstance(item, Mapping)
     ]
-    parents = {condition.get("condition_parent_id") for condition in conditions}
+    parents = {text_or_none(condition.get("condition_parent_id")) for condition in conditions}
     mappers: dict[str, Mapper] = {}
     for condition in conditions:
+        identifier = text_or_none(condition.get("condition_id"))
         if (
             condition.get("condition_type") == MAPPER
             and condition.get("condition_parent_id") is None
-            and condition.get("condition_id") not in parents
+            and (identifier is None or identifier not in parents)
         ):
             mapper = Mapper(
                 condition.get("condition_key"),
                 condition.get("condition_key_types"),
                 condition.get("condition_mapping_type"),
             )
-            mappers.setdefault(jcs([mapper.key, mapper.types, mapper.mode]).decode(), mapper)
+            mappers.setdefault(repr(mapper), mapper)  # identical copies once
     return tuple(mappers.values())
 
 

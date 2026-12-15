@@ -81,7 +81,7 @@ def test_a_mapper_added_removed_or_changed_needs_a_major_version() -> None:
         "condition_type": "MAPPER",
         "condition_mapping_type": "GLOBAL",
         "condition_key": "obfuscator",
-        "condition_key_types": ["port"],
+        "condition_key_types": ["domain"],
         "condition_value": None,
     }
     mapped = copy.deepcopy(STORED)
@@ -89,7 +89,7 @@ def test_a_mapper_added_removed_or_changed_needs_a_major_version() -> None:
     changed = copy.deepcopy(mapped)
     next(step for step in _steps(changed) if mapper in step["step_conditions"])["step_conditions"][
         0
-    ]["condition_key_types"] = ["number"]
+    ]["condition_key_types"] = ["ipv4"]
     for before, after in ((STORED, mapped), (mapped, STORED), (mapped, changed)):
         found = changes(METADATA, before, METADATA, after)
         assert [(c.bump, c.reason) for c in found] == [(Bump.MAJOR, "a step's conditions changed")]

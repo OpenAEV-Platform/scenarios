@@ -81,14 +81,24 @@ def test_a_mapper_outside_the_scope_keeps_the_scenario_out_of_an_archive() -> No
         "condition_type": "MAPPER",
         "condition_mapping_type": "GLOBAL",
         "condition_key": "obfuscator",
-        "condition_key_types": ["port"],
+        "condition_key_types": ["domain"],
         "condition_value": None,
         "condition_step_from_id": None,
     }
     waiting["step_conditions"].append(mapper)
     index = _steps(stored).index(waiting)
+    rules = stored["scenario_workflow"]["workflow_scope_rules"]
+    rules.append(
+        {
+            "workflow_scope_rule_selected_mode": "ALLOWLIST",
+            "workflow_scope_rule_source": "MANUAL",
+            "workflow_scope_rule_value": "example.com",
+            "workflow_scope_rule_value_label": None,
+            "workflow_scope_rule_value_type": "DOMAIN",
+        }
+    )
     checked_workflow(stored, SUPPORTED | {"MAPPER"})
-    mapper["condition_key_types"] = ["domain"]
+    rules.clear()
     with pytest.raises(ExportStructureError) as error:
         checked_workflow(stored, SUPPORTED | {"MAPPER"})
     assert (error.value.what, error.value.pointer) == (

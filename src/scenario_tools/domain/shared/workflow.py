@@ -147,19 +147,20 @@ CONDITION_MAPPER = (
 )
 CONDITION_MAPPER_MODE = "a mapper reads what the run found: its mapping type is GLOBAL or LOCAL"
 CONDITION_MAPPER_TYPE = (
-    "a mapper reads only values whose format the platform checks before they enter the run: "
-    "domain, ipv4, ipv6, ip_subnet, port or number"
+    "a mapper reads only hosts, whose format and scope the platform checks before they enter the "
+    "run: domain, ipv4, ipv6 or ip_subnet"
 )
 CONDITION_MAPPER_KEY = (
     "a mapper fills an argument of the step's payload or a field of its contract: its key names one"
 )
 CONDITION_MAPPER_SCOPE = (
-    "a mapper that fills a host needs an ALLOWLIST scope rule of its kind: DOMAIN for a domain, "
-    "IP or IP_SUBNET for an address, IP_SUBNET for a network"
+    "a mapper needs an ALLOWLIST scope rule of the kind of each host it reads: DOMAIN for a "
+    "domain, IP or IP_SUBNET for an address, IP_SUBNET for a network"
 )
 CONDITION_MAPPER_RUN = (
-    "a payload never runs a mapped argument as code: not as the command itself, nor on a line "
-    "that evaluates text (eval, iex, Invoke-Expression, a shell or interpreter given inline code)"
+    "a payload never runs a mapped argument as a command, and a payload that evaluates text "
+    "(eval, iex, a shell, an interpreter, Start-Process) or runs a command through another "
+    "(exec, env, sudo, xargs, find -exec) takes no mapped argument"
 )
 CONDITION_NOT_YET = (
     "this type of condition is not supported: a condition is a dependency, a filter, AND, OR or "

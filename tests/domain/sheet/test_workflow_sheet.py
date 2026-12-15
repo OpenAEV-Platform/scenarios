@@ -208,14 +208,14 @@ def test_a_mapper_says_what_it_fills_and_from_which_values() -> None:
     sheet = _sheet(
         _mapped(
             {},
-            {"condition_key": "port", "condition_key_types": ["port", "number"]},
+            {"condition_key": "address", "condition_key_types": ["ipv4", "ipv6"]},
             {"condition_key": "target", "condition_mapping_type": "LOCAL"},
         )
     )
     assert (
         "- Waits for: step 1.\n"
         "- Fills `domain` with each `domain` value the run found.\n"
-        "- Fills `port` with each `port` or `number` value the run found.\n"
+        "- Fills `address` with each `ipv4` or `ipv6` value the run found.\n"
         "- Fills `target` with each `domain` value the run passed to this step."
     ) in sheet
     assert "does not describe" not in sheet
@@ -242,6 +242,12 @@ def test_a_mapper_of_another_shape_is_said_as_it_is() -> None:
     assert "- Fills a field with no key with each no type value from `1`." in sheet
     assert "- Fills a field with no key with each `domain` value from `['GLOBAL']`." in sheet
     assert "- Fills `domain` with each `domain` value from `DEFAULT`." in sheet
+
+
+def test_a_mapper_whose_identifiers_are_not_texts_is_still_said() -> None:
+    sheet = _sheet(_mapped({"condition_id": {}}, {"condition_key": "x", "condition_parent_id": []}))
+    assert "- Fills `domain` with each `domain` value the run found." in sheet
+    assert "- Fills `x`" not in sheet
 
 
 def test_a_mapper_copied_is_said_once_and_one_holding_a_condition_in_the_tree() -> None:
