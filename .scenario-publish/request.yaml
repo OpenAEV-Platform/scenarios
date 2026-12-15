@@ -1,0 +1,30 @@
+mode: new
+external_id: 3c7a9e21-5b4f-4d86-9e1a-0f2b7c8d4e65
+domain: vulnerabilities
+slug: goanywhere-mft-cve-2025-10035
+issue: 476
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2025-10035
+  ttps:
+    - T1190
+sources:
+  - url: "https://nvd.nist.gov/vuln/detail/CVE-2025-10035"
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2025-10035"
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: "https://www.fortra.com/security/advisories/product-security/fi-2025-012"
+    tlp: "TLP:CLEAR"
+    title: "Fortra FI-2025-012 - GoAnywhere MFT License Servlet deserialization"
+  - url: "https://labs.watchtowr.com/is-this-bad-this-feels-bad-goanywhere-cve-2025-10035/"
+    tlp: "TLP:CLEAR"
+    title: "watchTowr Labs - GoAnywhere CVE-2025-10035 analysis"
+  - url: "https://github.com/projectdiscovery/nuclei-templates/blob/6880d2fdd559f369e7bc4f5811633eef25f0e5f2/http/cves/2025/CVE-2025-10035.yaml"
+    tlp: "TLP:CLEAR"
+    title: "projectdiscovery nuclei-templates - CVE-2025-10035 template (pinned commit)"
+targets:
+  - placeholder: goanywhere-mft-console
+    description: "FQDN or IP of your own authorized GoAnywhere MFT Admin Console; it replaces the manual target host.example.com of the inject."
