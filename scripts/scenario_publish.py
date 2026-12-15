@@ -19,6 +19,10 @@ request's head is checked out beside the base, in ``pull/``, as data only:
    and — unlike ``GITHUB_TOKEN`` — it triggers the pull request's checks. The
    existing checks then judge the entry.
 
+With ``--check``, the scenario-preflight workflow runs steps 1 to 3 alone on the branch the
+Publisher pushed, before it opens the pull request, so a blocking finding sends the export back
+before a reviewer sees it: no token, nothing committed.
+
 No OpenAEV URL or token is needed here any more; the only secret this uses is the
 publish app's GitHub token, sent in an Authorization header.
 """
@@ -384,7 +388,44 @@ def _commit(
     return commit
 
 
-def main() -> None:
+def _checked_entry(root: Path, work: Path) -> tuple[dict[str, Any], str, list[str]]:
+    """Copy the staging files out of ``pull/`` into ``work``, drop ``pull/``, neutralise the
+    export and run intake then validate on the base checkout: the request, the entry's path and
+    the staging paths to remove. Fails the job on the first refusal or blocking finding."""
+    request, export, request_path, staged = _staging(root, work)
+    shutil.rmtree(root / _PULL)  # the pull request's data, copied out: the checkout is clean
+    # Neutralise the lab targets before intake: the lab exercised the real host, the
+    # published entry ships the example one, as the catalogue policy requires.
+    _sanitise_export(export, _allowed_targets(root))
+    entry = _materialise(root, request, export, request_path, work)
+    return request, entry, staged
+
+
+def _summarise(title: str, line: str) -> None:
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        Path(summary).write_text(f"## {title}\n\n{line}\n", encoding="utf-8")
+
+
+def _preflight() -> None:
+    """The check the Publisher runs before it opens a pull request: the same intake and validate
+    as the publish, on the staging files of the branch it pushed, with no token and no commit.
+    A blocking finding fails it, so the Publisher fixes the export instead of opening a pull
+    request the publish would refuse."""
+    with tempfile.TemporaryDirectory() as tmp:
+        _, entry, _ = _checked_entry(Path.cwd(), Path(tmp))
+    line = f"Intake and validate accept `{entry}`; nothing was committed."
+    print(f"scenario-publish: preflight passed. {line}")
+    _summarise("Scenario preflight", line)
+
+
+def main(arguments: list[str] | None = None) -> None:
+    arguments = sys.argv[1:] if arguments is None else arguments
+    if arguments == ["--check"]:
+        _preflight()
+        return
+    if arguments:
+        _fail(f"unknown arguments {' '.join(arguments)}: give none, or --check")
     root = Path.cwd()
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     branch = os.environ.get("HEAD_REF", "")
@@ -399,13 +440,7 @@ def main() -> None:
 
     # Outside the repo: intake refuses a dirty checkout, so nothing it does not write lands there.
     with tempfile.TemporaryDirectory() as tmp:
-        work = Path(tmp)
-        request, export, request_path, staged = _staging(root, work)
-        shutil.rmtree(root / _PULL)  # the pull request's data, copied out: the checkout is clean
-        # Neutralise the lab targets before intake: the lab exercised the real host, the
-        # published entry ships the example one, as the catalogue policy requires.
-        _sanitise_export(export, _allowed_targets(root))
-        entry = _materialise(root, request, export, request_path, work)
+        request, entry, staged = _checked_entry(root, Path(tmp))
 
     written = _changes(root)
     if not written:
@@ -415,9 +450,7 @@ def main() -> None:
 
     line = f"Materialised `{entry}` and committed it as `{commit[:9]}`."
     print(f"scenario-publish: {line}")
-    summary = os.environ.get("GITHUB_STEP_SUMMARY")
-    if summary:
-        Path(summary).write_text(f"## Scenario publish\n\n{line}\n", encoding="utf-8")
+    _summarise("Scenario publish", line)
 
 
 if __name__ == "__main__":
