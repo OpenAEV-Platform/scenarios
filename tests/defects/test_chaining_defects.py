@@ -136,9 +136,15 @@ _STEP_1, _STEP_0 = f"{STEPS}/1", f"{STEPS}/0"
 
 DEFECTS: list[tuple[str, Change, set[tuple[str, str]]]] = [
     (
-        "a mapper",
-        lambda d: _waiting(d)["step_conditions"][0].update(condition_type="MAPPER"),
-        {("IO-014", f"{_STEP_1}/step_conditions/0")},
+        "a mapper of free text",
+        lambda d: _waiting(d)["step_conditions"][0].update(
+            condition_type="MAPPER",
+            condition_value=None,
+            condition_mapping_type="GLOBAL",
+            condition_key="k",
+            condition_key_types=["text"],
+        ),
+        {("IO-014", f"{_STEP_1}/step_conditions/0/condition_key_types")},
     ),
     (
         "an empty IN list",

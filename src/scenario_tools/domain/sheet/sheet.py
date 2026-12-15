@@ -21,14 +21,21 @@ from scenario_tools.domain.policy.payloads import (
 from scenario_tools.domain.shared.stored import STEP_DATA, Origin, step_pointer
 from scenario_tools.domain.shared.stored import injects as stored_injects
 from scenario_tools.domain.shared.stored_workflow import (
-    ConditionNode,
     holds_workflow,
     step_condition_trees,
     step_identifier,
+    step_mappers,
     step_waits,
     stored_steps,
 )
 from scenario_tools.domain.shared.workflow import StoredSettings, stored_settings
+from scenario_tools.domain.sheet.conditions import (
+    COMPARISON_CAVEATS,
+    MAPPER_CAVEAT,
+    condition_lines,
+    filters,
+    mapper_line,
+)
 from scenario_tools.domain.sheet.markdown import block, code, inline, plain
 from scenario_tools.domain.sheet.scope import NO_SCOPE, SCOPE_TARGETS, SCOPED, scope_lines
 
@@ -345,86 +352,12 @@ def _argument(values: Mapping[str, str], key: str) -> Iterator[str]:
         yield f"{label}: {code(value)}"
 
 
-_GROUPS = {"AND": "All of:", "OR": "Any of:"}
-_COMPARED = {
-    "EQ": "is",
-    "NEQ": "is not",
-    "GT": "is greater than",
-    "GTE": "is at least",
-    "LT": "is less than",
-    "LTE": "is at most",
-}
-_LISTED = {"IN": "contains one of", "NIN": "contains none of"}
-_PRESENCE = {"IS_NULL": "has no value", "IS_NOT_NULL": "has a value"}
-_FILTERS = {**_COMPARED, **_LISTED, **_PRESENCE}
-_COMPARISON_CAVEATS = (
-    "- Comparisons are case-sensitive: the export does not carry the setting, and an imported "
-    "condition compares with case.",
-    "- `IN` and `NIN` compare by substring, not by whole value; the sheet lists their items as "
-    "split at commas.",
-)
-_TOO_LONG = "a text too long to show"
-
-
-def _operand(value: object) -> str:
-    """What a filter reads or compares with, as code, exact; said in words when there is none."""
-    if value is None:
-        return "no value"
-    text = str(value)
-    if not text:
-        return "an empty text"
-    if len(text) > COMMAND_LIMIT:
-        return _TOO_LONG
-    # A span is one line: a line break is named, so that "a<LF>b" never reads as "a b".
-    return code(text.replace("\r", "U+000D").replace("\n", "U+000A"))
-
-
-def _listed(value: object) -> str:
-    if not isinstance(value, str):
-        return "a value that is not a list of text"
-    items = [item.strip() for item in value.split(",")]
-    return ", ".join(_operand(item) for item in items if item) or "no value"
-
-
-def _phrase(table: Mapping[str, str], node: ConditionNode) -> str | None:
-    """The words ``table`` gives the type of ``node``; a type of another shape has none."""
-    return table.get(node.kind) if isinstance(node.kind, str) else None
-
-
-def _said(node: ConditionNode) -> str:
-    key = "a value with no key" if node.key in (None, "") else _operand(node.key)
-    if (presence := _phrase(_PRESENCE, node)) is not None:
-        return f"{key} {presence}."
-    if (listed := _phrase(_LISTED, node)) is not None:
-        return f"{key} {listed}: {_listed(node.value)}."
-    if (compared := _phrase(_COMPARED, node)) is not None:
-        return f"{key} {compared} {_operand(node.value)}."
-    return f"A condition of type {_operand(node.kind)}, which this sheet does not describe."
-
-
-def _condition_lines(node: ConditionNode, depth: int) -> list[str]:
-    """The lines of ``node`` and of every condition under it, whatever its type, so that none
-    is hidden; a cut tree says so."""
-    indent = "  " * depth
-    said = _phrase(_GROUPS, node) or _said(node)
-    lines = [f"{indent}- {said}"]
-    for child in node.children:
-        lines += _condition_lines(child, depth + 1)
-    if node.cut:
-        lines.append(f"{indent}  - More conditions below, not shown.")
-    return lines
-
-
-def _filters(nodes: Iterable[ConditionNode]) -> bool:
-    """Whether a filter is among ``nodes`` or under them."""
-    return any(_phrase(_FILTERS, node) or _filters(node.children) for node in nodes)
-
-
 def _waits(step: Mapping[str, Any], numbers: Mapping[str, int]) -> list[str]:
     awaited, _ = step_waits(step)
     trees = step_condition_trees(step)
+    fills = [mapper_line(mapper) for mapper in step_mappers(step)]
     if not awaited and not trees:
-        return ["- Starts when the scenario is launched."]
+        return ["- Starts when the scenario is launched.", *fills]
     lines = []
     if awaited:
         known = sorted({numbers[name] for name in awaited if name in numbers})
@@ -435,8 +368,8 @@ def _waits(step: Mapping[str, Any], numbers: Mapping[str, int]) -> list[str]:
     if trees:
         lines.append("- Runs only if:")
         for tree in trees:
-            lines += _condition_lines(tree, 1)
-    return lines
+            lines += condition_lines(tree, 1)
+    return [*lines, *fills]
 
 
 def _step(
@@ -479,9 +412,10 @@ def _workflow(stored: Mapping[str, Any]) -> Iterator[str]:
     for number, (index, step) in enumerate(ordered, 1):
         yield from _step(number, step, numbers, found, step_pointer(index))
     yield "## Caveats"
-    filtered = _filters(tree for _, step in ordered for tree in step_condition_trees(step))
-    caveats = (*_CAVEATS, SCOPED if scope else NO_SCOPE)
-    yield "\n".join((*caveats, *(_COMPARISON_CAVEATS if filtered else ())))
+    filtered = filters(tree for _, step in ordered for tree in step_condition_trees(step))
+    mapped = any(step_mappers(step) for _, step in ordered)
+    caveats = (*_CAVEATS, SCOPED if scope else NO_SCOPE, *((MAPPER_CAVEAT,) if mapped else ()))
+    yield "\n".join((*caveats, *(COMPARISON_CAVEATS if filtered else ())))
 
 
 def _targets(targets: object, stored: Mapping[str, Any]) -> str:
