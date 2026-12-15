@@ -1,0 +1,27 @@
+mode: new
+external_id: 7a2f9c84-6b1d-4e35-9a07-2c58e4f1d6b3
+domain: vulnerabilities
+slug: cve-2025-57819-freepbx-sqli
+issue: 447
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2025-57819
+  ttps:
+    - T1190
+targets:
+  - placeholder: freepbx-target
+    description: "The user's own authorized FreePBX host (endpoint module < 15.0.66 / 16.0.89 / 17.0.3) exposed over HTTP/S; replaces the manual target host.example.com of the Nuclei detection inject."
+sources:
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2025-57819
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2025-57819"
+  - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: https://github.com/watchtowrlabs/watchTowr-vs-FreePBX-CVE-2025-57819
+    tlp: "TLP:CLEAR"
+    title: "watchTowr Labs - FreePBX CVE-2025-57819 analysis and PoC"
+  - url: https://github.com/projectdiscovery/nuclei-templates/blob/cb98b2886fb9968a4e7ee94395b3ad0a732fd081/http/cves/2025/CVE-2025-57819.yaml
+    tlp: "TLP:CLEAR"
+    title: "ProjectDiscovery Nuclei template http/cves/2025/CVE-2025-57819.yaml (pinned commit)"
