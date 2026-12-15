@@ -148,6 +148,31 @@ def test_a_new_entry_is_its_export_and_a_starting_metadata_the_request_completes
     }
 
 
+def test_a_new_entry_takes_its_targets_from_the_request() -> None:
+    targets = [
+        {"placeholder": "routeros-ssh-hosts", "description": "The FQDN or IP of a RouterOS device."}
+    ]
+
+    result = _intake({**NEW, "targets": targets})
+
+    assert result.refusals == ()
+    assert result.metadata is not None
+    assert result.metadata["targets"] == targets
+    assert list(result.metadata).index("targets") < list(result.metadata).index("generated_by")
+    assert SCHEMA.validate("scenario", result.metadata) == ()
+
+
+def test_a_new_entry_takes_its_executors_from_the_request() -> None:
+    result = _intake({**NEW, "executors": ["openaev"]})
+
+    assert result.refusals == ()
+    assert result.metadata is not None
+    assert result.metadata["requires"]["executors"] == ["openaev"]
+    assert set(result.metadata["requires"]) == {"openaev", "edition", "injectors", "executors"}
+    assert SCHEMA.validate("scenario", result.metadata) == ()
+    assert "/requires/executors" not in {finding.field for finding in result.to_complete}
+
+
 @pytest.mark.parametrize(
     ("change", "pointer"),
     [({"mode": "replace"}, "/mode"), ({"slug": "Bad_Slug"}, "/slug")],
