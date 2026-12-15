@@ -1,0 +1,30 @@
+mode: new
+external_id: 5c2e8a17-4b9d-4f36-a8e1-0d7f3b62c94e
+domain: vulnerabilities
+slug: redcap-cve-2026-90817
+issue: 454
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-90817
+  ttps:
+    - T1190
+sources:
+  - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog (CVE-2026-90817 added 2026-11-18)"
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2026-90817
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-90817"
+  - url: https://www.securifera.com/blog/2026/09/27/survey-says-remote-code-execution-cve-2026-90817/
+    tlp: "TLP:CLEAR"
+    title: "Securifera - Survey Says: Remote Code Execution (CVE-2026-90817)"
+  - url: https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-10-07-XMRig-campaign-through-CVE-2026-90817.txt
+    tlp: "TLP:CLEAR"
+    title: "Unit 42 timely threat intel - XMRig campaign through CVE-2026-90817"
+  - url: https://github.com/projectdiscovery/nuclei-templates/blob/3fd409c118c48185604cc7acc0abc65621489ec3/http/cves/2026/CVE-2026-90817.yaml
+    tlp: "TLP:CLEAR"
+    title: "ProjectDiscovery nuclei-templates - CVE-2026-90817 template (commit 3fd409c1)"
+targets:
+  - placeholder: redcap-target
+    description: "A REDCap web server in your lab that exposes a public survey link on its root page; it replaces the manual target host.example.com of the Nuclei inject."
