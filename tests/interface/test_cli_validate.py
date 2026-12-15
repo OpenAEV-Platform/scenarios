@@ -473,9 +473,11 @@ def test_without_a_previous_root_the_run_says_versions_are_not_compared(
 CHAINING = REPOSITORY / "tests" / "golden" / "chaining" / "two-steps.json"
 
 
-@pytest.mark.parametrize("kind", ["MAPPER", []], ids=["mapper", "not-text"])
+@pytest.mark.parametrize(
+    ("kind", "at"), [("MAPPER", "/condition_value"), ([], "")], ids=["mapper", "not-text"]
+)
 def test_a_stored_condition_out_of_the_subset_is_a_finding_not_a_crash(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, kind: object
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, kind: object, at: str
 ) -> None:
     entry = _repository(tmp_path) / "scenarios" / "techniques" / "chained"
     entry.mkdir(parents=True)
@@ -498,7 +500,7 @@ def test_a_stored_condition_out_of_the_subset_is_a_finding_not_a_crash(
     result = _invoke(monkeypatch, "validate", str(entry))
 
     assert result.exit_code == 1, result.output
-    pointer = f"/scenario_workflow/workflow_steps/{index}/step_conditions/0"
+    pointer = f"/scenario_workflow/workflow_steps/{index}/step_conditions/0{at}"
     assert ("IO-014", "scenarios/techniques/chained/scenario.json", pointer) in _findings(result)
 
 

@@ -41,6 +41,10 @@ class IntakeRequest:
     threat: Mapping[str, Any] = field(default_factory=dict)
     sources: tuple[Any, ...] = ()
     generated_by: str | None = None
+    # The targets a user provides on their own platform, as scenario.yaml lists them.
+    targets: tuple[Mapping[str, Any], ...] = ()
+    # The executors its injects need, as scenario.yaml's requires.executors lists them.
+    executors: tuple[str, ...] = ()
     # Catalogue facets for an export that has none, by the request's name of each.
     facets: Mapping[str, str] = field(default_factory=dict)
     # Hints about the payloads the export embeds, as the request gives them.
@@ -58,6 +62,8 @@ class IntakeRequest:
             threat=document.get("threat", {}),
             sources=tuple(document.get("sources", ())),
             generated_by=document.get("generated_by"),
+            targets=tuple(document.get("targets", ())),
+            executors=tuple(document.get("executors", ())),
             facets={name: document[name] for name in FACETS if name in document},
             claims=tuple(document.get("payloads", ())),
         )
@@ -70,9 +76,27 @@ class IntakeRequest:
     def metadata(self) -> dict[str, Any]:
         """The fields of ``scenario.yaml`` a request for a new entry gives."""
         given: dict[str, Any] = {"threat": dict(self.threat), "sources": list(self.sources)}
+        if self.targets:  # before generated_by, in the order of the data model
+            given["targets"] = [dict(target) for target in self.targets]
         if self.generated_by is not None:
             given["generated_by"] = self.generated_by
         return given
+
+    def completed(self, starting: Mapping[str, Any]) -> dict[str, Any]:
+        """``starting``, the ``scenario.yaml`` of a first preparation, with the fields this request
+        gives: each of ``metadata()`` in place of the starting one, and the executors in
+        ``requires.executors``, the rest of ``requires`` kept."""
+        metadata = {**starting, **self.metadata()}
+        if self.executors:
+            requires = dict(metadata.get("requires", {}))
+            requires["executors"] = list(self.executors)
+            metadata["requires"] = requires
+        return metadata
+
+    def gives(self, pointer: str) -> bool:
+        """Whether this request gives the field of ``scenario.yaml`` at ``pointer``."""
+        name = pointer.strip("/")
+        return name in self.metadata() or (name == "requires/executors" and bool(self.executors))
 
 
 # The catalogue facets a request may give, each with the key of the export's information.
