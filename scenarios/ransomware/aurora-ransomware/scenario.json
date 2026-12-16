@@ -773,7 +773,7 @@
           "payload_arguments": [],
           "payload_cleanup_command": "$d=Join-Path $env:TEMP 'aurora-decoy'; if(Test-Path -LiteralPath $d){ Get-ChildItem -LiteralPath $d -Filter '*.aur0ra' | ForEach-Object { Rename-Item -LiteralPath $_.FullName -NewName ($_.Name -replace '\\.aur0ra$','') }; Remove-Item -LiteralPath (Join-Path $d 'RESTORE-FILES.txt') -Force -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }; $r=[int](Test-Path -LiteralPath $d); Write-Output ('[*] AURORA-SIM T1486 cleanup, decoys restored then removed, residual artifacts: '+$r); exit 0",
           "payload_cleanup_executor": "psh",
-          "payload_description": "Data Encrypted for Impact emulation (T1486), 100% reversible. Creates %TEMP%\\aurora-decoy with 3 small benign text files, renames each with a '.aur0ra' extension (no encryption, no content modification, no destruction) and drops a simulated ransom note %TEMP%\\aurora-decoy\\RESTORE-FILES.txt. Only the factory decoy folder is touched. Cleanup renames the decoys back (removes .aur0ra), deletes the ransom note and the decoy folder and reports residual artifacts.",
+          "payload_description": "Data Encrypted for Impact emulation (T1486), 100% reversible. Creates %TEMP%\\aurora-decoy with 3 small benign text files, renames each with a '.aur0ra' extension (no encryption, no content modification, no destruction) and drops a simulated ransom note %TEMP%\\aurora-decoy\\RESTORE-FILES.txt. Only the decoy folder it creates is touched. Cleanup renames the decoys back (removes .aur0ra), deletes the ransom note and the decoy folder and reports residual artifacts.",
           "payload_detection_remediations": [],
           "payload_elevation_required": false,
           "payload_execution_arch": "ALL_ARCHITECTURES",
@@ -792,7 +792,7 @@
               "XDR"
             ]
           },
-          "payload_external_id": "fbba6044-ae32-5684-9727-8220d3538d77",
+          "payload_external_id": "94254d99-1095-5e83-a238-1c68e9040c28",
           "payload_id": "368cd4df-33b3-540a-b429-be0f56a44a62",
           "payload_name": "Aurora - Inert rename + ransom note (T1486) - Windows",
           "payload_output_parsers": [],

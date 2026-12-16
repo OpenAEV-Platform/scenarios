@@ -50,6 +50,9 @@ payloads:
 - id: 7049c212-6073-5fe8-bc09-e8cbfdd728e1
   version: 1.0.0
   sha256: b2a8a6d6e52f7a6138dcebbc56faa8ab3f628a0f30007deefed5f7cad7f2fa04
+- id: 94254d99-1095-5e83-a238-1c68e9040c28
+  version: 1.0.0
+  sha256: 89515c10fb096576b40c5597e7339007c431ab01e7a3ec8c02d3ff3193803632
 - id: c94bdc6a-d11b-5ff9-bb96-fc0969f83f98
   version: 1.0.0
   sha256: c15ffae58a4584622fd7cb7854199fedb2ad064f7a9c198118e712dde9b3514d
@@ -59,9 +62,6 @@ payloads:
 - id: d37183e4-32a9-523e-976f-49d9a6d2787e
   version: 1.0.0
   sha256: 699b72f8e8e40eb820eb6a6fb246779bae5556683c44311d94fadfdf1f5bf9d5
-- id: fbba6044-ae32-5684-9727-8220d3538d77
-  version: 1.0.0
-  sha256: 06ad6fea26ebad65fe6681714767f6f4f8417ec8c7e65de48e29d2ed4e49d63b
 targets:
 - placeholder: windows-endpoint
   description: A Windows endpoint running an OpenAEV execution agent, on which the implant injects run; it replaces the lab host host.example.com each inject targets.

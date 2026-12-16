@@ -53,7 +53,7 @@ ATT\&CK\: T1021\.006 WinRM\, T1053\.005 Scheduled Task\, T1572 Protocol Tunnelin
 
 | Name | ID | Type | Platforms |
 |---|---|---|---|
-| Aurora \- Inert rename \+ ransom note \(T1486\) \- Windows | fbba6044\-ae32\-5684\-9727\-8220d3538d77 | Command | Windows |
+| Aurora \- Inert rename \+ ransom note \(T1486\) \- Windows | 94254d99\-1095\-5e83\-a238\-1c68e9040c28 | Command | Windows |
 | Aurora \- Masqueraded s5cmd staging \(T1105\) \- Windows | d37183e4\-32a9\-523e\-976f\-49d9a6d2787e | Command | Windows |
 | Aurora \- Recovery state recon \(T1490\) \- Windows | c94bdc6a\-d11b\-5ff9\-bb96\-fc0969f83f98 | Command | Windows |
 | Aurora \- Scheduled task startup persistence \(T1053\.005\) \- Windows | 598313b2\-ff4a\-5fab\-b297\-8bdaf1760b32 | Command | Windows |
