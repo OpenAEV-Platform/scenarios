@@ -1,0 +1,40 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $wd = Join-Path $env:TEMP 'oaev-terminalfix'; New-Item -ItemType Directory -Path $wd -Force | Out-Null; $decoy = Join-Path $wd 'decoy.txt'; Set-Content -Path $decoy -Value 'OAEV-TERMINALFIX-COLLECT benign decoy content for archive emulation' -Force; $zip = Join-Path $wd 'collect.zip'; Compress-Archive -Path $decoy -DestinationPath $zip -Force -ErrorAction SilentlyContinue; Write-Output ('OAEV-TERMINALFIX-COLLECT archive written: ' + $zip); $png = Join-Path $wd 'screen.png'; Add-Type -AssemblyName System.Windows.Forms -ErrorAction SilentlyContinue; Add-Type -AssemblyName System.Drawing -ErrorAction SilentlyContinue; try { $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp=New-Object System.Drawing.Bitmap($b.Width,$b.Height); $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $bmp.Save($png,[System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose(); Write-Output ('OAEV-TERMINALFIX-COLLECT screenshot written: ' + $png) } catch { Write-Output 'OAEV-TERMINALFIX-COLLECT screenshot skipped (no interactive session, benign)' }; Write-Output 'OAEV-TERMINALFIX-COLLECT local collection complete (no upload, no network)'",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1113",
+    "T1560.001"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'; $wd = Join-Path $env:TEMP 'oaev-terminalfix'; foreach($n in @('collect.zip','screen.png','decoy.txt')){ Remove-Item -Path (Join-Path $wd $n) -Force -ErrorAction SilentlyContinue }; Remove-Item -Path $wd -Recurse -Force -ErrorAction SilentlyContinue; $left=@(Get-ChildItem -Path $wd -ErrorAction SilentlyContinue).Count; Write-Output ('OAEV-TERMINALFIX cleanup residual artifacts: ' + $left)",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Safe-by-design emulation of local collection (T1560.001 Archive via Utility / T1113 Screen Capture). Inert, local-only, no exfil and no network: writes a benign decoy file under %TEMP%\\oaev-terminalfix, Compress-Archive it to collect.zip, and uses Add-Type (System.Windows.Forms / System.Drawing) to capture a screenshot saved locally to screen.png. No upload, no network destination, no credentials. Echoes a greppable marker OAEV-TERMINALFIX-COLLECT. The contract cleanup removes the zip, png, decoy and the staging folder.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "e1591fef-5e85-50d8-be80-5637f1ea71e7",
+  "payload_name": "TerminalFix - Local archive and screenshot (no exfil)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
