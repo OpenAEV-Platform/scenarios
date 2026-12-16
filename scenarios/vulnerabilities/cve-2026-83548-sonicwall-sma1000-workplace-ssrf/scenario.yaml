@@ -1,0 +1,55 @@
+schema_version: 1
+external_id: 4b7e1d93-2a6f-4c58-9e31-d8f05a2c7b16
+version: 1.0.0
+status: VERIFIED
+name: CVE-2026-83548 - SMA1000 Work Place pre-auth SSRF to loopback CouchDB - Nuclei detection
+description: |-
+  Detects SMA1000 appliances (Work Place interface, before hotfix 12.4.3-03526 / 12.5.0-02952) vulnerable to CVE-2026-83548, a pre-authentication SSRF via an alternate access path (CWE-918/CWE-441, CVSS 3.1 10.0, CISA KEV 2026-09-02, SSVC Act, EPSS 0.76468). ATT&CK: T1190 Exploit Public-Facing Application, T1090 Proxy (SSRF pivot to an internal service).
+
+  Method: one inject on the Nuclei TEMPLATES Scan contract using the official projectdiscovery/nuclei-templates template javascript/cves/2026/CVE-2026-83548.yaml pinned to commit f4a8bb30631295b09935694ee2cd3a3578bf2e9a. The template is not tagged intrusive and uses no OAST. It sends one unauthenticated OPTIONS request over TLS on port 443 that the portal proxies to the loopback CouchDB /_up endpoint; a 405 method_not_allowed answer from CouchDB means the appliance is vulnerable. Read-only, no state change, no cleanup needed. Template notes: javascript protocol (not code); port fixed at 443; the upstream template includes a product-default Basic authorization header addressed to the loopback CouchDB (upstream template content, not a secret of this scenario).
+
+  Target: the inject has one manual target, host.example.com. Before running the scenario, replace it with the FQDN or IP of a SonicWall SMA1000 Work Place portal (HTTPS 443) that you are authorized to test.
+
+  Prerequisites: OpenAEV >=3.261016.0, Community Edition, injector openaev_nuclei, no executor (server-side, no agent). Sources (TLP:CLEAR): NVD, CISA KEV, FIRST EPSS, cisagov/vulnrichment, vendor PSIRT advisory SNWLID-2026-0016, projectdiscovery/nuclei-templates.
+severity: critical
+category: vulnerability-exploitation
+main_focus: incident-response
+type: time-based
+platforms:
+- Generic
+threat:
+  cves:
+  - CVE-2026-83548
+  ttps:
+  - T1190
+  - T1090
+sources:
+- url: https://nvd.nist.gov/vuln/detail/CVE-2026-83548
+  tlp: TLP:CLEAR
+  title: NVD - CVE-2026-83548
+- url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  tlp: TLP:CLEAR
+  title: CISA Known Exploited Vulnerabilities Catalog
+- url: https://www.first.org/epss/
+  tlp: TLP:CLEAR
+  title: FIRST Exploit Prediction Scoring System (EPSS)
+- url: https://github.com/cisagov/vulnrichment
+  tlp: TLP:CLEAR
+  title: CISA Vulnrichment (SSVC decision data)
+- url: https://psirt.global.sonicwall.com/vuln-detail/SNWLID-2026-0016
+  tlp: TLP:CLEAR
+  title: SonicWall PSIRT advisory SNWLID-2026-0016
+- url: https://github.com/projectdiscovery/nuclei-templates/blob/f4a8bb30631295b09935694ee2cd3a3578bf2e9a/javascript/cves/2026/CVE-2026-83548.yaml
+  tlp: TLP:CLEAR
+  title: projectdiscovery/nuclei-templates - CVE-2026-83548 template (pinned commit f4a8bb30)
+targets:
+- placeholder: sma1000-workplace-portals
+  description: "The FQDN or IP of a SonicWall SMA1000 Work Place portal (HTTPS 443) that you are authorized to test; it replaces the manual target host.example.com of the inject."
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_nuclei
+  executors: []
+payloads: []
+generated_by: 'scenario-publish pipeline (re-run after #421)'

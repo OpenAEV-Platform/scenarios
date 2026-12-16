@@ -59,8 +59,9 @@ the head of the default branch, whose changes were reviewed. Who starts it appro
    (`verify --approved`), writes the channel's next pointer (`scenario-tools channel pointer`,
    refused unless it moves the channel forward), publishes the release, refused when its tag
    exists, reads it back and checks it against that pointer and as its consumers will, and then
-   moves the channel to it with a token of the release app, refused if the pointer changed since
-   the run read it. The run's summary
+   moves the channel to it, refused if the pointer changed since the run read it. Both the
+   release and the move use a token of the release app: the organisation's tag rule lets that
+   app create the release's tag, which the workflow's own token cannot. The run's summary
    names the release and each scenario whose last change was merged without approval.
 
 The two builds are kept as the run's artifacts for seven days. Published releases are immutable

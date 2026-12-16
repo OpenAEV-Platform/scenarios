@@ -343,9 +343,19 @@ jobs:
           mkdir "$RUNNER_TEMP"/pointer
           uv run --frozen --no-dev scenario-tools channel pointer "$RUNNER_TEMP"/release/manifest.json --previous "$previous" --out "$RUNNER_TEMP/pointer/${CHANNEL}.json"
 
+      # The release app publishes: the organisation's tag rule lets it create the release's tag,
+      # which the workflow's own token cannot.
+      - name: Take a token of the release app
+        id: app
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Publish the release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           CHANNEL: ${{ inputs.channel }}
         run: |
           default=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)
@@ -377,14 +387,6 @@ jobs:
         run: |
           uv run --frozen --no-dev scenario-tools channel previous --pointer "$RUNNER_TEMP/pointer/${CHANNEL}.json" --manifest "$RUNNER_TEMP"/published/manifest.json --channel "$CHANNEL"
           uv run --frozen --no-dev scenario-tools verify "$RUNNER_TEMP"/published/manifest.json --schemas schemas --approved
-
-      - name: Take a token of the release app
-        id: app
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
-        with:
-          client-id: ${{ vars.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-          permission-contents: write
 
       - name: Move the channel to the release
         env:

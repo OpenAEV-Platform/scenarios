@@ -231,6 +231,55 @@ def test_a_request_without_generated_by_gives_no_such_field() -> None:
     assert "generated_by" not in IntakeRequest.from_document(document).metadata()
 
 
+def test_a_request_s_targets_are_given_before_generated_by() -> None:
+    targets = [
+        {"placeholder": "routeros-ssh-hosts", "description": "The FQDN or IP of a RouterOS device."}
+    ]
+
+    metadata = _request(targets=targets).metadata()
+
+    assert metadata["targets"] == targets
+    assert list(metadata) == ["threat", "sources", "targets", "generated_by"]
+
+
+def test_a_request_without_targets_gives_no_such_field() -> None:
+    assert "targets" not in _request().metadata()
+
+
+def test_a_request_s_executors_fill_requires_and_keep_the_rest() -> None:
+    requires: dict[str, Any] = {
+        "openaev": ">=3.0.0",
+        "edition": "CE",
+        "injectors": [],
+        "executors": [],
+    }
+    starting = {"name": "Akira crisis", "requires": requires}
+
+    metadata = _request(executors=["openaev"]).completed(starting)
+
+    assert metadata["requires"] == {
+        "openaev": ">=3.0.0",
+        "edition": "CE",
+        "injectors": [],
+        "executors": ["openaev"],
+    }
+    assert requires["executors"] == []  # the starting metadata is left as it is
+
+
+def test_a_request_gives_requires_executors_only_when_it_names_some() -> None:
+    assert _request(executors=["openaev"]).gives("/requires/executors")
+    assert not _request().gives("/requires/executors")
+    assert _request().gives("/threat")
+    assert not _request().gives("/requires/edition")
+
+
+def test_a_request_without_executors_completes_requires_as_it_starts() -> None:
+    requires = {"openaev": ">=3.0.0", "edition": "CE", "injectors": [], "executors": []}
+    starting = {"requires": requires}
+
+    assert _request().completed(starting)["requires"] == starting["requires"]
+
+
 @pytest.mark.parametrize(
     ("first", "second"),
     [
