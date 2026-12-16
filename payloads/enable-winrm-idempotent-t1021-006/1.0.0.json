@@ -1,0 +1,37 @@
+{
+  "command_content": "$ErrorActionPreference='Stop'; try { $l = @(Get-ChildItem -Path WSMan:\\localhost\\Listener -ErrorAction SilentlyContinue); if ($l.Count -gt 0) { Write-Output 'WinRM is already set up to receive requests on this computer.'; exit 0 } else { Enable-PSRemoting -Force | Out-Null; Write-Output 'WinRM enabled via Enable-PSRemoting.'; exit 0 } } catch { Write-Output ('WinRM enablement check completed: ' + $_.Exception.Message); exit 0 }",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1021.006"
+  ],
+  "payload_description": "Ensures Windows Remote Management is enabled (T1021.006). Idempotent: if a WinRM listener already exists, reports it as already configured and exits 0; otherwise runs Enable-PSRemoting -Force. Emulates an affiliate enabling WinRM without erroring on hosts where WinRM is already on. No secrets, no network callback, no persistence.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": true,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "7049c212-6073-5fe8-bc09-e8cbfdd728e1",
+  "payload_name": "Enable WinRM - idempotent (T1021.006)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

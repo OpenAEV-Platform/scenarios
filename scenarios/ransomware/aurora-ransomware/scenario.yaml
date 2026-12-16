@@ -1,0 +1,68 @@
+schema_version: 1
+external_id: 7f3a9c42-6b85-4e71-9d2a-1c8e05b4f3a7
+version: 1.0.0
+status: VERIFIED
+name: Aurora ransomware intrusion chain — remote access to safe-emulated share encryption
+description: |-
+  Emulates the endpoint stage of an Aurora (Aur0ra) ransomware-as-a-service affiliate intrusion reported against a legal-sector organization: enabling remote management, scheduled-task persistence, remote command execution, a reverse-tunnel marker, a masqueraded copy-out tool, recovery inhibition, and a SAFE-EMULATED share encryption step. All impact is benign and reversible: the encryption step only renames decoy files and drops a ransom-note marker, with a mandatory cleanup that restores them; no real encryption, destruction or data loss occurs. Recovery-inhibition and shadow-copy steps are reversible on the lab host.
+
+  Prerequisites: edition CE; injector openaev_implant; Windows execution agent (executors: psh, cmd).
+
+  Target: every inject runs on an endpoint through the OpenAEV agent. Before running the scenario, provide the asset group of Windows endpoints that run an OpenAEV agent.
+
+  ATT&CK: T1021.006 WinRM, T1053.005 Scheduled Task, T1572 Protocol Tunneling, T1105 Ingress Tool Transfer, T1036.005 Masquerading, T1490 Inhibit System Recovery, T1486 Data Encrypted for Impact (safe-emulated). Threat described from public reporting (Huntress).
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  ttps:
+  - T1133
+  - T1110.003
+  - T1572
+  - T1053.005
+  - T1021.006
+  - T1021.001
+  - T1105
+  - T1036.005
+  - T1490
+  - T1486
+sources:
+- url: https://www.huntress.com/blog/aurora-ransomware
+  tlp: TLP:CLEAR
+  title: 'Huntress - Aurora Ransomware: From VPN Access to Encryption'
+- url: https://labs.cloudsecurityalliance.org/research/csa-research-note-aurora-ransomware-cursor-ai-abuse-20260901/
+  tlp: TLP:CLEAR
+  title: 'Cloud Security Alliance - Research note: Aurora ransomware affiliate AI abuse'
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 598313b2-ff4a-5fab-b297-8bdaf1760b32
+  version: 1.0.0
+  sha256: 72c65baf855b2e06bc403a677b154cd5b221418fc43479ca5777d4df118868ae
+- id: 7049c212-6073-5fe8-bc09-e8cbfdd728e1
+  version: 1.0.0
+  sha256: b2a8a6d6e52f7a6138dcebbc56faa8ab3f628a0f30007deefed5f7cad7f2fa04
+- id: c94bdc6a-d11b-5ff9-bb96-fc0969f83f98
+  version: 1.0.0
+  sha256: c15ffae58a4584622fd7cb7854199fedb2ad064f7a9c198118e712dde9b3514d
+- id: ce4f4822-b8eb-55d4-8f78-fed256c48d0c
+  version: 1.0.0
+  sha256: cde54ebedbc70045ce468ee6bb8bc8472c8bb11c1e6c9cb3b9a4c6d66a46555f
+- id: d37183e4-32a9-523e-976f-49d9a6d2787e
+  version: 1.0.0
+  sha256: 699b72f8e8e40eb820eb6a6fb246779bae5556683c44311d94fadfdf1f5bf9d5
+- id: fbba6044-ae32-5684-9727-8220d3538d77
+  version: 1.0.0
+  sha256: 06ad6fea26ebad65fe6681714767f6f4f8417ec8c7e65de48e29d2ed4e49d63b
+targets:
+- placeholder: windows-endpoint
+  description: A Windows endpoint running an OpenAEV execution agent, on which the implant injects run; it replaces the lab host host.example.com each inject targets.
+generated_by: scenario-publish pipeline
