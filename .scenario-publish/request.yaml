@@ -1,0 +1,26 @@
+mode: new
+external_id: 8e3f1c2a-5b7d-4f6e-9a1c-3d2e7b4f6a90
+domain: techniques
+slug: popup-maker-notification-feed-supply-chain
+issue: 488
+generated_by: "scenario-publish pipeline"
+threat:
+  ttps:
+    - T1195.002
+    - T1059.007
+    - T1185
+    - T1505
+    - T1136
+    - T1036.005
+sources:
+  - url: "https://www.bleepingcomputer.com/news/security/hackers-poison-popup-maker-plugin-feed-to-backdoor-wordpress-websites/"
+    tlp: "TLP:CLEAR"
+    title: "Hackers poison Popup Maker plugin feed to backdoor WordPress websites"
+  - url: "https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/"
+    tlp: "TLP:CLEAR"
+    title: "Popup Maker supply chain compromise"
+targets:
+  - placeholder: linux-endpoints
+    description: "The asset group of your own authorized Linux endpoints running an OpenAEV agent; it replaces the manual target host.example.com of the inject."
+executors:
+  - openaev
