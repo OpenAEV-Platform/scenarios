@@ -1,0 +1,73 @@
+schema_version: 1
+external_id: 3f8c1d2a-6b47-4e90-a1c5-2d7f9b0e4c63
+version: 1.0.0
+status: VERIFIED
+name: TerminalFix ClickFix lure to hands-on-keyboard intrusion (lab Windows, inert)
+description: |-
+  This scenario emulates a ClickFix-family intrusion ("TerminalFix"): a fake human-verification page lures a user to paste and run a PowerShell command in Windows Terminal, which leads to hands-on-keyboard post-compromise activity. It runs on a lab Windows endpoint through the OpenAEV agent and every step is inert and reversible.
+
+  The chain, as safe implant commands with cleanup: (1) a benign paste-and-run simulation; (2) hidden staging folder, an HKCU Run value and a scheduled task, all removed in the same run; (3) a benign DLL-sideload emulation that drops an inert text sentinel (not a PE, nothing is loaded or executed); (4) read-only Active Directory and host discovery (net user, nltest, net view, arp); (5) saving the SAM/SYSTEM/SECURITY registry hives to a lab folder and deleting them immediately in the same run, with no parsing and no credential access; (6) local collection: a benign archive and a local screenshot, never uploaded; (7) clearing PowerShell history markers.
+
+  Kept out as weaponized behaviour and NOT executed: real download or remote code, exfiltration or upload, any command-and-control or tunnel, pass-the-hash lateral movement, and disabling the endpoint protection. Every state-changing step is reversed by its cleanup; no persistence or backdoor is left in place.
+
+  Target: each inject runs on an endpoint through the OpenAEV agent; attach the asset group of Windows endpoints with an agent before running the scenario.
+
+  Prerequisites: edition CE; injector openaev_implant; executor psh (Windows).
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  ttps:
+  - T1204.004
+  - T1059.001
+  - T1574.001
+  - T1003.002
+  - T1003.004
+  - T1003.005
+  - T1564.001
+  - T1547.001
+  - T1053.005
+  - T1560.001
+  - T1113
+  - T1070.003
+  - T1070.004
+sources:
+- url: https://www.huntress.com/blog/clickfix-attacks
+  tlp: TLP:CLEAR
+  title: Huntress - ClickFix attacks and TerminalFix paste-and-run lures
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 1194ef47-132c-5992-a19e-1e978ef22dbd
+  version: 1.0.0
+  sha256: bd6d99aadd23c416ee68a5f8cd56e6429f8f7cb40062224bc8ae68b41063950a
+- id: 2c6d901a-6856-5315-97d9-63bfc5428058
+  version: 1.0.0
+  sha256: 9433224daac2e35d674c673300abde7919e95f447f52a9e4e4c7406f64825fb0
+- id: 5cf360dd-a945-5feb-a448-465690a45d4a
+  version: 1.0.0
+  sha256: 8711629a4ccade37f154405e786f5f15e9a45b16070458f6b5f76b043e1637ac
+- id: 761db1c0-ce3f-54f8-88e3-662ea8746af8
+  version: 1.0.0
+  sha256: 4aa445acbfc081d3b05b5d7a6c839f6249cb6ce92c1ed06080c8c7a187d515d0
+- id: 7ca10057-527c-5d46-b6d4-3ea6918fba61
+  version: 1.0.0
+  sha256: 62845d77a5f40b78eb2b8d3df589d8151136826a9c8ac94ec7a8845b90e18e6f
+- id: b05ecb30-fc88-562e-afcb-d2f983fc0200
+  version: 1.0.0
+  sha256: fe760b32d82a0f0004ba03b15f8c92dd1a13fb6e9736be53839c56265138905e
+- id: e1591fef-5e85-50d8-be80-5637f1ea71e7
+  version: 1.0.0
+  sha256: ced451d8d7357c933f0381bd1884934e85d661e39bdbc57846ba19372214500b
+targets:
+- placeholder: windows-endpoints
+  description: The lab Windows endpoint(s) running the OpenAEV agent on which the inert chain executes; replaces the manual target host.example.com of the injects.
+generated_by: scenario-publish pipeline

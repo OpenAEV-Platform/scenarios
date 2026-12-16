@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $wd = Join-Path $env:TEMP 'oaev-terminalfix'; New-Item -ItemType Directory -Path $wd -Force | Out-Null; $f = Join-Path $wd 'sideload.dll.txt'; Set-Content -Path $f -Value 'OAEV-TERMINALFIX-SIDELOAD (inert text sentinel - not a PE, never loaded)' -Force; Write-Output ('OAEV-TERMINALFIX-SIDELOAD inert sentinel written: ' + $f); Write-Output 'OAEV-TERMINALFIX-SIDELOAD DLL sideload emulation complete (no LoadLibrary, no binary launched)'",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1574.002"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'; $wd = Join-Path $env:TEMP 'oaev-terminalfix'; Remove-Item -Path (Join-Path $wd 'sideload.dll.txt') -Force -ErrorAction SilentlyContinue; Remove-Item -Path $wd -Recurse -Force -ErrorAction SilentlyContinue; $left=@(Get-ChildItem -Path $wd -ErrorAction SilentlyContinue).Count; Write-Output ('OAEV-TERMINALFIX cleanup residual artifacts: ' + $left)",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Safe-by-design emulation of DLL search-order hijacking staging (T1574.001). Fully inert: drops a plain-text sentinel sideload.dll.txt (NOT a valid PE, never a .dll that is loaded) containing OAEV-TERMINALFIX-SIDELOAD under %TEMP%\\oaev-terminalfix and echoes a greppable marker. Does NOT call LoadLibrary, does NOT launch any signed binary, no code execution, no network. The contract cleanup removes the sentinel and the staging folder.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "1194ef47-132c-5992-a19e-1e978ef22dbd",
+  "payload_name": "TerminalFix - Benign DLL sideload emulation (inert)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

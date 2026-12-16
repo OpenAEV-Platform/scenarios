@@ -1,0 +1,41 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $wd = Join-Path $env:TEMP 'oaev-terminalfix'; New-Item -ItemType Directory -Path $wd -Force | Out-Null; & attrib +h $wd 2>$null; $rk='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'; New-Item -Path $rk -Force | Out-Null; Set-ItemProperty -Path $rk -Name 'OAEV-TerminalFix' -Value 'cmd.exe /c echo OAEV-TERMINALFIX-RUNKEY' -Force; Write-Output 'OAEV-TERMINALFIX-RUNKEY run key set (benign echo)'; $a=New-ScheduledTaskAction -Execute 'cmd.exe' -Argument '/c echo OAEV-TERMINALFIX-TASK'; $s=New-ScheduledTaskSettingsSet; Register-ScheduledTask -TaskName 'OAEV-TerminalFix-BackupTask' -Action $a -Settings $s -Force | Out-Null; Disable-ScheduledTask -TaskName 'OAEV-TerminalFix-BackupTask' -ErrorAction SilentlyContinue | Out-Null; Write-Output 'OAEV-TERMINALFIX-TASK scheduled task registered DISABLED (benign echo)'",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1053.005",
+    "T1547.001",
+    "T1564.001"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'; $wd = Join-Path $env:TEMP 'oaev-terminalfix'; $rk='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'; Remove-ItemProperty -Path $rk -Name 'OAEV-TerminalFix' -Force -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName 'OAEV-TerminalFix-BackupTask' -Confirm:$false -ErrorAction SilentlyContinue; & attrib -h $wd 2>$null; Remove-Item -Path $wd -Recurse -Force -ErrorAction SilentlyContinue; $rv=(Get-ItemProperty -Path $rk -Name 'OAEV-TerminalFix' -ErrorAction SilentlyContinue); $tk=(Get-ScheduledTask -TaskName 'OAEV-TerminalFix-BackupTask' -ErrorAction SilentlyContinue); Write-Output ('OAEV-TERMINALFIX cleanup runkey_present=' + [bool]$rv + ' task_present=' + [bool]$tk)",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Safe-by-design emulation of persistence staging (T1564.001 Hidden Files and Directories / T1547.001 Registry Run Keys / T1053.005 Scheduled Task). Inert and fully reversible in the same run: creates %TEMP%\\oaev-terminalfix, marks it hidden (attrib +h), sets HKCU Run value OAEV-TerminalFix to a benign 'cmd.exe /c echo OAEV-TERMINALFIX-RUNKEY', and registers a DISABLED scheduled task OAEV-TerminalFix-BackupTask running 'cmd /c echo OAEV-TERMINALFIX-TASK'. No autostart survives: the contract cleanup removes the Run value, unregisters the task, clears the hidden attribute and removes the folder. Greppable markers OAEV-TERMINALFIX-RUNKEY and OAEV-TERMINALFIX-TASK. No network, no download, no code execution.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "5cf360dd-a945-5feb-a448-465690a45d4a",
+  "payload_name": "TerminalFix - Hide, Run key and task (reversible)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
