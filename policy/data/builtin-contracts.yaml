@@ -62,6 +62,12 @@ contracts:
     needs_executor: false
     platforms: []
     copy_sha256: 6dc0d7741d219891665ad2ec6d3f15edc8a1ff5e7f0530cfc1376863760471d7
+  - id: c3a1f5d2-7e4b-4a8c-9f61-2d5b8e0a7c34
+    name: Nmap - SYN Scan with service/version detection
+    injector_type: openaev_nmap
+    needs_executor: false
+    platforms: []
+    copy_sha256: 348e1c0c325231a10bbb8f8ab946baa30cc027e601c91ff3db6c848512514f18
   - id: faf73809-1128-4192-aa90-a08828f8ace5
     name: Shodan - Domain discovery
     injector_type: openaev_shodan
