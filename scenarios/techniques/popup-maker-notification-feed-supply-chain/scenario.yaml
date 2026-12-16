@@ -1,0 +1,47 @@
+schema_version: 1
+external_id: 8e3f1c2a-5b7d-4f6e-9a1c-3d2e7b4f6a90
+version: 1.0.0
+status: VERIFIED
+name: Popup Maker notification-feed supply-chain — rogue WP plugin & hidden admin (lab WordPress)
+description: |-
+  Emulates the host artifacts of the Popup Maker WordPress notification-feed supply-chain compromise (T1195.002). It does not touch a WordPress site. On a Linux endpoint, inside one sandbox directory, /tmp/oaev-popupmaker-lab, it writes three inert text files: a rogue plugin file named to look legitimate, wp-content/plugins/wp-uploads-manager/wp-uploads-manager.php, holding only a PHP comment (T1505, T1036.005); a marker file under wp-content/uploads standing in for a dropped web shell; and a text record standing in for a hidden administrator account (T1136). No account, plugin or shell is created, the files hold no executable code, and there is no network use. Cleanup: the inject removes /tmp/oaev-popupmaker-lab and reports any residue; if a run stops early, delete that directory by hand.
+
+  Target: the check runs on an endpoint through the agent, so no asset ships with this scenario. Before running it, attach the asset group of your own authorized Linux endpoints running an OpenAEV agent.
+
+  Sources: public vendor and press reporting on the Popup Maker notification-feed compromise (TLP:CLEAR). No CVE and no named intrusion set (unattributed).
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Linux
+threat:
+  ttps:
+  - T1195.002
+  - T1059.007
+  - T1185
+  - T1505
+  - T1136
+  - T1036.005
+sources:
+- url: https://www.bleepingcomputer.com/news/security/hackers-poison-popup-maker-plugin-feed-to-backdoor-wordpress-websites/
+  tlp: TLP:CLEAR
+  title: Hackers poison Popup Maker plugin feed to backdoor WordPress websites
+- url: https://www.wordfence.com/blog/2026/12/popup-maker-supply-chain-compromise/
+  tlp: TLP:CLEAR
+  title: Popup Maker supply chain compromise
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 8179fc43-ce7c-51d3-ac21-c9e50015cf5f
+  version: 1.0.0
+  sha256: b18136f14dc5147e29d1d2fc62af2f6f3930fc8d100c8aca479ac198da145130
+targets:
+- placeholder: linux-endpoints
+  description: The asset group of your own authorized Linux endpoints running an OpenAEV agent; it replaces the manual target host.example.com of the inject.
+generated_by: scenario-publish pipeline
