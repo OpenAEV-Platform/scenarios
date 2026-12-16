@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference='Continue'; $d=Join-Path $env:TEMP 'aurora-decoy'; if(Test-Path -LiteralPath $d){ Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }; New-Item -ItemType Directory -Path $d -Force | Out-Null; foreach($i in 1..3){ $f=Join-Path $d ('aurora-decoy-'+$i+'.txt'); Set-Content -LiteralPath $f -Value ('[AURORA-SIM] benign decoy file '+$i) -Encoding ASCII; Rename-Item -LiteralPath $f -NewName ('aurora-decoy-'+$i+'.txt.aur0ra') }; Set-Content -LiteralPath (Join-Path $d 'RESTORE-FILES.txt') -Value @('[AURORA-SIM] T1486 simulated ransom note (inert emulation marker)','No file was encrypted or modified: decoys were only renamed with .aur0ra and are restored by cleanup.') -Encoding ASCII; $c=@(Get-ChildItem -LiteralPath $d -Filter '*.aur0ra').Count; Write-Output ('[+] AURORA-SIM T1486 decoys renamed to .aur0ra: '+$c+' in '+$d); exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1486"
+  ],
+  "payload_cleanup_command": "$d=Join-Path $env:TEMP 'aurora-decoy'; if(Test-Path -LiteralPath $d){ Get-ChildItem -LiteralPath $d -Filter '*.aur0ra' | ForEach-Object { Rename-Item -LiteralPath $_.FullName -NewName ($_.Name -replace '\\.aur0ra$','') }; Remove-Item -LiteralPath (Join-Path $d 'RESTORE-FILES.txt') -Force -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }; $r=[int](Test-Path -LiteralPath $d); Write-Output ('[*] AURORA-SIM T1486 cleanup, decoys restored then removed, residual artifacts: '+$r); exit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Data Encrypted for Impact emulation (T1486), 100% reversible. Creates %TEMP%\\aurora-decoy with 3 small benign text files, renames each with a '.aur0ra' extension (no encryption, no content modification, no destruction) and drops a simulated ransom note %TEMP%\\aurora-decoy\\RESTORE-FILES.txt. Only the decoy folder it creates is touched. Cleanup renames the decoys back (removes .aur0ra), deletes the ransom note and the decoy folder and reports residual artifacts.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "94254d99-1095-5e83-a238-1c68e9040c28",
+  "payload_name": "Aurora - Inert rename + ransom note (T1486) - Windows",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
