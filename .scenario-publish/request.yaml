@@ -1,0 +1,34 @@
+mode: new
+external_id: 4f2a9c71-8e3d-4b6a-9f15-2d7c0e8b3a64
+domain: vulnerabilities
+slug: cve-2025-8088-winrar-path-traversal-startup-folder
+issue: 438
+generated_by: "scenario-publish pipeline (re-stage after description fix)"
+threat:
+  cves:
+    - CVE-2025-8088
+  ttps:
+    - T1566.001
+    - T1204.002
+    - T1547.001
+sources:
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2025-8088
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2025-8088"
+  - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: https://www.welivesecurity.com/en/eset-research/update-winrar-tools-now-romcom-and-others-exploiting-zero-day-vulnerability/
+    tlp: "TLP:CLEAR"
+    title: "ESET Research - RomCom and others exploiting WinRAR zero-day vulnerability CVE-2025-8088"
+  - url: https://github.com/cisagov/vulnrichment/blob/develop/2025/8xxx/CVE-2025-8088.json
+    tlp: "TLP:CLEAR"
+    title: "CISA Vulnrichment - CVE-2025-8088 SSVC record"
+  - url: https://api.first.org/data/v1/epss?cve=CVE-2025-8088
+    tlp: "TLP:CLEAR"
+    title: "FIRST EPSS - CVE-2025-8088"
+executors:
+  - openaev
+targets:
+  - placeholder: windows-endpoints
+    description: "The asset group of authorized Windows endpoints running an OpenAEV agent; replaces the manual target host.example.com of the inject."
