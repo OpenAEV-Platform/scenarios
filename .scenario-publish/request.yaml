@@ -1,0 +1,33 @@
+mode: new
+external_id: 9d4b2e71-6c3a-4f58-b1e9-2a7c05d8f364
+domain: vulnerabilities
+slug: google-chrome-cve-2026-125350
+issue: 436
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-125350
+  ttps:
+    - T1189
+    - T1203
+    - T1082
+sources:
+  - url: "https://nvd.nist.gov/vuln/detail/CVE-2026-125350"
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-125350"
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-125350"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog - CVE-2026-125350"
+  - url: "https://github.com/cisagov/vulnrichment"
+    tlp: "TLP:CLEAR"
+    title: "CISA Vulnrichment (SSVC decision data)"
+  - url: "https://chromereleases.googleblog.com/2026/11/stable-channel-update-for-desktop_018223192.html"
+    tlp: "TLP:CLEAR"
+    title: "Chrome Releases - Stable Channel Update for Desktop (fix in 157.0.8103.50)"
+targets:
+  - placeholder: windows-endpoints
+    description: "The asset group of Windows endpoints with an OpenAEV agent to run the version check on."
+  - placeholder: linux-endpoints
+    description: "The asset group of Linux endpoints with an OpenAEV agent to run the version check on."
+executors:
+  - openaev
