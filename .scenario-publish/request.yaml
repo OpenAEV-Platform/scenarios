@@ -1,0 +1,31 @@
+mode: new
+external_id: 7c3e9a14-5b2d-4f81-a6e0-2d9b8c41f357
+domain: vulnerabilities
+slug: fortisandbox-cve-2026-39808
+issue: 498
+generated_by: "scenario-publish pipeline (re-stage after description fix)"
+threat:
+  cves:
+    - CVE-2026-39808
+  ttps:
+    - T1190
+    - T1059
+sources:
+  - url: "https://nvd.nist.gov/vuln/detail/CVE-2026-39808"
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-39808"
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: "https://fortiguard.fortinet.com/psirt/FG-IR-26-100"
+    tlp: "TLP:CLEAR"
+    title: "Fortinet PSIRT advisory FG-IR-26-100 - FortiSandbox OS command injection"
+  - url: "https://api.first.org/data/v1/epss?cve=CVE-2026-39808"
+    tlp: "TLP:CLEAR"
+    title: "FIRST EPSS score for CVE-2026-39808"
+  - url: "https://github.com/projectdiscovery/nuclei-templates/blob/ea78bdd41af25ffad3caa89bf31c1915e3d845c3/http/cves/2026/CVE-2026-39808.yaml"
+    tlp: "TLP:CLEAR"
+    title: "Nuclei template CVE-2026-39808 (projectdiscovery/nuclei-templates, pinned commit)"
+targets:
+  - placeholder: fortisandbox-target
+    description: "An authorised Fortinet FortiSandbox web interface (hostname or IP) to test; it replaces the manual target host.example.com of the Nuclei inject."
