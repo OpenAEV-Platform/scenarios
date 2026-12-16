@@ -1,0 +1,30 @@
+mode: new
+external_id: 3f8c1d2a-6b47-4e90-a1c5-2d7f9b0e4c63
+domain: techniques
+slug: terminalfix-clickfix-hands-on-keyboard-intrusion
+issue: 487
+generated_by: "scenario-publish pipeline"
+threat:
+  ttps:
+    - T1204.004
+    - T1059.001
+    - T1574.001
+    - T1003.002
+    - T1003.004
+    - T1003.005
+    - T1564.001
+    - T1547.001
+    - T1053.005
+    - T1560.001
+    - T1113
+    - T1070.003
+    - T1070.004
+sources:
+  - url: https://www.huntress.com/blog/clickfix-attacks
+    tlp: "TLP:CLEAR"
+    title: "Huntress - ClickFix attacks and TerminalFix paste-and-run lures"
+targets:
+  - placeholder: windows-endpoints
+    description: "The lab Windows endpoint(s) running the OpenAEV agent on which the inert chain executes; replaces the manual target host.example.com of the injects."
+executors:
+  - openaev
