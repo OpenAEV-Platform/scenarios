@@ -1,0 +1,31 @@
+mode: new
+external_id: 3b7e9c21-5f48-4d0a-9a6e-2c81f4d7b960
+domain: vulnerabilities
+slug: unifi-os-cve-2026-34910
+issue: 496
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-34910
+  ttps:
+    - T1190
+    - T1059
+sources:
+  - url: "https://nvd.nist.gov/vuln/detail/CVE-2026-34910"
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-34910"
+  - url: "https://www.cve.org/CVERecord?id=CVE-2026-34910"
+    tlp: "TLP:CLEAR"
+    title: "CVE.org - CVE-2026-34910"
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: "https://community.ui.com/releases/Security-Advisory-Bulletin-064-064/84811c09-4cf4-42ab-bd61-cc994445963b"
+    tlp: "TLP:CLEAR"
+    title: "Ubiquiti Security Advisory Bulletin 064"
+  - url: "https://github.com/projectdiscovery/nuclei-templates/blob/ea78bdd41af25ffad3caa89bf31c1915e3d845c3/http/cves/2026/CVE-2026-34910.yaml"
+    tlp: "TLP:CLEAR"
+    title: "ProjectDiscovery nuclei-templates - CVE-2026-34910 detection template"
+targets:
+  - placeholder: unifi-os-target
+    description: "A UniFi OS device or server you are authorized to test, reachable over HTTP(S); it replaces the manual target host.example.com of the Nuclei inject."
