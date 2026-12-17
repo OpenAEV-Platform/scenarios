@@ -1,0 +1,40 @@
+{
+  "command_content": "$key = 'HKCU:\\Software\\Classes\\WinosUacTest'; New-Item -Path $key -Force | Out-Null; New-ItemProperty -Path $key -Name 'Inert' -Value 'INERT-VALLEYRAT-UAC-EMULATION no-real-bypass' -PropertyType String -Force | Out-Null; Write-Output '[*] VALLEYRAT-UAC step=fodhelper-hijack (emulated in namespaced test key, not ms-settings)'; $tf = Join-Path $env:TEMP 'winos_uac_test.txt'; Set-Content -LiteralPath $tf -Value 'inert test artefact' -Encoding ASCII; Write-Output \"[*] VALLEYRAT-UAC created test artefact $tf\"; Remove-Item -LiteralPath $tf -Force -ErrorAction Ignore; Write-Output '[+] VALLEYRAT-UAC deleted own test artefact (T1070.004), no elevation performed'",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1070.004",
+    "T1548.002"
+  ],
+  "payload_cleanup_command": "$key = 'HKCU:\\Software\\Classes\\WinosUacTest'; Remove-Item -Path $key -Recurse -Force -ErrorAction Ignore; $tf = Join-Path $env:TEMP 'winos_uac_test.txt'; Remove-Item -LiteralPath $tf -Force -ErrorAction Ignore; if ((Test-Path -Path $key) -or (Test-Path -LiteralPath $tf)) { Write-Output 'residual artifacts: 1'; exit 1 } else { Write-Output 'residual artifacts: 0' }",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Safe-by-design INERT emulation of ValleyRAT/Winos 4.0 (Silver Fox) UAC-bypass behaviour and artefact cleanup. Emulates the fodhelper-style hijack by writing a benign, clearly-namespaced test key under HKCU:\\Software\\Classes\\WinosUacTest (NOT the real ms-settings\\shell\\open\\command hijack key) with an inert value, narrates the technique markers, and creates one test file it later deletes. No auto-elevated process is launched, no real UAC bypass is attempted, and no elevated privilege is left behind. Idempotent and fully reversible: cleanup removes the test key and the test file (T1070.004). Emulates T1548.002 (Bypass User Account Control) + T1070.004 (File Deletion). Source behaviour: Kaspersky Securelist \"Tracking Silver Fox in Belarus\".",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "3d7e06f0-d7bb-588c-bcfc-1750f55b9776",
+  "payload_name": "ValleyRAT UAC-bypass emulation (inert)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

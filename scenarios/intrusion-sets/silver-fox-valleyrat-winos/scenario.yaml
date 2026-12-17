@@ -1,0 +1,85 @@
+schema_version: 1
+external_id: 7d2f1a9e-4c63-4b8a-9e71-0a2f5c8d63b4
+version: 1.0.0
+status: VERIFIED
+name: Silver Fox ValleyRAT (Winos 4.0) — messenger-phishing loader chain to RAT execution
+description: |-
+  Emulates the Silver Fox ValleyRAT (Winos 4.0) delivery-and-execution chain on a Windows endpoint, following a 2026 campaign that reached a victim via messaging-app (Telegram) phishing. The chain is reproduced inertly, in six steps, by an execution agent running on the endpoint:
+
+  1. Loader staging — a user-opened file triggers obfuscated PowerShell that writes an inert second-stage archive marker into a %APPDATA% subfolder (T1204.002, T1059.001, T1105).
+  2. DLL sideloading — an inert non-PE dummy DLL is dropped beside a copy of a benign signed Windows binary; the binary is never launched (T1574.001).
+  3. HKCU Run-key persistence — an inert Run value with a benign cmd /c echo is written and read back (T1547.001).
+  4. Process hollowing into rundll32 — a benign rundll32 is spawned with a no-op argument and then terminated; no shellcode, no injection (T1055.012).
+  5. Discovery and screen capture — hostname and OS version are read and one local screen capture is taken; the image is never transmitted (T1082, T1113).
+  6. UAC-bypass emulation and cleanup — a namespaced inert test key and a test file are created, then removed (T1548.002, T1070.004).
+
+  Safety and side effects: every step is inert, idempotent and reversible, and each ships a cleanup that leaves no residual artefact. No real C2 or callback, no download-and-execute, no credential theft, no code injection, no persistence or elevation left behind, and the only file deleted is one the scenario itself created.
+
+  Target: each inject runs through the endpoint agent and ships with no asset. Before running, attach the Windows endpoints (with an OpenAEV agent) you are authorized to test.
+
+  Prerequisites: edition CE; injectors openaev_implant; executor psh (PowerShell), Windows.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  intrusion_sets:
+  - Silver Fox
+  ttps:
+  - T1566.003
+  - T1204.002
+  - T1059.001
+  - T1027
+  - T1140
+  - T1574.001
+  - T1547.001
+  - T1112
+  - T1055.012
+  - T1027.007
+  - T1620
+  - T1105
+  - T1571
+  - T1082
+  - T1113
+  - T1548.002
+  - T1555
+  - T1070.004
+sources:
+- url: https://securelist.com/tr/valleyrat-targets-belarus/122281/
+  tlp: TLP:CLEAR
+  title: 'Tracking Silver Fox in Belarus: from messenger phishing to ValleyRAT (Kaspersky Securelist)'
+- url: https://securelist.com/tr/silver-fox-tax-notification-campaign/120038/
+  tlp: TLP:CLEAR
+  title: Silver Fox tax notification campaign (Kaspersky Securelist)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 18defba7-0cfb-59e5-9363-e1edbbe2d9b8
+  version: 1.0.0
+  sha256: c9f9278869462d1eb5fe9e9e3f64ecfc9799f6c64f1c7c5c92f07669014bbb95
+- id: 1a1e2f09-46fd-5b21-b475-c400e45c2a4c
+  version: 1.0.0
+  sha256: 32dd0b5aa8eebc450826e713438086d4f1b5332a9774229f5cfbcb235fc85c79
+- id: 2983b7ca-52eb-57a0-a6e7-26777b57fe40
+  version: 1.0.0
+  sha256: 6701ce82cc7f05f485da69feccf4a5578d741877e35dfbe95217e6f5cdf228c7
+- id: 3a39387b-9e17-5042-a0cf-41324738fa3e
+  version: 1.0.0
+  sha256: dd2d852b0d9ac59d374ad8cc0bdd0dc95b6d8dc2b3ae49942d4079c8a00451ff
+- id: 3d7e06f0-d7bb-588c-bcfc-1750f55b9776
+  version: 1.0.0
+  sha256: 926cf063f012ed03cfbbda209d1d1ca00e1cef04e40ecf2a6707f0c4ad6b0960
+- id: a5fca424-8df9-50f7-88f8-bd679c482bf8
+  version: 1.0.0
+  sha256: 84ce4161107bc021b81df5574ea6027c5a918adc36e444eb954b220a656e47eb
+targets:
+- placeholder: windows-endpoints
+  description: The asset group of Windows endpoints running an OpenAEV execution agent on which the ValleyRAT emulation chain runs; replaces the manual target host.example.com of every inject.
+generated_by: scenario-publish pipeline
