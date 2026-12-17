@@ -1,0 +1,72 @@
+{
+  "command_content": "$path = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'; $name = 'WinosUpdateInert'; $val = 'cmd /c echo INERT-VALLEYRAT-RUNKEY-MARKER'; New-Item -Path $path -Force | Out-Null; New-ItemProperty -Path $path -Name $name -Value $val -PropertyType String -Force | Out-Null; $read = (Get-ItemProperty -Path $path -Name $name -ErrorAction Stop).$name; if ($read -eq $val) { Write-Output \"[+] VALLEYRAT-RUNKEY runvalue=$name\" } else { Write-Output '[-] VALLEYRAT-RUNKEY readback mismatch'; exit 1 }",
+  "command_executor": "psh",
+  "payload_arguments": [
+    {
+      "default_value": "powershell.exe -windowstyle hidden -ExecutionPolicy Bypass -File",
+      "key": "reg_key_value",
+      "type": "text"
+    },
+    {
+      "default_value": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+      "key": "reg_key_path",
+      "type": "text"
+    }
+  ],
+  "payload_attack_patterns": [
+    "T1547.001"
+  ],
+  "payload_cleanup_command": "$path = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'; $name = 'WinosUpdateInert'; Remove-ItemProperty -Path $path -Name $name -Force -ErrorAction Ignore; if (Get-ItemProperty -Path $path -Name $name -ErrorAction Ignore) { Write-Output 'residual artifacts: 1'; exit 1 } else { Write-Output 'residual artifacts: 0' }",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Safe-by-design emulation of ValleyRAT/Winos 4.0 (Silver Fox) HKCU Run-key persistence. Writes an INERT Run value under HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run whose data is a benign cmd /c echo breadcrumb (no executable payload, no auto-elevation, no network), reads it back, and echoes a marker. If a user logs on before cleanup, Windows runs only the benign echo. Idempotent and fully reversible: cleanup removes the exact Run value with Remove-ItemProperty. Emulates T1547.001 (Registry Run Keys / Startup Folder). Source behaviour: Kaspersky Securelist \"Tracking Silver Fox in Belarus\".",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "2983b7ca-52eb-57a0-a6e7-26777b57fe40",
+  "payload_name": "ValleyRAT HKCU Run-key persistence (inert)",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "text",
+          "contract_output_element_name": "Text",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "text",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "VALLEYRAT-RUNKEY runvalue=([^\\r\\n]+)",
+          "contract_output_element_type": "text"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

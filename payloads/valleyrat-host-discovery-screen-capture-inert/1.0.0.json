@@ -1,0 +1,61 @@
+{
+  "command_content": "$host1 = $env:COMPUTERNAME; $os = (Get-CimInstance Win32_OperatingSystem).Caption; Write-Output \"WINOS-DISCOVERY hostname=$host1\"; Write-Output \"WINOS-DISCOVERY os=$os\"; $cap = Join-Path $env:TEMP 'winos_screen.png'; try { Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b = [System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp = New-Object System.Drawing.Bitmap($b.Width, $b.Height); $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.X, $b.Y, 0, 0, $bmp.Size); $bmp.Save($cap, [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose() } catch { 'INERT-NO-SESSION' | Set-Content -LiteralPath $cap -Encoding ASCII }; Write-Output \"[+] WINOS-SCREENCAP wrote inert local capture to $cap (not transmitted)\"",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1082",
+    "T1113"
+  ],
+  "payload_cleanup_command": "$cap = Join-Path $env:TEMP 'winos_screen.png'; Remove-Item -LiteralPath $cap -Force -ErrorAction Ignore; if (Test-Path -LiteralPath $cap) { Write-Output 'residual artifacts: 1'; exit 1 } else { Write-Output 'residual artifacts: 0' }",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Safe-by-design emulation of ValleyRAT/Winos 4.0 (Silver Fox) host reconnaissance. Runs benign host discovery (hostname and OS version) to stdout, and takes a single screen capture to an inert PNG under %TEMP% to emulate the RAT's screen-grab capability, then narrates the capture path. The image is captured locally only and never transmitted: no network, no upload, no C2, no exfiltration. Idempotent and fully reversible: cleanup deletes the capture file the payload created. Emulates T1082 (System Information Discovery) + T1113 (Screen Capture). Source behaviour: Kaspersky Securelist \"Tracking Silver Fox in Belarus\".",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "18defba7-0cfb-59e5-9363-e1edbbe2d9b8",
+  "payload_name": "ValleyRAT host discovery + screen capture (inert)",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "computer",
+          "contract_output_element_name": "Computer",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "hostname",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "WINOS-DISCOVERY hostname=([^\\r\\n]+)",
+          "contract_output_element_type": "computer"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
