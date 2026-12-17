@@ -7,8 +7,10 @@ of the staging files; the rest of the script talks to GitHub and runs in the wor
 """
 
 import importlib.util
+import io
 import json
 import zipfile
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -330,17 +332,27 @@ def test_the_preflight_runs_the_publish_checks_and_commits_nothing(
     def commit(*_: object) -> str:
         raise AssertionError("the preflight never commits")
 
+    guarded: list[str] = []
     monkeypatch.setattr(publish, "_materialise", materialise)
     monkeypatch.setattr(publish, "_commit", commit)
+    monkeypatch.setattr(
+        publish,
+        "_refuse_a_duplicate",
+        lambda _export, _repo, branch, _token: guarded.append(branch),
+    )
     monkeypatch.chdir(root)
-    for name in ("PUBLISH_TOKEN", "HEAD_REF", "HEAD_SHA", "GITHUB_REPOSITORY"):
+    for name in ("PUBLISH_TOKEN", "HEAD_REF", "HEAD_SHA"):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "OpenAEV-Platform/scenarios")
+    monkeypatch.setenv("GITHUB_REF_NAME", "scenario-publish/cve-2024-3400-exploitation-attempt")
+    monkeypatch.setenv("GITHUB_TOKEN", "read-only")
     summary = tmp_path / "summary.md"
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
 
     publish.main(["--check"])
 
     assert checked == ["cve-2024-3400-exploitation-attempt"]
+    assert guarded == ["scenario-publish/cve-2024-3400-exploitation-attempt"]
     assert "scenarios/vulnerabilities/cve-2024-3400-exploitation-attempt" in summary.read_text(
         encoding="utf-8"
     )
@@ -364,3 +376,148 @@ def test_an_unknown_argument_is_refused(monkeypatch: pytest.MonkeyPatch) -> None
         publish.main(["--dry-run"])
 
     assert raised.value.code == 1
+
+
+# One scenario of the platform, one pull request: the Publisher once staged the same Silver Fox
+# scenario on two branches 48 seconds apart, and both preflights passed.
+
+_SOURCE = "0d39a872-c6ce-41d7-929c-33a26fcf0d68"
+_NOW = datetime(2026, 12, 17, 9, 0, tzinfo=UTC)
+
+
+def _export_json(source: str | None = _SOURCE) -> bytes:
+    information = {"scenario_name": "Silver Fox"} | ({"scenario_id": source} if source else {})
+    return json.dumps({"scenario_information": information}).encode()
+
+
+def _export_zip(comment: bytes = b"Scenario") -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("document.pdf", b"%PDF")
+        info = zipfile.ZipInfo("Silver Fox.json")
+        info.comment = comment
+        archive.writestr(info, _export_json())
+    return buffer.getvalue()
+
+
+def _claim(branch: str, minutes_ago: float, pull: str = "none", source: str = _SOURCE) -> Any:
+    return publish._Claim(branch, source, _NOW - timedelta(minutes=minutes_ago), pull)
+
+
+def test_the_source_scenario_is_read_from_a_json_or_a_zip_export() -> None:
+    assert publish._source_of("export.json", _export_json()) == _SOURCE
+    assert publish._source_of("export.zip", _export_zip()) == _SOURCE
+
+
+def test_an_export_that_does_not_name_its_scenario_has_no_source() -> None:
+    assert publish._source_of("export.json", _export_json(source=None)) is None
+    assert publish._source_of("export.json", b"not json") is None
+    assert publish._source_of("export.zip", _export_zip(comment=b"")) is None
+
+
+def test_the_branch_staged_second_on_the_same_scenario_is_refused() -> None:
+    first = _claim("scenario-publish/silver-fox-valleyrat-winos", 80.8)
+    second = _claim("scenario-publish/silver-fox-valleyrat-messenger-phishing-loader-chain", 80)
+
+    assert publish._earlier_claim(second, [first], _NOW) == first
+    assert publish._earlier_claim(first, [second], _NOW) is None
+
+
+def test_two_branches_staged_at_the_same_second_are_ordered_by_name() -> None:
+    a, b = _claim("scenario-publish/a", 5), _claim("scenario-publish/b", 5)
+
+    assert publish._earlier_claim(b, [a], _NOW) == a
+    assert publish._earlier_claim(a, [b], _NOW) is None
+
+
+def test_an_open_pull_request_holds_its_scenario_however_old() -> None:
+    mine = _claim("scenario-publish/mine", 1)
+
+    assert publish._earlier_claim(mine, [_claim("scenario-publish/old", 9000, "open")], _NOW)
+
+
+def test_a_closed_pull_request_or_an_abandoned_branch_holds_nothing() -> None:
+    mine = _claim("scenario-publish/mine", 1)
+    others = [_claim("scenario-publish/closed", 30, "closed"), _claim("scenario-publish/left", 121)]
+
+    assert publish._earlier_claim(mine, others, _NOW) is None
+
+
+def test_another_scenario_is_no_duplicate() -> None:
+    mine = _claim("scenario-publish/mine", 1)
+    other = _claim("scenario-publish/other", 30, "open", source="another-scenario")
+
+    assert publish._earlier_claim(mine, [other], _NOW) is None
+
+
+def _github(
+    monkeypatch: pytest.MonkeyPatch,
+    branches: dict[str, tuple[str, str | None]],
+    open_pulls: set[str],
+) -> None:
+    """A fake GitHub: each branch with its first staging time and the export it staged."""
+
+    def api(_token: str, method: str, path: str, body: object = None) -> Any:
+        assert method == "GET"
+        if path.startswith("/repos/o/r/pulls?state=open"):
+            return [{"head": {"ref": b, "repo": {"full_name": "o/r"}}} for b in open_pulls]
+        if path.startswith("/repos/o/r/git/matching-refs/"):
+            return [{"ref": f"refs/heads/{branch}"} for branch in branches]
+        if path.startswith("/repos/o/r/pulls?state=all"):
+            return []
+        if path.startswith("/repos/o/r/commits?sha="):
+            branch = path.removeprefix("/repos/o/r/commits?sha=").split("&")[0].replace("%2F", "/")
+            staged_at, _ = branches[branch]
+            return [{"sha": branch, "commit": {"committer": {"date": staged_at}}}]
+        raise AssertionError(path)
+
+    def raw(_token: str, path: str) -> bytes | None:
+        branch = path.split("?ref=")[1]
+        _, source = branches[branch]
+        return _export_json(source) if path.endswith(f"export.json?ref={branch}") else None
+
+    monkeypatch.setattr(publish, "_api", api)
+    monkeypatch.setattr(publish, "_raw", raw)
+    monkeypatch.setattr(publish, "datetime", _FixedClock)
+
+
+class _FixedClock(datetime):
+    @classmethod
+    def now(cls, tz: Any = None) -> "_FixedClock":
+        return cls.fromtimestamp(_NOW.timestamp(), tz)
+
+
+def test_the_silver_fox_duplicate_is_refused_at_its_preflight(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    winos = "scenario-publish/silver-fox-valleyrat-winos"
+    chain = "scenario-publish/silver-fox-valleyrat-messenger-phishing-loader-chain"
+    _github(
+        monkeypatch,
+        {winos: ("2026-12-17T07:38:39Z", _SOURCE), chain: ("2026-12-17T07:39:27Z", _SOURCE)},
+        open_pulls=set(),
+    )
+    export = tmp_path / "export.json"
+    export.write_bytes(_export_json())
+
+    publish._refuse_a_duplicate(export, "o/r", winos, "t")
+    with pytest.raises(SystemExit) as raised:
+        publish._refuse_a_duplicate(export, "o/r", chain, "t")
+
+    assert raised.value.code == 1
+    assert winos in capsys.readouterr().err
+
+
+def test_a_scenario_no_other_branch_publishes_goes_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mine, other = "scenario-publish/mine", "scenario-publish/other"
+    _github(
+        monkeypatch,
+        {mine: ("2026-12-17T08:59:00Z", _SOURCE), other: ("2026-12-17T08:00:00Z", "another")},
+        open_pulls={other},
+    )
+    export = tmp_path / "export.json"
+    export.write_bytes(_export_json())
+
+    publish._refuse_a_duplicate(export, "o/r", mine, "t")

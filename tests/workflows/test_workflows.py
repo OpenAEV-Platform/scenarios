@@ -185,7 +185,10 @@ ALLOWED_JOB_PERMISSIONS: dict[str, dict[str, dict[str, str]]] = {
         "publish": {"contents": "write"},
     },
     # The scenario publish commits through the bot token (via the API), not the
-    # workflow's own GITHUB_TOKEN, so its GITHUB_TOKEN stays read-only.
+    # workflow's own GITHUB_TOKEN, so its GITHUB_TOKEN stays read-only. It and the preflight read
+    # the pull requests, to refuse a scenario another branch already publishes.
+    "scenario-publish.yml": {"publish": {"contents": "read", "pull-requests": "read"}},
+    "scenario-preflight.yml": {"preflight": {"contents": "read", "pull-requests": "read"}},
 }
 # The jobs whose token may write, by workflow: the release's publication only.
 WRITING_JOBS: dict[str, frozenset[str]] = {"release.yml": frozenset({"publish"})}
@@ -294,13 +297,18 @@ ALLOWED_SECRETS: dict[str, frozenset[str]] = {
     ),
     # The scenario publish: the publish app's key, for a token that commits the entry (no
     # platform access).
-    "scenario-publish.yml": frozenset({"PUBLISH_APP_PRIVATE_KEY", "steps.app.outputs.token"}),
+    # The workflow's own token, read-only, finds another branch that publishes the same scenario.
+    "scenario-publish.yml": frozenset(
+        {"PUBLISH_APP_PRIVATE_KEY", "steps.app.outputs.token", "github.token"}
+    ),
+    "scenario-preflight.yml": frozenset({"github.token"}),
 }
 # The jobs of a workflow that may use what it is allowed; the others use nothing.
 SECRET_JOBS: dict[str, frozenset[str]] = {
     "release.yml": frozenset({"approvals", "publish"}),
     "pr-entries.yml": frozenset({"entries"}),
     "scenario-publish.yml": frozenset({"publish"}),
+    "scenario-preflight.yml": frozenset({"preflight"}),
 }
 # And within them, the steps that use it, each by its name and exactly what it runs: never a step
 # that runs another's code but the tools.
@@ -348,8 +356,18 @@ SECRET_STEPS: dict[str, dict[str, dict[str, dict[str, Any]]]] = {
                     "PUBLISH_TOKEN": "${{ steps.app.outputs.token }}",
                     "HEAD_REF": "${{ github.event.pull_request.head.ref }}",
                     "HEAD_SHA": "${{ github.event.pull_request.head.sha }}",
+                    "GITHUB_TOKEN": "${{ github.token }}",
                 },
                 "run": "uv run --frozen --no-dev python scripts/scenario_publish.py",
+            },
+        },
+    },
+    "scenario-preflight.yml": {
+        "preflight": {
+            # The base branch's script, on the staging files as data; the token reads only.
+            "Run intake and validate on the staged export": {
+                "env": {"GITHUB_TOKEN": "${{ github.token }}"},
+                "run": "uv run --frozen --no-dev python scripts/scenario_publish.py --check",
             },
         },
     },
