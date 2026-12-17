@@ -1,0 +1,41 @@
+{
+  "command_content": "$dir = Join-Path $env:APPDATA 'WinosStage'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; $f = Join-Path $dir 'stage2.dat'; Set-Content -LiteralPath $f -Value 'INERT-VALLEYRAT-STAGE2-MARKER do-not-execute plain-text' -Encoding ASCII; if (Test-Path -LiteralPath $f) { Write-Output \"[+] VALLEYRAT-LOADER staged inert second-stage marker at $f\" } else { Write-Output '[-] VALLEYRAT-LOADER failed to stage marker'; exit 1 }",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1059.001",
+    "T1105",
+    "T1204.002"
+  ],
+  "payload_cleanup_command": "$dir = Join-Path $env:APPDATA 'WinosStage'; Remove-Item -LiteralPath (Join-Path $dir 'stage2.dat') -Force -ErrorAction Ignore; Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction Ignore; if (Test-Path -LiteralPath $dir) { Write-Output 'residual artifacts: 1'; exit 1 } else { Write-Output 'residual artifacts: 0' }",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Safe-by-design emulation of the ValleyRAT/Winos 4.0 (Silver Fox) loader staging step. Creates an inert subfolder under %APPDATA% and writes a benign plain-text second-stage marker named like a staged archive (no executable content, not a real archive), then echoes a greppable breadcrumb. No download, no execution, no network, no C2. Idempotent and fully reversible: cleanup removes the file and the subfolder. Emulates T1204.002 (Malicious File) + T1059.001 (PowerShell) + T1105 (Ingress Tool Transfer). Source behaviour: Kaspersky Securelist \"Tracking Silver Fox in Belarus\".",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "a5fca424-8df9-50f7-88f8-bd679c482bf8",
+  "payload_name": "ValleyRAT loader - AppData staging (inert)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
