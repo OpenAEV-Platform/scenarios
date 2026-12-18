@@ -1,0 +1,25 @@
+{
+  "command_content": "wmic useraccount get /ALL /format:csv",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1047"
+  ],
+  "payload_description": "Windows Management Instrumentation (MITRE ATT&CK T1047) reconnaissance that enumerates local user accounts via wmic, emulating the Booba Project (CL-CRI-1316) WMI-based discovery before lateral movement. Read-only: no file is written and nothing is changed, so no cleanup is needed.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION"
+  ],
+  "payload_external_id": "5816d381-df66-58dc-8c49-962187daa022",
+  "payload_name": "WMI user account enumeration - Windows",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

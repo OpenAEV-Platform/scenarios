@@ -1,0 +1,71 @@
+schema_version: 1
+external_id: 3f8c2d1a-7b64-4e9c-a5f2-91d0e7b4c836
+version: 1.0.0
+status: VERIFIED
+name: Booba Project Double-Extortion Ransomware - Credential Access, Lateral Movement and Impact Emulation (CL-CRI-1316)
+description: |-
+  Emulates the on-endpoint behaviour of the Booba Project intrusion set (CL-CRI-1316, aka Booba Team), a financially motivated double-extortion ransomware group active since mid-2026 and rising since October 2026, whose top target is healthcare, followed by local government, water utilities, education and legal. Per the public Unit 42 reporting, the group enters through stolen credentials, exposed RDP or compromised VPN accounts, then moves laterally over RDP and WMI before deploying ransomware that appends a .booba extension and drops a booba.txt note.
+
+  This scenario reproduces the detectable endpoint techniques on a managed Windows endpoint: WMI reconnaissance of users and services (T1047), Remote Desktop Services discovery and RDP enablement for lateral movement (T1021.001), and a reversible emulation of the impact step (T1486).
+
+  Side effects and cleanup: the RDP enablement step writes the Terminal Server SecurityLayer registry value, and its built-in cleanup restores the original value. The impact step writes two plain-text marker files in the temporary folder, booba.txt and booba_emulation_marker.booba, then a mandatory cleanup deletes both; nothing is encrypted. The WMI and RDP discovery steps are read-only. No command-and-control, no exfiltration, no persistence.
+
+  Each endpoint inject runs through an OpenAEV execution agent and starts at least 60 seconds after the previous one.
+
+  Target: the injects run on Windows endpoints through the OpenAEV agent. Before running the scenario, assign them the asset group of Windows endpoints that run an OpenAEV agent.
+severity: high
+category: lateral-movement
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  intrusion_sets:
+  - Booba Project
+  ttps:
+  - T1078
+  - T1133
+  - T1021.001
+  - T1047
+  - T1486
+  - T1657
+sources:
+- url: https://unit42.paloaltonetworks.com/booba-project-extortion/
+  tlp: TLP:CLEAR
+  title: 'Palo Alto Unit 42 - Booba Project: A New Extortion Group Targeting Healthcare'
+- url: https://www.threatdown.com/blog/ransomware-water-plant-local-government/
+  tlp: TLP:CLEAR
+  title: ThreatDown - ransomware targeting a water plant and local government
+- url: https://therecord.media/ransomware-university-illinois-chicago
+  tlp: TLP:CLEAR
+  title: The Record - University of Illinois Chicago ransomware incident
+- url: https://protectthecube.com/posts/booba-project-ransomware-medical-practices
+  tlp: TLP:CLEAR
+  title: ProtectTheCube - Booba Project ransomware targeting medical practices
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 2bd2deed-13ee-53fd-9c04-b1a7db6febf4
+  version: 1.0.0
+  sha256: fb5790e08ccf49895bf80f211c4757c227f79ccca2241dd3052744afb6ae5e39
+- id: 3349ce05-405a-5b9f-96b7-c3efbfa0a170
+  version: 1.0.0
+  sha256: e55382ac915c6a2d7213bffbb5f322afa6809742fbcc59d77bc763107c28a01e
+- id: 5816d381-df66-58dc-8c49-962187daa022
+  version: 1.0.0
+  sha256: c3c95aec8f9454dd9834fbf229a7ca296e7283886528a2c1647dab59f6335d55
+- id: 8ef55169-70b1-50cf-a912-b52e7c5f1f86
+  version: 1.0.0
+  sha256: a64b6b39f51db4dde90a98b31258f0c8e88188990e77828aaf9c2b0a442accb5
+- id: f2adb7d8-8e4e-59d8-8a05-5da103cf081e
+  version: 1.0.0
+  sha256: 188a4ae6634b712e324b6199ba0ffeb3ec67cc92fb653652cafc977233db653d
+targets:
+- placeholder: windows-endpoints
+  description: The asset group of Windows endpoints running an OpenAEV execution agent; it replaces the manual target host.example.com on all five agent-run injects.
+generated_by: scenario-publish pipeline

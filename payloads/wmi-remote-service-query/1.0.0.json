@@ -1,0 +1,25 @@
+{
+  "command_content": "wmic /node:\"127.0.0.1\" service where (caption like \"%Spooler%\") get name,displayname,state,startmode",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1047"
+  ],
+  "payload_description": "Windows Management Instrumentation (MITRE ATT&CK T1047) reconnaissance of a service via wmic, emulating the Booba Project's service discovery. Queries whether the Print Spooler service exists on the local node and returns its name, display name, state and start mode. Read-only: no file is written and nothing is changed, so no cleanup is needed.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION"
+  ],
+  "payload_external_id": "f2adb7d8-8e4e-59d8-8a05-5da103cf081e",
+  "payload_name": "WMI remote-service query",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
