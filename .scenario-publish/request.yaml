@@ -1,0 +1,25 @@
+mode: new
+external_id: 5c8e2a17-93d4-4b6f-a1e0-7d2f64b9c831
+domain: vulnerabilities
+slug: check-point-cve-2026-50751
+issue: 520
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-50751
+  ttps:
+    - T1190
+    - T1133
+sources:
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?search_api_fulltext=CVE-2026-50751"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog - CVE-2026-50751"
+  - url: "https://nvd.nist.gov/vuln/detail/CVE-2026-50751"
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-50751"
+  - url: "https://github.com/projectdiscovery/nuclei-templates/blob/751b92fa1b89a384285f393970f2e9614dd2ba34/http/cves/2026/CVE-2026-50751.yaml"
+    tlp: "TLP:CLEAR"
+    title: "projectdiscovery/nuclei-templates - CVE-2026-50751 template"
+targets:
+  - placeholder: checkpoint-ikev1-gateway
+    description: "The FQDN or IP of an authorized Check Point Quantum or Spark gateway with IKEv1 remote access enabled; it replaces the manual target host.example.com of the inject."
