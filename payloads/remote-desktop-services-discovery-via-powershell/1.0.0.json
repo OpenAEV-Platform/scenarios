@@ -1,0 +1,25 @@
+{
+  "command_content": "Get-Service -Name \"Remote Desktop Services\", \"Remote Desktop Configuration\"",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1021.001"
+  ],
+  "payload_description": "Discovers the Remote Desktop Services configuration via PowerShell (MITRE ATT&CK T1021.001), emulating the Booba Project (CL-CRI-1316) reconnaissance of RDP before lateral movement. Read-only: no file is written and nothing is changed, so no cleanup is needed.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION"
+  ],
+  "payload_external_id": "3349ce05-405a-5b9f-96b7-c3efbfa0a170",
+  "payload_name": "Remote Desktop Services discovery via PowerShell",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

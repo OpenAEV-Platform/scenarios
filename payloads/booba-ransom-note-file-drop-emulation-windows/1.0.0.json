@@ -1,0 +1,27 @@
+{
+  "command_content": "$ErrorActionPreference='Continue'; $m='SIMULATED RANSOM NOTE - Booba Project emulation - no files were encrypted - MITRE T1486'; $c=0; foreach($f in @((Join-Path $env:TEMP 'booba.txt'),(Join-Path $env:TEMP 'booba_emulation_marker.booba'))){ if((Test-Path -LiteralPath $f) -and -not (Select-String -LiteralPath $f -SimpleMatch $m -Quiet)){ Write-Output ('[!] pre-existing non-emulation file left untouched: '+$f); continue }; Set-Content -LiteralPath $f -Value $m -Encoding ASCII -Force; if(Test-Path -LiteralPath $f){ $c++ } }; Write-Output ('[+] BOOBA-SIM T1486 marker files written: '+$c+' of 2 in '+$env:TEMP); exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1486"
+  ],
+  "payload_cleanup_command": "$m='SIMULATED RANSOM NOTE - Booba Project emulation - no files were encrypted - MITRE T1486'; $r=0; foreach($f in @((Join-Path $env:TEMP 'booba.txt'),(Join-Path $env:TEMP 'booba_emulation_marker.booba'))){ if((Test-Path -LiteralPath $f) -and (Select-String -LiteralPath $f -SimpleMatch $m -Quiet)){ Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue; if(Test-Path -LiteralPath $f){ $r++ } } }; Write-Output ('[*] BOOBA-SIM T1486 cleanup, marker files removed, residual artifacts: '+$r); exit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Data Encrypted for Impact emulation (MITRE ATT&CK T1486) for the Booba Project (CL-CRI-1316) double-extortion ransomware scenario. Writes two new plain-text marker files in %TEMP%: booba.txt (a one-line simulated ransom note carrying a sentinel string) and booba_emulation_marker.booba (same sentinel text, exercises the .booba extension signal). Nothing is encrypted; no network, no persistence. No existing file is renamed, moved or modified: a file with either name that already exists without the sentinel is left untouched and reported. The mandatory cleanup deletes only the two sentinel marker files and reports the residual artifacts (0 on success).",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION"
+  ],
+  "payload_external_id": "8ef55169-70b1-50cf-a912-b52e7c5f1f86",
+  "payload_name": "Booba - Ransom note file drop emulation - Windows",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

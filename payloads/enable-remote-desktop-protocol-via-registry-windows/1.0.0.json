@@ -1,0 +1,28 @@
+{
+  "command_content": "reg add \"hklm\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server\\Winstations\\RDP-Tcp\" /v SecurityLayer /t REG_DWORD /d 0 /f",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1021.001",
+    "T1112"
+  ],
+  "payload_cleanup_command": "reg add \"hklm\\SYSTEM\\CurrentControlSet\\Control\\Terminal Server\\Winstations\\RDP-Tcp\" /v SecurityLayer /t REG_DWORD /d 2 /f",
+  "payload_cleanup_executor": "cmd",
+  "payload_description": "Enables Remote Desktop Protocol by writing the Terminal Server SecurityLayer registry value to 0 (MITRE ATT&CK T1021.001, T1112), emulating the Booba Project (CL-CRI-1316) enablement of RDP for lateral movement. The built-in cleanup restores SecurityLayer to 2 afterwards, so the change is reversible; no file is written and nothing else is changed.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION"
+  ],
+  "payload_external_id": "2bd2deed-13ee-53fd-9c04-b1a7db6febf4",
+  "payload_name": "Enable Remote Desktop Protocol via registry - Windows",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
