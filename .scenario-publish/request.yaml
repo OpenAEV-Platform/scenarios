@@ -1,0 +1,28 @@
+mode: new
+external_id: 3e8b5c27-9a41-4f6d-b8e2-71c4d0a96f35
+domain: vulnerabilities
+slug: wordpress-core-cve-2026-119977
+issue: 541
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-119977
+  ttps:
+    - T1190
+    - T1203
+sources:
+  - url: "https://nvd.nist.gov/vuln/detail/CVE-2026-119977"
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-119977"
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: "https://github.com/projectdiscovery/nuclei-templates/blob/4b4ce554169862f7776d5c2196bb2d504b222b2b/http/cves/2026/CVE-2026-119977.yaml"
+    tlp: "TLP:CLEAR"
+    title: "Nuclei template CVE-2026-119977 (projectdiscovery/nuclei-templates)"
+  - url: "https://github.com/projectdiscovery/nuclei-templates/pull/17680"
+    tlp: "TLP:CLEAR"
+    title: "projectdiscovery/nuclei-templates#17680 - CVE-2026-119977 template"
+targets:
+  - placeholder: wordpress-site
+    description: "The FQDN or IP of your own authorized WordPress site to scan. It replaces the manual target host.example.com of the inject."
