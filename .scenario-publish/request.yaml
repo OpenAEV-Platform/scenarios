@@ -1,0 +1,31 @@
+mode: new
+external_id: 4b7e2c19-8d35-4f6a-a0c2-9e1d5b3f7a64
+domain: vulnerabilities
+slug: nextjs-cve-2025-29927
+issue: 536
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2025-29927
+  ttps:
+    - T1190
+    - T1548
+sources:
+  - url: "https://nvd.nist.gov/vuln/detail/CVE-2025-29927"
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2025-29927"
+  - url: "https://www.cve.org/CVERecord?id=CVE-2025-29927"
+    tlp: "TLP:CLEAR"
+    title: "CVE.org - CVE-2025-29927 record"
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: "https://github.com/vercel/next.js/security/advisories/GHSA-f82v-jwr5-mffw"
+    tlp: "TLP:CLEAR"
+    title: "Vercel Next.js security advisory GHSA-f82v-jwr5-mffw: authorization bypass in middleware"
+  - url: "https://github.com/projectdiscovery/nuclei-templates/blob/751b92fa1b89a384285f393970f2e9614dd2ba34/http/cves/2025/CVE-2025-29927.yaml"
+    tlp: "TLP:CLEAR"
+    title: "Nuclei template CVE-2025-29927 (projectdiscovery/nuclei-templates)"
+targets:
+  - placeholder: nextjs-app-host
+    description: "FQDN or IP of your own authorized Next.js application that enforces authentication in middleware; it replaces the manual target host.example.com of the inject."
