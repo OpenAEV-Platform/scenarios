@@ -1,0 +1,31 @@
+mode: new
+external_id: 7c3e9a52-4b1d-4f86-9e0a-2d58c1b7f463
+domain: vulnerabilities
+slug: sharepoint-server-cve-2026-50522
+issue: 543
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-50522
+  ttps:
+    - T1190
+    - T1595.002
+sources:
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2026-50522
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-50522"
+  - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: https://api.first.org/data/v1/epss?cve=CVE-2026-50522
+    tlp: "TLP:CLEAR"
+    title: "FIRST EPSS score for CVE-2026-50522"
+  - url: https://github.com/cisagov/vulnrichment
+    tlp: "TLP:CLEAR"
+    title: "CISA Vulnrichment (SSVC decision data)"
+  - url: https://github.com/projectdiscovery/nuclei-templates/blob/eb2fee2700b9d3ead45e22170700d2a358055b94/http/cves/2026/CVE-2026-50522.yaml
+    tlp: "TLP:CLEAR"
+    title: "Nuclei template CVE-2026-50522 (projectdiscovery/nuclei-templates)"
+targets:
+  - placeholder: sharepoint-server
+    description: "The FQDN or IP of your own authorized SharePoint Server web front end; it replaces the manual target host.example.com of the inject."
