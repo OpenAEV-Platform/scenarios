@@ -179,21 +179,25 @@ def test_a_ref_that_is_no_commit_is_refused() -> None:
 # A job's own permissions, by workflow and job: reads only, and only where a job needs one.
 ALLOWED_JOB_PERMISSIONS: dict[str, dict[str, dict[str, str]]] = {
     "release.yml": {
+        # Whether to publish: the head and the channel's pointer, read.
+        "gate": {"contents": "read"},
         # The approvals of each entry, from the pull requests' reviews.
         "approvals": {"contents": "read", "pull-requests": "read"},
-        # The one job that writes: the release, and the channel's pointer.
+        # The one job that writes the repository: the release, and the channel's pointer.
         "publish": {"contents": "write"},
+        # The alert of a failed automatic release: one issue, its label and comments.
+        "alert": {"contents": "read", "issues": "write"},
     },
     # The scenario publish commits through the bot token (via the API), not the
     # workflow's own GITHUB_TOKEN, so its GITHUB_TOKEN stays read-only.
 }
-# The jobs whose token may write, by workflow: the release's publication only.
-WRITING_JOBS: dict[str, frozenset[str]] = {"release.yml": frozenset({"publish"})}
+# The jobs whose token may write, by workflow: the release's publication, and its alert's issue.
+WRITING_JOBS: dict[str, frozenset[str]] = {"release.yml": frozenset({"publish", "alert"})}
 # The environment of each job that runs in one, by workflow: the release app's key is kept in
-# `release`, which only the default branch can deploy to; the approvals read it for a token that
-# reads the organisation's members, the publication for one that moves the channel.
+# `release`, which only the default branch can deploy to; the gate and the approvals read it for
+# a token that reads the organisation's members, the publication for one that moves the channel.
 ENVIRONMENTS: dict[str, dict[str, str]] = {
-    "release.yml": {"approvals": "release", "publish": "release"},
+    "release.yml": {"gate": "release", "approvals": "release", "publish": "release"},
     # The scenario publish deploys to its protected environment to read the publish app's key.
     "scenario-publish.yml": {"publish": "scenario-publish"},
 }
@@ -286,10 +290,16 @@ ALLOWED_SECRETS: dict[str, frozenset[str]] = {
     "pr-entries.yml": frozenset({"github.token"}),  # read-only, to compare a template's commit
     "release.yml": frozenset(
         {
-            "github.token",  # to read the reviews, in its approvals job
+            "github.token",  # to read the head and the reviews, and to open the alert
             "RELEASE_APP_PRIVATE_KEY",  # the release app's key, for the two tokens below
             "steps.app.outputs.token",  # a token to publish the release and move the channel
             "steps.members.outputs.token",  # a token to read the organisation's members
+            # What the gate read and decided, no secret: commits, and go, mode and approver.
+            "steps.since.outputs.head",
+            "steps.since.outputs.since",
+            "steps.gate.outputs.go",
+            "steps.gate.outputs.mode",
+            "steps.gate.outputs.approver",
         }
     ),
     # The scenario publish: the publish app's key, for a token that commits the entry (no
@@ -298,7 +308,7 @@ ALLOWED_SECRETS: dict[str, frozenset[str]] = {
 }
 # The jobs of a workflow that may use what it is allowed; the others use nothing.
 SECRET_JOBS: dict[str, frozenset[str]] = {
-    "release.yml": frozenset({"approvals", "publish"}),
+    "release.yml": frozenset({"gate", "approvals", "publish", "alert"}),
     "pr-entries.yml": frozenset({"entries"}),
     "scenario-publish.yml": frozenset({"publish"}),
 }
@@ -354,11 +364,117 @@ SECRET_STEPS: dict[str, dict[str, dict[str, dict[str, Any]]]] = {
         },
     },
     "release.yml": {
+        "gate": {
+            "Read the head of the default branch and the commit of the channel's release": {
+                "id": "since",
+                "env": {
+                    "GH_TOKEN": "${{ github.token }}",
+                    "CHANNEL": "${{ inputs.channel || 'edge' }}",
+                },
+                "run": (
+                    'default=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)\n'
+                    'head=$(gh api "repos/${GITHUB_REPOSITORY}/branches/${default}" --jq .commit.'
+                    "sha)\n"
+                    "since=none\n"
+                    'if answer=$(gh api "repos/${GITHUB_REPOSITORY}/contents/${CHANNEL}.json?ref='
+                    'channels" 2> "$RUNNER_TEMP"/error.txt); then\n'
+                    "  release=$(printf '%s' \"$answer\" | jq -r .content | base64 -d | jq -r .rele"
+                    "ase)\n"
+                    '  if ! [[ "$release" =~ ^([0-9]{4}\\.[0-9]{2}\\.[0-9]{2}\\.[1-9][0-9]{0,8}|[1-'
+                    "9][0-9]{0,2}\\.[0-9]{6}\\.(0|[1-9][0-9]{0,8}))$ ]]; then\n"
+                    '    echo "The pointer of $CHANNEL names no release."\n'
+                    "    exit 1\n"
+                    "  fi\n"
+                    "  # publish makes a lightweight tag, on the commit, and checks it.\n"
+                    '  since=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${release}" --jq .'
+                    "object.sha)\n"
+                    'elif ! grep -q "Not Found (HTTP 404)" "$RUNNER_TEMP"/error.txt; then\n'
+                    '  cat "$RUNNER_TEMP"/error.txt\n'
+                    "  exit 1\n"
+                    "fi\n"
+                    '{ echo "head=$head"; echo "since=$since"; } >> "$GITHUB_OUTPUT"\n'
+                ),
+            },
+            "Take a token of the release app to read the code owners' team": {
+                "id": "members",
+                "uses": (
+                    "actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510"
+                ),
+                "with": {
+                    "client-id": "${{ vars.RELEASE_APP_ID }}",
+                    "private-key": "${{ secrets.RELEASE_APP_PRIVATE_KEY }}",
+                    "owner": "${{ github.repository_owner }}",
+                    "permission-members": "read",
+                },
+            },
+            "Decide": {
+                "id": "gate",
+                "env": {
+                    "MEMBERS_TOKEN": "${{ steps.members.outputs.token }}",
+                    "EVENT": "${{ github.event_name }}",
+                    "ACTOR": (
+                        "${{ github.event_name == 'push' && github.actor || github.triggering_act"
+                        "or }}"
+                    ),
+                    "HEAD": "${{ steps.since.outputs.head }}",
+                    "SINCE": "${{ steps.since.outputs.since }}",
+                },
+                "run": (
+                    'uv run --frozen --no-dev scenario-tools release-gate --repo . --event "$EVEN'
+                    'T" --actor "$ACTOR" --head "$HEAD" --since "$SINCE" --out "$RUNNER_TEMP"/gat'
+                    "e.json\n"
+                    'jq -r \'"go=\\(.go)", "mode=\\(.mode)", "approver=\\(.approver)"\' "$RUNNER_TE'
+                    'MP"/gate.json >> "$GITHUB_OUTPUT"\n'
+                    'jq -r \'"Release: \\(.reason), \\(.mode), approved by \\(.approver)."\' "$RUNN'
+                    'ER_TEMP"/gate.json >> "$GITHUB_STEP_SUMMARY"\n'
+                ),
+            },
+        },
+        "alert": {
+            "Open or update the alert": {
+                "env": {
+                    "GH_TOKEN": "${{ github.token }}",
+                    "RUN": (
+                        "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ githu"
+                        "b.run_id }}"
+                    ),
+                },
+                "run": (
+                    'default=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)\n'
+                    'head=$(gh api "repos/${GITHUB_REPOSITORY}/branches/${default}" --jq .commit.'
+                    "sha)\n"
+                    'if [ "$head" != "$GITHUB_SHA" ]; then\n'
+                    '  echo "The default branch moved on to $head: the run for it releases what t'
+                    'his one did not." >> "$GITHUB_STEP_SUMMARY"\n'
+                    "  exit 0\n"
+                    "fi\n"
+                    'body="The automatic release of $GITHUB_SHA failed: $RUN"\n'
+                    'gh label create release-alert --repo "$GITHUB_REPOSITORY" --color B60205 --d'
+                    'escription "An automatic release failed" --force\n'
+                    'number=$(gh issue list --repo "$GITHUB_REPOSITORY" --label release-alert --s'
+                    "tate open --json number --jq '.[0].number // empty')\n"
+                    'if [ -n "$number" ]; then\n'
+                    '  gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"\n'
+                    "else\n"
+                    '  url=$(gh issue create --repo "$GITHUB_REPOSITORY" --title "An automatic re'
+                    'lease failed" --label release-alert --body "$body. Nothing was published. Fi'
+                    "x it, then release by hand or merge again; to pause, disable the Release wor"
+                    'kflow.")\n'
+                    "  # One owner who can no longer be assigned leaves the issue open, assigned "
+                    "to the others.\n"
+                    "  for owner in laugiov RomuDeuxfois Seb-MIGUEL; do\n"
+                    '    gh issue edit "$url" --repo "$GITHUB_REPOSITORY" --add-assignee "$owner"'
+                    ' || echo "$owner cannot be assigned."\n'
+                    "  done\n"
+                    "fi\n"
+                ),
+            },
+        },
         "approvals": {
             "Read the channel's previous release": {
                 "env": {
                     "GH_TOKEN": "${{ github.token }}",
-                    "CHANNEL": "${{ inputs.channel }}",
+                    "CHANNEL": "${{ inputs.channel || 'edge' }}",
                 },
                 "run": (
                     "export LC_ALL=C\n"
@@ -433,7 +549,7 @@ SECRET_STEPS: dict[str, dict[str, dict[str, dict[str, Any]]]] = {
             "Publish the release": {
                 "env": {
                     "GH_TOKEN": "${{ steps.app.outputs.token }}",
-                    "CHANNEL": "${{ inputs.channel }}",
+                    "CHANNEL": "${{ inputs.channel || 'edge' }}",
                 },
                 "run": (
                     'default=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)\n'
@@ -481,7 +597,7 @@ SECRET_STEPS: dict[str, dict[str, dict[str, dict[str, Any]]]] = {
             "Move the channel to the release": {
                 "env": {
                     "GH_TOKEN": "${{ steps.app.outputs.token }}",
-                    "CHANNEL": "${{ inputs.channel }}",
+                    "CHANNEL": "${{ inputs.channel || 'edge' }}",
                 },
                 "run": (
                     'release=$(jq -r .release "$RUNNER_TEMP/pointer/${CHANNEL}.json")\n'
@@ -673,23 +789,33 @@ def test_the_two_builds_of_a_release_are_the_same_job() -> None:
     )
 
 
-def test_a_release_is_built_by_hand_from_the_default_branch_and_from_the_approvals() -> None:
-    """Its approvals job runs the tools with the token: what it runs is first the branch whose
-    changes were reviewed, compared by the shell, where case counts."""
+def test_a_release_is_built_from_the_default_branch_and_from_the_approvals() -> None:
+    """By hand, or on a push to the default branch once the gate says go. The gate and the
+    approvals job run the tools with a token: what they run is first the branch whose changes
+    were reviewed, compared by the shell, where case counts."""
     document = _load(DIRECTORY / "release.yml")
     jobs = document["jobs"]
-    first = jobs["approvals"]["steps"][0]
 
-    assert set(_triggers(document)) == {"workflow_dispatch"}
-    assert first["name"] == "Build from the default branch only"
-    assert first["env"] == {"DEFAULT_BRANCH": "${{ github.event.repository.default_branch }}"}
-    assert (
-        'if [ -z "$DEFAULT_BRANCH" ] || [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]'
-        in (first["run"])
-    )
-    assert "exit 1" in first["run"]
-    assert "if" not in first
-    assert (jobs["build-one"]["needs"], jobs["build-two"]["needs"]) == ("approvals", "approvals")
+    assert set(_triggers(document)) == {"workflow_dispatch", "push"}
+    assert document[True]["push"] == {"branches": ["main"]}  # YAML 1.1 reads `on` as true
+    for name in ("gate", "approvals"):
+        first = jobs[name]["steps"][0]
+        assert first["name"] == "Build from the default branch only"
+        assert first["env"] == {"DEFAULT_BRANCH": "${{ github.event.repository.default_branch }}"}
+        assert (
+            'if [ -z "$DEFAULT_BRANCH" ] || [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]'
+            in (first["run"])
+        )
+        assert "exit 1" in first["run"]
+        assert "if" not in first
+    assert jobs["approvals"]["needs"] == "gate"
+    assert jobs["approvals"]["if"] == "needs.gate.outputs.go == 'true'"
+    for name in ("build-one", "build-two"):
+        assert jobs[name]["needs"] == ["gate", "approvals"]
+        build = {step["name"]: step for step in jobs[name]["steps"]}["Build the release"]
+        assert build["env"]["MODE"] == "${{ needs.gate.outputs.mode }}"
+        assert "--new-approvals-required" in build["run"]
+        assert 'if [ "$MODE" = automatic ]; then\n  hold=(--hold-new-payloads)\n' in build["run"]
     assert jobs["compare"]["needs"] == ["build-one", "build-two"]
     [*_, compared, verified] = [step["name"] for step in jobs["compare"]["steps"]]
     assert (compared, verified) == (
@@ -711,7 +837,7 @@ def test_a_release_is_published_after_its_builds_compared_approved_and_verified(
     names = [step["name"] for step in publish["steps"]]
     steps = {step["name"]: step for step in publish["steps"]}
 
-    assert publish["needs"] == "compare"
+    assert publish["needs"] == ["gate", "compare"]
     assert steps["Take the release built"]["with"]["name"] == "release-one"
     assert names[names.index("Approve the release") :] == [
         "Approve the release",
@@ -723,7 +849,11 @@ def test_a_release_is_published_after_its_builds_compared_approved_and_verified(
         "Move the channel to the release",
         "Say what was published",
     ]
-    assert steps["Approve the release"]["env"] == {"APPROVER": "${{ github.triggering_actor }}"}
+    assert steps["Approve the release"]["env"] == {
+        "APPROVER": "${{ needs.gate.outputs.approver }}",
+        "MODE": "${{ needs.gate.outputs.mode }}",
+    }
+    assert '--approver "$APPROVER" --mode "$MODE"' in steps["Approve the release"]["run"]
     assert "--approved" in steps["Verify the approved release as its consumers will"]["run"]
     assert "a release is never replaced" in steps["Publish the release"]["run"]
     assert steps["Check the published release against the next pointer"]["run"] == (
@@ -733,6 +863,15 @@ def test_a_release_is_published_after_its_builds_compared_approved_and_verified(
         'uv run --frozen --no-dev scenario-tools verify "$RUNNER_TEMP"/published/manifest.json '
         "--schemas schemas --approved\n"
     )
+
+
+def test_a_failed_push_alerts_the_owners_after_every_job() -> None:
+    jobs = _load(DIRECTORY / "release.yml")["jobs"]
+
+    assert jobs["alert"]["needs"] == [name for name in jobs if name != "alert"]
+    [step] = jobs["alert"]["steps"]
+    assert "--label release-alert --body" in step["run"]
+    assert "for owner in laugiov RomuDeuxfois Seb-MIGUEL; do" in step["run"]
 
 
 def test_every_build_is_made_against_the_channel_s_previous_release() -> None:
@@ -747,12 +886,20 @@ def test_every_build_is_made_against_the_channel_s_previous_release() -> None:
         assert '--previous-release "$previous"' in build["run"]
 
 
+# The only conditions of the release: the approvals, and what needs them, run once the gate says
+# go; the alert, on a push that failed.
+RELEASE_CONDITIONS = {
+    "approvals": "needs.gate.outputs.go == 'true'",
+    "alert": "always() && github.event_name == 'push' && contains(needs.*.result, 'failure')",
+}
+
+
 def test_one_release_runs_at_a_time_and_no_step_is_skipped_or_let_fail() -> None:
     document = _load(DIRECTORY / "release.yml")
 
     assert document["concurrency"] == {"group": "release", "cancel-in-progress": False}
     for name, job in document["jobs"].items():
-        assert "if" not in job, name
+        assert job.get("if") == RELEASE_CONDITIONS.get(name), name
         assert "continue-on-error" not in job, name
         for step in job["steps"]:
             assert "if" not in step, step["name"]
