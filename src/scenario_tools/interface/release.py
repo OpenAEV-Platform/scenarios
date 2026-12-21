@@ -53,6 +53,7 @@ from scenario_tools.domain.release.channel import (
 )
 from scenario_tools.domain.release.manifest import (
     CHANNELS,
+    RELEASE_MODES,
     REPOSITORY,
     PayloadFile,
     PreviousRelease,
@@ -348,15 +349,23 @@ def _verified(manifest: Path, schemas: Path, held: Path, *, approved: bool) -> R
 @click.argument("manifest", type=click.Path(path_type=Path, dir_okay=False))
 @click.option("--approver", required=True, help="The release approver's GitHub login.")
 @click.option(
+    "--mode",
+    type=click.Choice(RELEASE_MODES),
+    default="manual",
+    show_default=True,
+    help="manual when the approver started the release, automatic when they merged its change.",
+)
+@click.option(
     "--out",
     required=True,
     type=click.Path(path_type=Path),
     help="A new or empty directory, where manifest.json is written.",
 )
 @click.pass_context
-def approve(ctx: click.Context, manifest: Path, approver: str, out: Path) -> None:
+def approve(ctx: click.Context, manifest: Path, approver: str, mode: str, out: Path) -> None:
     """Name --approver, a GitHub login in lower case, as the release approver of the manifest
-    MANIFEST, written to --out in canonical JSON (JCS); a manifest already approved is refused.
+    MANIFEST, and --mode as how it was approved, written to --out in canonical JSON (JCS); a
+    manifest already approved is refused.
     Run in the release job once the release is approved, before verify --approved, which checks
     the manifest against its schema."""
     if not is_github_login(approver):
@@ -365,7 +374,7 @@ def approve(ctx: click.Context, manifest: Path, approver: str, out: Path) -> Non
 
     def produce() -> Report:
         try:
-            approved = approved_manifest(read_json_file(manifest), approver)
+            approved = approved_manifest(read_json_file(manifest), approver, mode)
         except ValueError as error:
             raise EnvironmentProblemError(str(error)) from error
         out.mkdir(exist_ok=True)
