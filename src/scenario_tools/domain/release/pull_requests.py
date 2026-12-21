@@ -80,24 +80,21 @@ def committers_from_commits(commits: object, pull: MergedPullRequest) -> frozens
     account holds: who wrote it may then be anyone, an approver among them."""
     if not isinstance(commits, list):
         raise _malformed("commits", "a list is needed")
-    found: set[str] = set()
-    known = True
+    accounts: list[object] = []
+    verified: list[object] = []
     for commit in commits:
         if not isinstance(commit, dict) or not commit.keys() >= {"author", "committer"}:
             raise _malformed("commits", f"one of #{pull.number} without its author or committer")
-        verified = _field(commit, "commit", "verification", "verified")
-        if not isinstance(verified, bool):
-            raise _malformed("commits", f"one of #{pull.number} without its verification")
-        known = known and verified
-        for account in (commit["author"], commit["committer"]):
-            if account is None:
-                known = False
-                continue
-            login = _field(account, "login")
-            if not isinstance(login, str):
-                raise _malformed("commits", f"one of #{pull.number} without an account's login")
-            found.add(login.lower())
-    return frozenset(found) if known else None
+        accounts += [commit["author"], commit["committer"]]
+        verified.append(_field(commit, "commit", "verification", "verified"))
+    if not all(isinstance(each, bool) for each in verified):
+        raise _malformed("commits", f"one of #{pull.number} without its verification")
+    logins = [_field(account, "login") for account in accounts if account is not None]
+    if not all(isinstance(login, str) for login in logins):
+        raise _malformed("commits", f"one of #{pull.number} without an account's login")
+    if None in accounts or not all(verified):
+        return None
+    return frozenset(str(login).lower() for login in logins)
 
 
 def merged_pull_request(pulls: object, commit: str, repository: str) -> MergedPullRequest | None:

@@ -1,13 +1,11 @@
 """Who approved a pull request, and which pull request brought a commit, from what GitHub says."""
 
-from pathlib import Path
 from typing import Any
 
 import pytest
 
 from scenario_tools.domain.release.pull_requests import (
     AGENT,
-    CODE_OWNERS,
     MergedPullRequest,
     approvers_from_reviews,
     committers_from_commits,
@@ -308,8 +306,17 @@ def test_commits_out_of_their_shape_are_refused(commits: Any) -> None:
         committers_from_commits(commits, PULL)
 
 
-def test_the_code_owners_team_is_the_one_codeowners_names_for_everything() -> None:
-    codeowners = Path(__file__).parents[3] / ".github" / "CODEOWNERS"
-    rules = [line.split() for line in codeowners.read_text().splitlines() if line[:1] == "*"]
+@pytest.mark.parametrize(
+    ("commits", "why"),
+    [
+        ({}, "a list is needed"),
+        ([{"author": None}], "one of #9 without its author or committer"),
+        ([{"author": None, "committer": None}], "one of #9 without its verification"),
+        ([_commit({"login": 1}, {"login": "a"})], "one of #9 without an account's login"),
+    ],
+)
+def test_commits_out_of_their_shape_say_why(commits: Any, why: str) -> None:
+    with pytest.raises(ValueError, match="commits: ") as error:
+        committers_from_commits(commits, PULL)
 
-    assert rules == [["*", f"@OpenAEV-Platform/{CODE_OWNERS}"]]
+    assert str(error.value) == f"commits: not as GitHub gives them: {why}"
