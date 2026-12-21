@@ -1,0 +1,6 @@
+pull_request: 378
+state: merged
+entry: scenarios/vulnerabilities/cve-2024-21887-ivanti-connect-secure-command-injection
+first_commit: fb0edbe5772d10ef6d51db4f6091beb03e69b360
+merge_commit: 93c45b2d83b7d3d7c4c5ca6b1b1470ee05b3ded9
+reasons: []

@@ -1,0 +1,30 @@
+pull_request: 432
+state: open
+entry: scenarios/vulnerabilities/xen-orchestra-cve-2026-133469
+first_commit: 94d443edbf7e15404f1473c6a9568043a40b9280
+reasons:
+- reviewer: laugiov
+  rule: placeholder
+  quote: Please replace the leftover `{{XO_TARGET}}` placeholder (description and inject description)
+  source: review
+  commit: 94d443edbf7e15404f1473c6a9568043a40b9280
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/432#pullrequestreview-6339412204
+- reviewer: laugiov
+  rule: target-declared
+  quote: with the manual target `host.example.com`, and add a `targets` entry for it.
+  source: review
+  commit: 94d443edbf7e15404f1473c6a9568043a40b9280
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/432#pullrequestreview-6339412204
+- reviewer: laugiov
+  rule: version-stated
+  quote: Please align the OpenAEV version in the description (">=1.0.0") with `requires.openaev` (`>=3.261016.0`).
+  source: review
+  commit: 94d443edbf7e15404f1473c6a9568043a40b9280
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/432#pullrequestreview-6339412204
+- reviewer: laugiov
+  rule: outcome-promise
+  quote: 'Please drop "Expectation: DETECTION (score 100)": with a manual target, a run records no expectation
+    result (see #422).'
+  source: review
+  commit: 94d443edbf7e15404f1473c6a9568043a40b9280
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/432#pullrequestreview-6339412204

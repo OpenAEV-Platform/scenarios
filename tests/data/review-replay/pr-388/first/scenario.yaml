@@ -1,0 +1,35 @@
+schema_version: 1
+external_id: 9b4e2c71-5d3a-4f86-a0c9-7e1d2b6f84a3
+version: 1.0.0
+status: VERIFIED
+name: CVE-2026-104935 - Ivanti Connect Secure Authentication Bypass (T1190) - Nuclei Detection Probe
+description: 'Detection-only emulation of CVE-2026-104935 (Ivanti Connect Secure authentication bypass via the X-DSCGI-PATH header, CWE-306; unauthenticated RCE when chained with a wu.cgi write race and a dsinvoked privilege escalation; CISA KEV 2026-10-13, CVSS 10.0). One inject runs the official projectdiscovery Nuclei template for this CVE against the target (ATT&CK T1190 Exploit Public-Facing Application). Probe only: two read-only GET requests, no command execution, no shell, no C2, no persistence, no state change on the target, so no cleanup is needed. Expectation: DETECTION (score 100). Template pinned to projectdiscovery/nuclei-templates commit ea78bdd41af25ffad3caa89bf31c1915e3d845c3. Requires: openaev >= 1.x CE, injector openaev_nuclei, no executor. The lab test target is host.example.com; the published community scenario keeps the target as a placeholder the end-user fills. Note: the CVE source product is Ivanti Connect Secure (ICS), not Industrial Control Systems.'
+severity: high
+category: vulnerability-exploitation
+main_focus: incident-response
+type: time-based
+platforms:
+- Generic
+threat:
+  cves:
+  - CVE-2026-104935
+  ttps:
+  - T1190
+sources:
+- url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  tlp: TLP:CLEAR
+  title: CISA Known Exploited Vulnerabilities Catalog (CVE-2026-104935, added 2026-10-13)
+- url: https://www.volexity.com/blog/2026/10/13/a-series-of-unauthenticated-events-chained-exploitation-of-ivanti-connect-secure-zero-days/
+  tlp: TLP:CLEAR
+  title: 'Volexity - A series of unauthenticated events: chained exploitation of Ivanti Connect Secure zero-days'
+- url: https://github.com/projectdiscovery/nuclei-templates/blob/ea78bdd41af25ffad3caa89bf31c1915e3d845c3/http/cves/2026/CVE-2026-104935.yaml
+  tlp: TLP:CLEAR
+  title: projectdiscovery nuclei-templates CVE-2026-104935 (pinned commit ea78bdd4)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_nuclei
+  executors: []
+payloads: []
+generated_by: scenario-publish pipeline

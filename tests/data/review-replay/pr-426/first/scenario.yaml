@@ -1,0 +1,51 @@
+schema_version: 1
+external_id: 2a9f4c71-6e58-4b3a-8d1f-0c7e92a4b5d6
+version: 1.0.0
+status: VERIFIED
+name: PAN-OS GlobalProtect Authentication Bypass (CVE-2026-0257) - Nuclei Exploit-Attempt Detection
+description: |-
+  Lab-only detection of the PAN-OS GlobalProtect portal/gateway authentication bypass (CVE-2026-0257, CWE-565; CISA KEV 2026-05-29, ransomware-linked; CVSS 9.1; EPSS p99).
+
+  ACTIVE EXPLOIT ATTEMPT — this is NOT a read-only probe. The official upstream Nuclei template (projectdiscovery/nuclei-templates, tags: cve,pan-os,globalprotect,auth-bypass,vpn,kev; flow http(1)&&javascript(1), intrusive) first fingerprints the GlobalProtect portal at /global-protect/login.esp, then TLS-handshakes the portal, extracts the server RSA certificate, FORGES a portal-userauthcookie from it, and POSTs it to /ssl-vpn/login.esp to test whether an unauthorized VPN session is granted. max-request 12. No account is created, no credentials hardcoded, no OAST, no C2, no persistence, and no server-side state persists. LAB TARGET ONLY — run only against an allowlisted PAN-OS lab asset.
+
+  Nuclei template SHA-pinned to projectdiscovery/nuclei-templates commit ea78bdd41af25ffad3caa89bf31c1915e3d845c3 (javascript/cves/2026/CVE-2026-0257.yaml).
+
+  ATT&CK: T1133 (External Remote Services), T1190 (Exploit Public-Facing Application). Kill chain: Reconnaissance, Initial Access.
+
+  Prerequisites (requires): openaev >=1.11.0, edition CE, injectors [openaev_nuclei]. No execution agent needed (server-side Nuclei scan). Target is a placeholder the end-user fills with their own allowlisted PAN-OS GlobalProtect lab host.
+severity: critical
+category: vulnerability-exploitation
+main_focus: incident-response
+type: time-based
+platforms:
+- Generic
+threat:
+  cves:
+  - CVE-2026-0257
+  ttps:
+  - T1133
+  - T1190
+sources:
+- url: https://nvd.nist.gov/vuln/detail/CVE-2026-0257
+  tlp: TLP:CLEAR
+  title: NVD - CVE-2026-0257
+- url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  tlp: TLP:CLEAR
+  title: CISA Known Exploited Vulnerabilities Catalog
+- url: https://security.paloaltonetworks.com/CVE-2026-0257
+  tlp: TLP:CLEAR
+  title: Palo Alto Networks Security Advisory - CVE-2026-0257
+- url: https://github.com/projectdiscovery/nuclei-templates/blob/ea78bdd41af25ffad3caa89bf31c1915e3d845c3/javascript/cves/2026/CVE-2026-0257.yaml
+  tlp: TLP:CLEAR
+  title: Nuclei template CVE-2026-0257 (projectdiscovery, pinned commit ea78bdd4)
+- url: https://www.first.org/epss/
+  tlp: TLP:CLEAR
+  title: FIRST EPSS - Exploit Prediction Scoring System
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_nuclei
+  executors: []
+payloads: []
+generated_by: 'scenario-publish pipeline (re-run after #421)'

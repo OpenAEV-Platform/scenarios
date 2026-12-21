@@ -1,0 +1,18 @@
+pull_request: 392
+state: merged
+entry: scenarios/vulnerabilities/cve-2026-35273-oracle-peoplesoft-peopletools-rce
+first_commit: 2f07dd6d99d89e5f40858bbdb0136292ab68b182
+merge_commit: 9213b4e8dc659d4a816674a46facacbb5968ae3a
+reasons:
+- reviewer: laugiov
+  rule: target-declared
+  quote: The sheet says there is no target to fill in, but the inject scans the manual target `host.example.com`.
+  source: review
+  commit: 2f07dd6d99d89e5f40858bbdb0136292ab68b182
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/392#pullrequestreview-6301165261
+- reviewer: Seb-MIGUEL
+  rule: other
+  quote: The description also now says what the check sends (a serialized Java DNS gadget to `/PSEMHUB/hub`)
+  source: review_comment
+  commit: 2f07dd6d99d89e5f40858bbdb0136292ab68b182
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/392#discussion_r4909887895

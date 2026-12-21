@@ -1,0 +1,6 @@
+pull_request: 380
+state: merged
+entry: scenarios/vulnerabilities/cve-2026-142748-nemesiis-iis-aspnet-code-injection
+first_commit: 87e4794706e39fc1a16916b20b2dd9938d02b28b
+merge_commit: c49fbbc68c77f496d3fcc6519bf751cdcf66c530
+reasons: []
