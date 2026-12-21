@@ -214,6 +214,85 @@ def test_a_login_that_is_no_github_login_is_never_asked(login: str) -> None:
         _member_api(204).is_member(login)
 
 
+# The commits of a pull request, and the code owners' team.
+
+COMMITS_URL = f"https://api.github.com/repos/{REPOSITORY}/pulls/9/commits?per_page=100&page="
+TEAM_URL = "https://api.github.com/orgs/OpenAEV-Platform/teams/scenarios-maintainers/memberships/"
+
+
+def test_the_commits_of_a_pull_request_are_read_page_after_page() -> None:
+    first = [{"sha": n} for n in range(100)]
+    pages = {f"{COMMITS_URL}1": first, f"{COMMITS_URL}2": [{"sha": 100}]}
+
+    assert _api(pages).commits_of(9) == [*first, {"sha": 100}]
+
+
+def test_a_pull_request_with_as_many_commits_as_github_lists_is_refused() -> None:
+    """GitHub lists 250 commits of a pull request at most: the others are never guessed."""
+    pages = {f"{COMMITS_URL}{page}": [{"sha": n} for n in range(100)] for page in (1, 2)}
+    pages[f"{COMMITS_URL}3"] = [{"sha": n} for n in range(50)]
+
+    with pytest.raises(EnvironmentProblemError, match="250 commits or more"):
+        _api(pages).commits_of(9)
+
+
+def test_a_pull_request_with_fewer_commits_than_github_lists_is_read_whole() -> None:
+    pages = {f"{COMMITS_URL}{page}": [{"sha": n} for n in range(100)] for page in (1, 2)}
+    pages[f"{COMMITS_URL}3"] = [{"sha": n} for n in range(49)]
+
+    assert len(_api(pages).commits_of(9)) == 249
+
+
+def test_the_code_owners_team_is_found_or_the_run_stops() -> None:
+    team = "https://api.github.com/orgs/OpenAEV-Platform/teams/scenarios-maintainers"
+    gone = urllib.error.HTTPError("u", 404, "Not Found", None, None)  # type: ignore[arg-type]
+
+    _api({team: {"slug": "scenarios-maintainers"}}).check_team("scenarios-maintainers")
+    with pytest.raises(EnvironmentProblemError, match="cannot read the team scenarios-maintainers"):
+        _api({team: gone}).check_team("scenarios-maintainers")
+    with pytest.raises(EnvironmentProblemError, match="is not a team's name"):
+        _api({}).check_team("../x")
+
+
+@pytest.mark.parametrize(("state", "member"), [("active", True), ("pending", False)])
+def test_an_active_member_of_the_team_is_in_it(state: str, member: bool) -> None:
+    asked: list[urllib.request.Request] = []
+    pages = {f"{TEAM_URL}jdoe": {"state": state, "role": "member"}}
+
+    assert _api(pages, asked).is_in_team("scenarios-maintainers", "jdoe") is member
+    [request] = asked
+    assert request.get_header("Authorization") == f"Bearer {TOKEN}"
+
+
+def test_one_the_team_does_not_hold_is_told_by_a_404() -> None:
+    gone = urllib.error.HTTPError("u", 404, "Not Found", None, None)  # type: ignore[arg-type]
+
+    assert _api({f"{TEAM_URL}jdoe": gone}).is_in_team("scenarios-maintainers", "jdoe") is False
+
+
+@pytest.mark.parametrize(
+    ("answer", "said"),
+    [
+        (urllib.error.HTTPError("u", 403, "Forbidden", None, None), "HTTP 403"),  # type: ignore[arg-type]
+        (urllib.error.HTTPError("u", 302, "Found", None, None), "HTTP 302"),  # type: ignore[arg-type]
+        (urllib.error.URLError("down"), "cannot reach GitHub"),
+        ({"state": "unknown"}, "no known state"),
+        ([], "no known state"),
+    ],
+)
+def test_any_other_answer_on_the_team_stops_rather_than_guessing(answer: Any, said: str) -> None:
+    with pytest.raises(EnvironmentProblemError, match=said) as error:
+        _api({f"{TEAM_URL}jdoe": answer}).is_in_team("scenarios-maintainers", "jdoe")
+
+    assert TOKEN not in str(error.value)
+
+
+@pytest.mark.parametrize(("team", "login"), [("../x", "jdoe"), ("t", "JDoe"), ("t", "../x")])
+def test_a_team_or_login_out_of_their_shape_is_never_asked(team: str, login: str) -> None:
+    with pytest.raises(EnvironmentProblemError, match="is not a"):
+        _api({}).is_in_team(team, login)
+
+
 # A repository's default branch, and how a commit compares with it.
 
 UPSTREAM = "projectdiscovery/nuclei-templates"

@@ -23,19 +23,24 @@ the head of the default branch, whose changes were reviewed. Who starts it appro
    repository has none; otherwise the workflow stops.
 
 1. **Approvals.** `scenario-tools approvals` finds, for each entry, the pull request merged into
-   the default branch as the last commit that changed it, and those who approved what it
-   merged: an approval of its last commit, by the repository's owner, a member of the
-   organisation or a collaborator, that no later request for changes or dismissal of theirs
-   withdrew. Neither a bot nor the pull request's author approves. The approvals name the
-   commit they were collected at. It is the only job that reads more than the code: the pull
-   requests and their reviews, read only. A role on GitHub is no proof of write access: what
-   makes an approval count for a merge is the default branch's rules, which this check stands
-   behind, never in place of. It also gives each entry its origin: it finds the pull request
-   merged as the first commit that changed the entry, and asks GitHub whether its author is a
-   member of the organisation (`filigran`) or not (`community`, with the author as the
-   `contributor`). Most members are private, and `GITHUB_TOKEN` cannot read them: it asks with a
-   token of the release app that can only read the organisation's members. Any answer but
-   "member" or "not a member" stops the run: an origin is never guessed.
+   the default branch as the last commit that changed it, and those who approved what it merged:
+   an approval of its last commit, that no later request for changes or dismissal of theirs
+   withdrew, by an active member of the code owners' team (`scenarios-maintainers`, the team
+   `CODEOWNERS` names) who wrote or committed none of the pull request's commits. Neither a bot,
+   the pull request's author nor the agent's account approves. A pull request with a commit
+   GitHub has not verified, or of an address no account holds, has no approver: who wrote it
+   cannot be told. One with 250 commits or more, the most GitHub lists, stops the run. The team
+   is asked at the release, not at the review, and a team the token cannot read stops the run.
+   The role GitHub shows a reviewer is not asked: it shows a private member of the organisation
+   as a contributor. The approvals name the commit they were collected at. It is the only job
+   that reads more than the code: the pull requests, their reviews and their commits, read only.
+   It also gives each entry its origin: it finds the pull request merged as the first commit
+   that changed the entry, and asks GitHub whether its author is a member of the organisation
+   (`filigran`) or not (`community`, with the author as the `contributor`). Most members are
+   private, and `GITHUB_TOKEN` cannot read them: it asks with a token of the release app that
+   can only read the organisation's members, and asks the code owners' team with it too. Any
+   answer but "member" or "not a member" stops the run: an origin, or an approval, is never
+   guessed.
 2. **Two builds.** `scenario-tools build` runs on two runners, each from its own checkout of the
    commit, with those approvals; it refuses approvals collected at another commit. It runs the
    checks of `validate-payloads` on the catalogue first, then lists every payload version with
