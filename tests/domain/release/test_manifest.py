@@ -740,10 +740,22 @@ def _unapproved() -> dict[str, Any]:
 def test_approving_a_manifest_names_its_approver_and_changes_nothing_else() -> None:
     document = _unapproved()
 
-    approved = approved_manifest(document, "laugiov")
+    approved = approved_manifest(document, "laugiov", "manual")
 
-    assert approved == {**_unapproved(), "release_approver": "laugiov"}
+    assert approved == {**_unapproved(), "release_approver": "laugiov", "release_mode": "manual"}
     assert document == _unapproved()
+
+
+def test_an_automatic_release_says_so() -> None:
+    approved = approved_manifest(_unapproved(), "laugiov", "automatic")
+
+    assert approved["release_mode"] == "automatic"
+
+
+@pytest.mark.parametrize("mode", ["", "Manual", "auto", None])
+def test_a_release_mode_is_manual_or_automatic(mode: Any) -> None:
+    with pytest.raises(ValueError, match=r"^cannot approve it: the mode is manual or automatic$"):
+        approved_manifest(_unapproved(), "laugiov", mode)
 
 
 @pytest.mark.parametrize(
@@ -751,15 +763,16 @@ def test_approving_a_manifest_names_its_approver_and_changes_nothing_else() -> N
     [
         ([], "a manifest is an object"),
         ({**_unapproved(), "repository": "someone/else"}, "it is a manifest of another repository"),
-        ({**_unapproved(), "release_approver": "alice"}, "it already names its approver"),
+        ({**_unapproved(), "release_approver": "alice"}, "it is already approved"),
+        ({**_unapproved(), "release_mode": "manual"}, "it is already approved"),
     ],
 )
 def test_a_manifest_that_cannot_be_approved_is_refused(document: Any, why: str) -> None:
     with pytest.raises(ValueError, match=f"^cannot approve it: {re.escape(why)}$"):
-        approved_manifest(document, "laugiov")
+        approved_manifest(document, "laugiov", "manual")
 
 
 @pytest.mark.parametrize("login", ["", "Laugiov", "-alice", "alice--bob", "a" * 40, "al ice"])
 def test_the_approver_is_a_github_login_in_lower_case(login: str) -> None:
     with pytest.raises(ValueError, match="no GitHub login in lower case"):
-        approved_manifest(_unapproved(), login)
+        approved_manifest(_unapproved(), login, "manual")

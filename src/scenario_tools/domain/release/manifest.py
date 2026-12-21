@@ -346,19 +346,27 @@ def approvals_document(approvals: Approvals) -> dict[str, Any]:
     }
 
 
-def approved_manifest(document: object, approver: str) -> dict[str, Any]:
+# How a release was approved: started by hand, or published on a code owner's merge.
+RELEASE_MODES = ("manual", "automatic")
+
+
+def approved_manifest(document: object, approver: str, mode: str) -> dict[str, Any]:
     """``document``, the manifest of a release of this repository, naming ``approver``, a
-    GitHub login in lower case, as its release approver; the rest left as it is. A manifest is
-    approved once: one that already names its approver is refused, as is any other document."""
+    GitHub login in lower case, as its release approver, and ``mode``, one of
+    ``RELEASE_MODES``, as how it was approved; the rest left as it is. A manifest is approved
+    once: one that already names its approver or its mode is refused, as is any other
+    document."""
     if not isinstance(document, dict):
         raise ValueError("cannot approve it: a manifest is an object")
     if document.get("repository") != REPOSITORY:
         raise ValueError("cannot approve it: it is a manifest of another repository")
-    if "release_approver" in document:
-        raise ValueError("cannot approve it: it already names its approver")
+    if "release_approver" in document or "release_mode" in document:
+        raise ValueError("cannot approve it: it is already approved")
     if not is_github_login(approver):
         raise ValueError(f"cannot approve it: {approver!r} is no GitHub login in lower case")
-    return {**document, "release_approver": approver}
+    if mode not in RELEASE_MODES:
+        raise ValueError("cannot approve it: the mode is manual or automatic")
+    return {**document, "release_approver": approver, "release_mode": mode}
 
 
 def merged_before_review_from_document(document: object) -> frozenset[int]:

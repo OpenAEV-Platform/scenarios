@@ -18,7 +18,10 @@ A release is a `manifest.json` and, beside it, one import archive per scenario, 
 [`schemas/manifest.schema.json`](../schemas/manifest.schema.json). It names its `repository`, its
 `channel` (`edge` for every release, `stable` for those recommended to everyone), its name
 `release` (`MAJOR.YYMMDD.N`), `issued_at` (the time of the commit it is built from) and, once the
-release is approved, its `release_approver`. For each scenario it gives:
+release is approved, its `release_approver` and its `release_mode`: `manual` when a maintainer
+started the release, `automatic` when it was published on a code owner's merge, who is then its
+approver. Releases made before the mode was added carry none. The mode informs: never rely on
+it to accept or refuse a release. For each scenario it gives:
 
 - its `external_id`, which never changes from one version to the next, its `version` and its
   `status`;

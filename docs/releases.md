@@ -60,7 +60,7 @@ the head of the default branch, whose changes were reviewed. Who starts it appro
    release is approved.
 
 5. **Publication.** The one job allowed to write approves the release with the login of who
-   started the run (`scenario-tools approve`), verifies it again as approved
+   started the run (`scenario-tools approve`, which also names the mode, `manual`), verifies it again as approved
    (`verify --approved`), writes the channel's next pointer (`scenario-tools channel pointer`,
    refused unless it moves the channel forward), publishes the release, refused when its tag
    exists, reads it back and checks it against that pointer and as its consumers will, and then
