@@ -1,0 +1,25 @@
+pull_request: 407
+state: merged
+entry: scenarios/vulnerabilities/geoserver-cve-2026-129243
+first_commit: e384f87196353bdb10bb5478a0eb7e907716b67b
+merge_commit: e6f1864f4ba032bfd3e7e1f8388eb5f3c13b528c
+reasons:
+- reviewer: laugiov
+  rule: target-declared
+  quote: please add a `targets` entry for the manual target `host.example.com`, so the sheet lists it
+    under "Targets to fill in".
+  source: review
+  commit: e384f87196353bdb10bb5478a0eb7e907716b67b
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/407#pullrequestreview-6328987992
+- reviewer: laugiov
+  rule: version-stated
+  quote: Please align the OpenAEV version in the description (">=1.0.0") with `requires.openaev` (`>=3.261016.0`).
+  source: review
+  commit: e384f87196353bdb10bb5478a0eb7e907716b67b
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/407#pullrequestreview-6328987992
+- reviewer: laugiov
+  rule: other
+  quote: The raw `requires = {...}` line in the prerequisites can go too.
+  source: review
+  commit: e384f87196353bdb10bb5478a0eb7e907716b67b
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/407#pullrequestreview-6328987992

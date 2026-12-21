@@ -1,0 +1,27 @@
+pull_request: 403
+state: merged
+entry: scenarios/vulnerabilities/cve-2026-83548-sonicwall-sma1000-workplace-ssrf
+first_commit: 5a14c02f86967231779c00c3d5cd5f0ab110384a
+merge_commit: bc11608addaf7435821b3ff2c82af774ef4d3c36
+reasons:
+- reviewer: laugiov
+  rule: placeholder
+  quote: The description mentions a placeholder `{{sma1000_workplace_host}}`, but the inject targets `host.example.com`
+    and no such placeholder exists.
+  source: review
+  commit: 5a14c02f86967231779c00c3d5cd5f0ab110384a
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/403#pullrequestreview-6328987322
+- reviewer: laugiov
+  rule: target-declared
+  quote: add a `targets` entry for the manual target `host.example.com`, so the sheet lists it under "Targets
+    to fill in".
+  source: review
+  commit: 5a14c02f86967231779c00c3d5cd5f0ab110384a
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/403#pullrequestreview-6328987322
+- reviewer: laugiov
+  rule: version-stated
+  quote: please align the OpenAEV version in the description ("openaev >=1.18") with `requires.openaev`
+    (`>=3.261016.0`).
+  source: review
+  commit: 5a14c02f86967231779c00c3d5cd5f0ab110384a
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/403#pullrequestreview-6328987322

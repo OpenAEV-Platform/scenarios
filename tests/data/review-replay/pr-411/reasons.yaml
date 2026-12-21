@@ -1,0 +1,32 @@
+pull_request: 411
+state: merged
+entry: scenarios/vulnerabilities/cve-2025-5777-netscaler-citrixbleed-2-memory-overread
+first_commit: 011a349cd4510e64a2fe6fb93bd35930f8f6cb1c
+merge_commit: 62f7a69be3eb426f6c0a6219df8b8b1cd942cd73
+reasons:
+- reviewer: laugiov
+  rule: placeholder
+  quote: Please replace the leftover `{{NETSCALER_TARGET}}` placeholder (description and inject description)
+  source: review
+  commit: 011a349cd4510e64a2fe6fb93bd35930f8f6cb1c
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/411#pullrequestreview-6328988723
+- reviewer: laugiov
+  rule: target-declared
+  quote: please add a `targets` entry for the manual target `host.example.com`, so the sheet lists it
+    under "Targets to fill in".
+  source: review
+  commit: 011a349cd4510e64a2fe6fb93bd35930f8f6cb1c
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/411#pullrequestreview-6328988723
+- reviewer: laugiov
+  rule: version-stated
+  quote: Please align the OpenAEV version in the description (">=1.18.0") with `requires.openaev` (`>=3.261016.0`).
+  source: review
+  commit: 011a349cd4510e64a2fe6fb93bd35930f8f6cb1c
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/411#pullrequestreview-6328988723
+- reviewer: laugiov
+  rule: outcome-promise
+  quote: 'Please drop "Expectation: DETECTION (score 100)": with a manual target, a run records no expectation
+    result (see #422).'
+  source: review
+  commit: 011a349cd4510e64a2fe6fb93bd35930f8f6cb1c
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/411#pullrequestreview-6328988723

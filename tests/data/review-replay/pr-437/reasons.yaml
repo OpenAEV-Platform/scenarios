@@ -1,0 +1,26 @@
+pull_request: 437
+state: open
+entry: scenarios/vulnerabilities/google-chrome-cve-2026-125350
+first_commit: dccec10895f6ece415f8de62568173b178d469a4
+reasons:
+- reviewer: laugiov
+  rule: other
+  quote: Please list the agent executor in `requires.executors`, and add a `targets` entry for the asset
+    group of endpoints to bind.
+  source: review
+  commit: dccec10895f6ece415f8de62568173b178d469a4
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/437#pullrequestreview-6339412770
+- reviewer: laugiov
+  rule: version-stated
+  quote: Please align the OpenAEV version in the description ("openaev >= 1.18") with `requires.openaev`
+    (`>=3.261016.0`).
+  source: review
+  commit: dccec10895f6ece415f8de62568173b178d469a4
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/437#pullrequestreview-6339412770
+- reviewer: laugiov
+  rule: other
+  quote: The description says T1518 is the emulated action, but the entry and the payloads use T1082,
+    and the payload descriptions say "T1518 not present in tenant".
+  source: review
+  commit: dccec10895f6ece415f8de62568173b178d469a4
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/437#pullrequestreview-6339412770

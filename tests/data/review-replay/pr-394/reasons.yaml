@@ -1,0 +1,44 @@
+pull_request: 394
+state: open
+entry: scenarios/vulnerabilities/cve-2026-75650-adobe-commerce-template-injection-rce
+first_commit: 6c44d94ab554ee169a1bcfd8fa5204e9b695e13e
+reasons:
+- reviewer: laugiov
+  rule: other
+  quote: 'The description says the only side effect is reverted. It is not: the probe writes PHP into
+    `var/log/system.log`, and the cleanup rewrites the whole file'
+  source: review
+  commit: 6c44d94ab554ee169a1bcfd8fa5204e9b695e13e
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/394#pullrequestreview-6301165631
+- reviewer: laugiov
+  rule: target-declared
+  quote: The sheet says there is no target to fill in, but the inject scans the manual target `host.example.com`.
+  source: review
+  commit: 6c44d94ab554ee169a1bcfd8fa5204e9b695e13e
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/394#pullrequestreview-6301165631
+- reviewer: laugiov
+  rule: version-stated
+  quote: The description gives OpenAEV >= 1.11, while `requires.openaev` is >=3.261016.0.
+  source: review
+  commit: 6c44d94ab554ee169a1bcfd8fa5204e9b695e13e
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/394#pullrequestreview-6301165631
+- reviewer: laugiov
+  rule: other
+  quote: '`scenario_subtitle` still says "Inert", while the check runs PHP on a vulnerable store and rewrites
+    `system.log`.'
+  source: review
+  commit: eff553a7fb77f8d2b0286d2e05febf96750489ca
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/394#pullrequestreview-6327821760
+- reviewer: laugiov
+  rule: target-declared
+  quote: The `targets` entry is gone (the sheet says "None" again)
+  source: review
+  commit: e2ed9f144d5dccc2a6f6703cbd4f471d1daf1428
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/394#pullrequestreview-6339410242
+- reviewer: laugiov
+  rule: other
+  quote: The new sentence says the template is "tagged oast and intrusive", but its tags are `cve,cve2026,magento,adobe-commerce,ssti,rce,oast,kev,vkev`
+    (line 32), with no `intrusive`.
+  source: review
+  commit: e2ed9f144d5dccc2a6f6703cbd4f471d1daf1428
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/394#pullrequestreview-6339410242

@@ -1,0 +1,626 @@
+{
+  "export_version": 1,
+  "scenario_articles": [],
+  "scenario_challenges": [],
+  "scenario_channels": [],
+  "scenario_documents": [],
+  "scenario_information": {
+    "scenario_category": "vulnerability-exploitation",
+    "scenario_default_kill_chain": null,
+    "scenario_dependencies": null,
+    "scenario_description": "Detects CVE-2026-63030 (WordPress Core REST API batch route confusion, pre-auth; CISA KEV, CVSS 9.8, SSVC Act) on a target web host. ATT&CK: T1190 Exploit Public-Facing Application. Affected: WordPress core 6.9.0-6.9.4 and 7.0.0-7.0.1 (fixed in 6.9.5 / 7.0.2).\n\nCheck: one Nuclei TEMPLATES Scan inject using the official projectdiscovery/nuclei-templates template http/cves/2026/CVE-2026-63030.yaml pinned to commit eb2fee2700b9d3ead45e22170700d2a358055b94. The template sends a GET to fingerprint WordPress, then one POST of a malformed nested batch request to /?rest_route=/batch/v1, and matches only on HTTP 207 plus the parse_path_failed / block_cannot_read / rest_batch_not_allowed error codes. Template review: not tagged intrusive, no OAST, no state change, no SQL, no timing oracle; the nested inner request is unauthenticated and expected to be refused.\n\nTarget: the inject has one manual target, host.example.com. Before running the scenario, replace it with the URL of a WordPress site that you own or are authorized to test.\n\nPrerequisites: OpenAEV >=3.261016.0, Community Edition, injector openaev_nuclei, no executor (server-side, no agent needed).",
+    "scenario_documents": [],
+    "scenario_id": "132e136e-0a0e-5818-b570-7733c976546c",
+    "scenario_lessons_anonymized": false,
+    "scenario_lessons_enabled": false,
+    "scenario_mail_from": "simulation@example.org",
+    "scenario_main_focus": "incident-response",
+    "scenario_message_footer": null,
+    "scenario_message_header": null,
+    "scenario_name": "WordPress Core REST Batch Route-Confusion Pre-Auth - Nuclei Detection (CVE-2026-63030)",
+    "scenario_severity": "critical",
+    "scenario_subtitle": "Non-intrusive detection of vulnerable WordPress core 6.9.0-6.9.4 / 7.0.0-7.0.1 (T1190)",
+    "scenario_tags": [
+      "e12c82a2-9d42-5f52-b6fe-fa4222c655ae",
+      "f97bf70c-5d2d-5734-a2cd-4759ec3a608f",
+      "610f9bf5-ad0d-5484-94b3-fb35c7b61201",
+      "35ce8765-6787-54a3-8a6a-757b9f82c28b"
+    ]
+  },
+  "scenario_injects": [
+    {
+      "inject_all_teams": false,
+      "inject_city": null,
+      "inject_content": {
+        "expectations": [
+          {
+            "expectation_description": "",
+            "expectation_expectation_group": false,
+            "expectation_expected_security_platform_types": [
+              "NDR",
+              "SIEM",
+              "XDR"
+            ],
+            "expectation_is_multi_selectable": false,
+            "expectation_is_predefined": true,
+            "expectation_name": "Detection",
+            "expectation_score": 100,
+            "expectation_type": "DETECTION"
+          }
+        ],
+        "obfuscator": "plain-text",
+        "target_property_selector": "hostname",
+        "target_selector": "manual",
+        "targets": "host.example.com",
+        "template_url": "https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/eb2fee2700b9d3ead45e22170700d2a358055b94/http/cves/2026/CVE-2026-63030.yaml"
+      },
+      "inject_country": null,
+      "inject_depends_duration": 0,
+      "inject_depends_on": [],
+      "inject_description": "Official Nuclei template (SHA-pinned) fingerprints WordPress then sends one malformed nested batch POST to /?rest_route=/batch/v1; matches 207 + error codes only. Non-intrusive.",
+      "inject_documents": [],
+      "inject_enabled": true,
+      "inject_id": "3bf30254-22da-5cc3-a017-b847d02bba6d",
+      "inject_injector_contract": {
+        "convertedContent": {
+          "config": {
+            "color_dark": "#ff5722",
+            "color_light": "#ff5722",
+            "expose": true,
+            "label": {
+              "en": "Nuclei Scan",
+              "fr": "Nuclei Scan"
+            },
+            "type": "openaev_nuclei"
+          },
+          "contract_attack_patterns_external_ids": [
+            "T1595.002"
+          ],
+          "contract_id": "2e7fc079-4531-4444-4444-928fe4a2fc0b",
+          "contract_vulnerability_external_ids": [],
+          "domains": [
+            {
+              "domain_color": "#009933",
+              "domain_name": "Network"
+            }
+          ],
+          "external_id": null,
+          "fields": [
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": {
+                "asset-groups": "Asset groups",
+                "assets": "Assets",
+                "manual": "Manual"
+              },
+              "defaultValue": [
+                "asset-groups"
+              ],
+              "key": "target_selector",
+              "label": "Type of targets",
+              "linkedFields": [],
+              "mandatory": true,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "select",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "assets",
+              "label": "Targeted assets",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [
+                "target_selector"
+              ],
+              "mandatoryConditionValues": {
+                "target_selector": "assets"
+              },
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "asset",
+              "visibleConditionFields": [
+                "target_selector"
+              ],
+              "visibleConditionValues": {
+                "target_selector": "assets"
+              }
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "asset_groups",
+              "label": "Targeted asset groups",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [
+                "target_selector"
+              ],
+              "mandatoryConditionValues": {
+                "target_selector": "asset-groups"
+              },
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "asset-group",
+              "visibleConditionFields": [
+                "target_selector"
+              ],
+              "visibleConditionValues": {
+                "target_selector": "asset-groups"
+              }
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": {
+                "automatic": "Automatic",
+                "hostname": "Hostname",
+                "local_ip": "Local IP (first)",
+                "seen_ip": "Seen IP"
+              },
+              "defaultValue": [
+                "automatic"
+              ],
+              "key": "target_property_selector",
+              "label": "Targeted assets property",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [
+                "target_selector"
+              ],
+              "mandatoryConditionValues": {
+                "target_selector": [
+                  "assets",
+                  "asset-groups"
+                ]
+              },
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "select",
+              "visibleConditionFields": [
+                "target_selector"
+              ],
+              "visibleConditionValues": {
+                "target_selector": [
+                  "assets",
+                  "asset-groups"
+                ]
+              }
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "defaultValue": "",
+              "key": "targets",
+              "label": "Manual targets (comma-separated)",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [
+                "target_selector"
+              ],
+              "mandatoryConditionValues": {
+                "target_selector": "manual"
+              },
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": [
+                "target_selector"
+              ],
+              "visibleConditionValues": {
+                "target_selector": "manual"
+              }
+            },
+            {
+              "argumentType": null,
+              "availableExpectations": [
+                {
+                  "expectation_description": "",
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "NDR",
+                    "SIEM",
+                    "XDR"
+                  ],
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Detection",
+                  "expectation_score": 100,
+                  "expectation_type": "DETECTION"
+                },
+                {
+                  "expectation_description": "",
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "NDR",
+                    "SIEM",
+                    "XDR"
+                  ],
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Logging",
+                  "expectation_score": 100,
+                  "expectation_type": "LOGGING"
+                },
+                {
+                  "expectation_description": "",
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "NDR",
+                    "XDR"
+                  ],
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Prevention",
+                  "expectation_score": 100,
+                  "expectation_type": "PREVENTION"
+                },
+                {
+                  "expectation_description": "",
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_score": 100,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "expectations",
+              "label": "Expectations",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "predefinedExpectations": [
+                {
+                  "expectation_description": "",
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "NDR",
+                    "SIEM",
+                    "XDR"
+                  ],
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Detection",
+                  "expectation_score": 100,
+                  "expectation_type": "DETECTION"
+                },
+                {
+                  "expectation_description": "",
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "NDR",
+                    "SIEM",
+                    "XDR"
+                  ],
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Logging",
+                  "expectation_score": 100,
+                  "expectation_type": "LOGGING"
+                },
+                {
+                  "expectation_description": "",
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "NDR",
+                    "XDR"
+                  ],
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Prevention",
+                  "expectation_score": 100,
+                  "expectation_type": "PREVENTION"
+                },
+                {
+                  "expectation_description": "",
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_score": 100,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "readOnly": false,
+              "type": "expectation",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "defaultValue": "",
+              "key": "template",
+              "label": "Manual template path (-t)",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "defaultValue": "",
+              "key": "template_url",
+              "label": "Template URL (fetched to a local file)",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "defaultValue": "",
+              "key": "options",
+              "label": "Options",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "defaultValue": "",
+              "key": "scan_timeout_seconds",
+              "label": "Scan time limit in seconds (empty: deployment default)",
+              "linkedFields": [],
+              "mandatory": false,
+              "mandatoryConditionFields": [],
+              "mandatoryConditionValues": [],
+              "mandatoryGroups": [],
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": [],
+              "visibleConditionValues": []
+            }
+          ],
+          "is_atomic_testing": true,
+          "label": {
+            "en": "Nuclei - TEMPLATES Scan",
+            "fr": "Nuclei - Scan TEMPLATES"
+          },
+          "manual": false,
+          "outputs": [
+            {
+              "field": "expectation_signatures",
+              "isFindingCompatible": true,
+              "isMultiple": true,
+              "labels": [
+                "nuclei"
+              ],
+              "type": "expectation_signature"
+            },
+            {
+              "field": "cve",
+              "isFindingCompatible": true,
+              "isMultiple": true,
+              "labels": [
+                "nuclei"
+              ],
+              "type": "cve"
+            },
+            {
+              "field": "others",
+              "isFindingCompatible": true,
+              "isMultiple": true,
+              "labels": [
+                "nuclei"
+              ],
+              "type": "text"
+            },
+            {
+              "field": "action_output",
+              "isFindingCompatible": false,
+              "isMultiple": false,
+              "labels": [
+                "nuclei"
+              ],
+              "type": "action_output"
+            }
+          ],
+          "platforms": [],
+          "variables": [
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.id",
+                  "label": "Id of the user in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.email",
+                  "label": "Email of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.firstname",
+                  "label": "Firstname of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lastname",
+                  "label": "Lastname of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lang",
+                  "label": "Lang of the user",
+                  "type": "String"
+                }
+              ],
+              "key": "user",
+              "label": "User that will receive the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.id",
+                  "label": "Id of the exercise in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.name",
+                  "label": "Name of the exercise",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.description",
+                  "label": "Description of the exercise",
+                  "type": "String"
+                }
+              ],
+              "key": "exercise",
+              "label": "Exercise of the current injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "n",
+              "children": [],
+              "key": "teams",
+              "label": "List of team name for the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "player_uri",
+              "label": "Player interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "challenges_uri",
+              "label": "Challenges interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "scoreboard_uri",
+              "label": "Scoreboard interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "lessons_uri",
+              "label": "Lessons learned interface platform link",
+              "type": "String"
+            }
+          ]
+        },
+        "injector_contract_arch": null,
+        "injector_contract_atomic_testing": true,
+        "injector_contract_attack_patterns": [],
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#ff5722\",\"color_light\":\"#ff5722\",\"expose\":true,\"label\":{\"en\":\"Nuclei Scan\",\"fr\":\"Nuclei Scan\"},\"type\":\"openaev_nuclei\"},\"contract_attack_patterns_external_ids\":[\"T1595.002\"],\"contract_id\":\"2e7fc079-4531-4444-4444-928fe4a2fc0b\",\"contract_vulnerability_external_ids\":[],\"domains\":[{\"domain_color\":\"#009933\",\"domain_name\":\"Network\"}],\"external_id\":null,\"fields\":[{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":{\"asset-groups\":\"Asset groups\",\"assets\":\"Assets\",\"manual\":\"Manual\"},\"defaultValue\":[\"asset-groups\"],\"key\":\"target_selector\",\"label\":\"Type of targets\",\"linkedFields\":[],\"mandatory\":true,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"select\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Targeted assets\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[\"target_selector\"],\"mandatoryConditionValues\":{\"target_selector\":\"assets\"},\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":[\"target_selector\"],\"visibleConditionValues\":{\"target_selector\":\"assets\"}},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Targeted asset groups\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[\"target_selector\"],\"mandatoryConditionValues\":{\"target_selector\":\"asset-groups\"},\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":[\"target_selector\"],\"visibleConditionValues\":{\"target_selector\":\"asset-groups\"}},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":{\"automatic\":\"Automatic\",\"hostname\":\"Hostname\",\"local_ip\":\"Local IP (first)\",\"seen_ip\":\"Seen IP\"},\"defaultValue\":[\"automatic\"],\"key\":\"target_property_selector\",\"label\":\"Targeted assets property\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[\"target_selector\"],\"mandatoryConditionValues\":{\"target_selector\":[\"assets\",\"asset-groups\"]},\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"select\",\"visibleConditionFields\":[\"target_selector\"],\"visibleConditionValues\":{\"target_selector\":[\"assets\",\"asset-groups\"]}},{\"argumentType\":null,\"cardinality\":\"1\",\"defaultValue\":\"\",\"key\":\"targets\",\"label\":\"Manual targets (comma-separated)\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[\"target_selector\"],\"mandatoryConditionValues\":{\"target_selector\":\"manual\"},\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":[\"target_selector\"],\"visibleConditionValues\":{\"target_selector\":\"manual\"}},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":\"\",\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"NDR\",\"SIEM\",\"XDR\"],\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_score\":100,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":\"\",\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"NDR\",\"SIEM\",\"XDR\"],\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Logging\",\"expectation_score\":100,\"expectation_type\":\"LOGGING\"},{\"expectation_description\":\"\",\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"NDR\",\"XDR\"],\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_score\":100,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":\"\",\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Not vulnerable\",\"expectation_score\":100,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"predefinedExpectations\":[{\"expectation_description\":\"\",\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"NDR\",\"SIEM\",\"XDR\"],\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_score\":100,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":\"\",\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"NDR\",\"SIEM\",\"XDR\"],\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Logging\",\"expectation_score\":100,\"expectation_type\":\"LOGGING\"},{\"expectation_description\":\"\",\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"NDR\",\"XDR\"],\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_score\":100,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":\"\",\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Not vulnerable\",\"expectation_score\":100,\"expectation_type\":\"VULNERABILITY\"}],\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"cardinality\":\"1\",\"defaultValue\":\"\",\"key\":\"template\",\"label\":\"Manual template path (-t)\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"cardinality\":\"1\",\"defaultValue\":\"\",\"key\":\"template_url\",\"label\":\"Template URL (fetched to a local file)\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"cardinality\":\"1\",\"defaultValue\":\"\",\"key\":\"options\",\"label\":\"Options\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]},{\"argumentType\":null,\"cardinality\":\"1\",\"defaultValue\":\"\",\"key\":\"scan_timeout_seconds\",\"label\":\"Scan time limit in seconds (empty: deployment default)\",\"linkedFields\":[],\"mandatory\":false,\"mandatoryConditionFields\":[],\"mandatoryConditionValues\":[],\"mandatoryGroups\":[],\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":[],\"visibleConditionValues\":[]}],\"is_atomic_testing\":true,\"label\":{\"en\":\"Nuclei - TEMPLATES Scan\",\"fr\":\"Nuclei - Scan TEMPLATES\"},\"manual\":false,\"outputs\":[{\"field\":\"expectation_signatures\",\"isFindingCompatible\":true,\"isMultiple\":true,\"labels\":[\"nuclei\"],\"type\":\"expectation_signature\"},{\"field\":\"cve\",\"isFindingCompatible\":true,\"isMultiple\":true,\"labels\":[\"nuclei\"],\"type\":\"cve\"},{\"field\":\"others\",\"isFindingCompatible\":true,\"isMultiple\":true,\"labels\":[\"nuclei\"],\"type\":\"text\"},{\"field\":\"action_output\",\"isFindingCompatible\":false,\"isMultiple\":false,\"labels\":[\"nuclei\"],\"type\":\"action_output\"}],\"platforms\":[],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"Firstname of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Lastname of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Lang of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the exercise in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the exercise\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the exercise\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team name for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_custom": false,
+        "injector_contract_domains": [
+          "4ca2b500-a91d-5044-9135-578d92423482"
+        ],
+        "injector_contract_execution_threshold_minutes": null,
+        "injector_contract_external_id": null,
+        "injector_contract_id": "2e7fc079-4531-4444-4444-928fe4a2fc0b",
+        "injector_contract_import_available": false,
+        "injector_contract_injector_type": "openaev_nuclei",
+        "injector_contract_labels": {
+          "en": "Nuclei - TEMPLATES Scan",
+          "fr": "Nuclei - Scan TEMPLATES"
+        },
+        "injector_contract_manual": false,
+        "injector_contract_needs_executor": false,
+        "injector_contract_payload": null,
+        "injector_contract_payload_status": null,
+        "injector_contract_platforms": [],
+        "injector_contract_providing": [
+          "action_output",
+          "cve",
+          "expectation_signature",
+          "text"
+        ],
+        "injector_contract_tags": [],
+        "injector_contract_vulnerabilities": []
+      },
+      "inject_tags": [],
+      "inject_teams": [],
+      "inject_title": "1. Detect CVE-2026-63030 with the upstream Nuclei template"
+    }
+  ],
+  "scenario_organizations": [],
+  "scenario_tags": [
+    {
+      "tag_color": "#8b5cf6",
+      "tag_id": "35ce8765-6787-54a3-8a6a-757b9f82c28b",
+      "tag_name": "ai generated"
+    },
+    {
+      "tag_color": "#00b1ff",
+      "tag_id": "610f9bf5-ad0d-5484-94b3-fb35c7b61201",
+      "tag_name": "cve-2026-63030"
+    },
+    {
+      "tag_color": "#ff0019",
+      "tag_id": "e12c82a2-9d42-5f52-b6fe-fa4222c655ae",
+      "tag_name": "vulnerability"
+    },
+    {
+      "tag_color": "#ff8c00",
+      "tag_id": "f97bf70c-5d2d-5734-a2cd-4759ec3a608f",
+      "tag_name": "requires:openaev_nuclei"
+    }
+  ],
+  "scenario_teams": [],
+  "scenario_users": [],
+  "scenario_variables": []
+}

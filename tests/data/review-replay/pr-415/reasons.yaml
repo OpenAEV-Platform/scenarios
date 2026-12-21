@@ -1,0 +1,19 @@
+pull_request: 415
+state: merged
+entry: scenarios/vulnerabilities/cve-2026-20131-cisco-fmc-deserialization-rce
+first_commit: c73aa6fa4a3f206b3dc701e580b7d877e1615156
+merge_commit: b037d7d4a1ca08b6105679bccde576e3de1cee99
+reasons:
+- reviewer: laugiov
+  rule: target-declared
+  quote: please add a `targets` entry for the manual target `host.example.com`, so the sheet lists it
+    under "Targets to fill in"
+  source: review
+  commit: c73aa6fa4a3f206b3dc701e580b7d877e1615156
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/415#pullrequestreview-6328989336
+- reviewer: laugiov
+  rule: version-stated
+  quote: Please align the OpenAEV version in the description (">=1.18") with `requires.openaev` (`>=3.261016.0`).
+  source: review
+  commit: c73aa6fa4a3f206b3dc701e580b7d877e1615156
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/415#pullrequestreview-6328989336
