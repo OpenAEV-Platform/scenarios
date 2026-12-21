@@ -65,6 +65,8 @@ def _run(
     pulls: dict[str, Any] | None = None,
     reviews: dict[int, Any] | None = None,
     members: frozenset[str] = frozenset({"author"}),
+    owners: frozenset[str] = frozenset({"alice"}),
+    committed: tuple[str, ...] = (),
     **env: str,
 ) -> tuple[Any, list[tuple[str, str]]]:
     made: list[tuple[str, str]] = []
@@ -85,6 +87,23 @@ def _run(
         def is_member(self, login: str) -> bool:
             assert self._token == MEMBERS  # the members, with the token that reads them only
             return login in members
+
+        def commits_of(self, number: int) -> Any:
+            assert self._token == TOKEN
+            verified = {"verification": {"verified": True}}
+            return [
+                {"author": {"login": login}, "committer": {"login": login}, "commit": verified}
+                for login in committed
+            ]
+
+        def check_team(self, team: str) -> None:
+            assert self._token == MEMBERS
+            assert team == "scenarios-maintainers"
+
+        def is_in_team(self, team: str, login: str) -> bool:
+            assert self._token == MEMBERS  # the team, with the token that reads private members
+            assert team == "scenarios-maintainers"
+            return login in owners
 
     patch_interface(monkeypatch, "HttpGitHub", GitHub)
     environment = {"GITHUB_TOKEN": TOKEN, "MEMBERS_TOKEN": MEMBERS, **env}
@@ -111,6 +130,44 @@ def test_the_approvals_of_every_entry_are_written_for_build(
     assert made == [(TOKEN, REPOSITORY), (MEMBERS, REPOSITORY)]
     assert TOKEN not in result.output
     assert MEMBERS not in result.output
+
+
+def test_an_approval_by_one_out_of_the_code_owners_team_is_not_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, commit = _repository(tmp_path)
+    out = tmp_path / "approvals.json"
+
+    result, _ = _run(
+        monkeypatch,
+        root,
+        out,
+        {commit: [_pull(123, commit)]},
+        {123: [APPROVAL]},
+        owners=frozenset(),
+    )
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(out.read_bytes())["entries"][EASM]["approvers"] == []
+
+
+def test_a_code_owner_who_committed_to_the_pull_request_is_not_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, commit = _repository(tmp_path)
+    out = tmp_path / "approvals.json"
+
+    result, _ = _run(
+        monkeypatch,
+        root,
+        out,
+        {commit: [_pull(123, commit)]},
+        {123: [APPROVAL]},
+        committed=("Alice",),
+    )
+
+    assert result.exit_code == 0, result.output
+    assert json.loads(out.read_bytes())["entries"][EASM]["approvers"] == []
 
 
 def test_an_entry_first_brought_by_one_who_is_no_member_is_of_the_community(
@@ -207,7 +264,11 @@ def test_more_approvers_than_a_release_lists_writes_nothing(
     reviews = [dict(APPROVAL, user={"login": f"user{n}", "type": "User"}) for n in range(11)]
     out = tmp_path / "approvals.json"
 
-    result, _ = _run(monkeypatch, root, out, {commit: [_pull(123, commit)]}, {123: reviews})
+    owners = frozenset(f"user{n}" for n in range(11))
+
+    result, _ = _run(
+        monkeypatch, root, out, {commit: [_pull(123, commit)]}, {123: reviews}, owners=owners
+    )
 
     assert result.exit_code == 3, result.output
     assert "at most 10 approvers" in result.output

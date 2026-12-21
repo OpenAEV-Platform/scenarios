@@ -63,6 +63,7 @@ from scenario_tools.domain.release.manifest import (
     merged_before_review_from_document,
     previous_release,
 )
+from scenario_tools.domain.release.pull_requests import CODE_OWNERS
 from scenario_tools.domain.shared.canonical import jcs
 from scenario_tools.domain.shared.finding import Finding, Report, Severity
 from scenario_tools.domain.verification.payload_references import HeldVersions, PayloadReference
@@ -105,10 +106,11 @@ def _previous(path: Path, schema: JsonSchemaValidator) -> PreviousRelease:
 def approvals_command(ctx: click.Context, repo: Path, out: Path) -> None:
     """Write to --out, a new file outside the repository, who approved the last change of every
     entry of the checkout at --repo, as build reads it: the pull request merged into the
-    default branch as the last commit that changed the entry, and those who approved what it
-    merged, asked of GitHub with the token in GITHUB_TOKEN; and the entry's origin, whether the
-    author of the pull request merged as its first commit is a member of the organisation,
-    asked with the token in MEMBERS_TOKEN, which reads its private members."""
+    default branch as the last commit that changed the entry, and the code owners who approved
+    what it merged without committing to it, asked of GitHub with the token in GITHUB_TOKEN; and
+    the entry's origin, whether the author of the pull request merged as its first commit is a
+    member of the organisation. The organisation and its code owners' team are asked with the
+    token in MEMBERS_TOKEN, which reads their private members."""
     root = Path(os.path.realpath(repo))
     out = _output(out, root, directory=False)
 
@@ -129,6 +131,7 @@ def approvals_command(ctx: click.Context, repo: Path, out: Path) -> None:
             )
         github = HttpGitHub(token, REPOSITORY)
         organisation = HttpGitHub(members_token, REPOSITORY)
+        organisation.check_team(CODE_OWNERS)
         source = RepositoryEntries(root, strict=True)
         commit = head_commit(root)
         found = collect_approvals(
@@ -140,6 +143,8 @@ def approvals_command(ctx: click.Context, repo: Path, out: Path) -> None:
             pulls_of=github.pulls_of,
             reviews_of=github.reviews_of,
             is_member=organisation.is_member,
+            commits_of=github.commits_of,
+            is_code_owner=lambda login: organisation.is_in_team(CODE_OWNERS, login),
         )
         document = approvals_document(found)
         try:

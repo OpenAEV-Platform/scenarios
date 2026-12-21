@@ -1,7 +1,8 @@
 """GitHub's API, read with the standard library, for what the workflows ask of it: the pull
-requests a commit was merged by, the reviews of a pull request, and whether someone is a member
-of the organisation that owns the repository, for a release; a repository's default branch, and
-whether a commit is on it, for the Nuclei templates an entry fetches.
+requests a commit was merged by, the reviews and commits of a pull request, and whether someone
+is a member of the organisation that owns the repository, or of one of its teams, for a
+release; a repository's default branch, and whether a commit is on it, for the Nuclei templates
+an entry fetches.
 
 Only ``api.github.com``, over HTTPS, with the token the workflow gives; a redirect is never
 followed, as the token would go with it. Answers are read within a limit, each read within a
@@ -34,6 +35,8 @@ _BRANCH = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]{0,254}")  # one plain name, n
 # follows the branch, or one off it.
 COMPARED = frozenset({"identical", "behind", "ahead", "diverged"})
 _HITS = 5  # search hits read for a commit: a commit is the head of one pull request, rarely more
+_COMMITS = 250  # the most commits GitHub lists of a pull request
+_TEAM = re.compile(r"[a-z0-9][a-z0-9_-]{0,99}")
 
 OpenUrl = Callable[[urllib.request.Request, float], Any]
 
@@ -157,6 +160,54 @@ class HttpGitHub:
         raise EnvironmentProblemError(
             f"pull request #{number} has more than {_PAGE * _PAGES} reviews: it cannot be read"
         )
+
+    def commits_of(self, number: int) -> list[Any]:
+        """The commits of the pull request ``number``, every page of them. GitHub lists 250 at
+        most: a pull request with as many is refused, its other commits never guessed."""
+        if type(number) is not int or number < 1:
+            raise EnvironmentProblemError(f"{number!r} is not a pull request number")
+        commits: list[Any] = []
+        what = f"the commits of pull request #{number}"
+        for page in range(1, _COMMITS // _PAGE + 2):
+            found = self._get(f"pulls/{number}/commits?per_page={_PAGE}&page={page}", what)
+            commits += found
+            if len(found) < _PAGE or len(commits) >= _COMMITS:
+                break
+        if len(commits) >= _COMMITS:
+            raise EnvironmentProblemError(
+                f"pull request #{number} has {_COMMITS} commits or more: they cannot be read"
+            )
+        return commits
+
+    def check_team(self, team: str) -> None:
+        """Stop unless ``team``, a team of the organisation that owns the repository, is one
+        the token can read: a 404 on a membership would otherwise say "not in it" of all."""
+        if not _TEAM.fullmatch(team):
+            raise EnvironmentProblemError(f"{team!r} is not a team's name")
+        organisation = self._repository.split("/")[0]
+        what = f"the team {team} of {organisation}"
+        found = self._read_url(f"{API}/orgs/{organisation}/teams/{team}", what, may_miss=True)
+        if not isinstance(found, dict):
+            raise EnvironmentProblemError(f"cannot read {what}: no such team for the token")
+
+    def is_in_team(self, team: str, login: str) -> bool:
+        """Whether ``login``, a GitHub login in lower case, is an active member of ``team``, a
+        team of the organisation that owns the repository; a pending invitation is not. Any
+        answer but a membership or a 404 stops rather than guessing."""
+        if not _TEAM.fullmatch(team):
+            raise EnvironmentProblemError(f"{team!r} is not a team's name")
+        if not is_github_login(login):
+            raise EnvironmentProblemError(f"{login!r} is not a GitHub login in lower case")
+        organisation = self._repository.split("/")[0]
+        what = f"whether {login} is in the team {team} of {organisation}"
+        url = f"{API}/orgs/{organisation}/teams/{team}/memberships/{login}"
+        found = self._read_url(url, what, may_miss=True)
+        if found is None:
+            return False
+        state: object = found.get("state") if isinstance(found, dict) else None
+        if state not in ("active", "pending"):
+            raise EnvironmentProblemError(f"GitHub's answer for {what} gives no known state")
+        return state == "active"
 
     def is_member(self, login: str) -> bool:
         """Whether ``login``, a GitHub login in lower case, is a member of the organisation that

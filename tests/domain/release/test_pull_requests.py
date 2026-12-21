@@ -1,12 +1,16 @@
 """Who approved a pull request, and which pull request brought a commit, from what GitHub says."""
 
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from scenario_tools.domain.release.pull_requests import (
+    AGENT,
+    CODE_OWNERS,
     MergedPullRequest,
     approvers_from_reviews,
+    committers_from_commits,
     merged_pull_request,
 )
 
@@ -14,6 +18,7 @@ COMMIT = "a" * 40
 HEAD = "c" * 40
 REPOSITORY = "OpenAEV-Platform/scenarios"
 PULL = MergedPullRequest(9, HEAD, "author")
+NOBODY: frozenset[str] = frozenset()
 
 
 def _review(
@@ -61,7 +66,7 @@ def test_an_approver_is_one_whose_last_decisive_review_of_the_merged_head_approv
         _review("frank", "APPROVED"),  # approved again
     ]
 
-    assert approvers_from_reviews(reviews, PULL) == ("alice", "carol", "frank")
+    assert approvers_from_reviews(reviews, PULL, NOBODY) == ("alice", "carol", "frank")
 
 
 def test_a_request_for_changes_submitted_after_an_approval_withdraws_it_whatever_it_reviewed() -> (
@@ -75,28 +80,40 @@ def test_a_request_for_changes_submitted_after_an_approval_withdraws_it_whatever
         _review("bob", "DISMISSED", commit="b" * 40),
     ]
 
-    assert approvers_from_reviews(reviews, PULL) == ()
+    assert approvers_from_reviews(reviews, PULL, NOBODY) == ()
 
 
 def test_an_approval_of_an_earlier_head_no_longer_counts() -> None:
     """What was approved is not what was merged: a push since leaves it out."""
     reviews = [_review("alice", "APPROVED", commit="b" * 40), _review("bob", "APPROVED")]
 
-    assert approvers_from_reviews(reviews, PULL) == ("bob",)
+    assert approvers_from_reviews(reviews, PULL, NOBODY) == ("bob",)
 
 
-@pytest.mark.parametrize("association", ["CONTRIBUTOR", "FIRST_TIMER", "NONE", "MANNEQUIN"])
-def test_only_one_with_a_role_in_the_repository_approves(association: str) -> None:
-    reviews = [_review("alice", "APPROVED", association=association)]
+@pytest.mark.parametrize("association", ["CONTRIBUTOR", "MEMBER", "NONE", None])
+def test_the_role_github_shows_decides_nothing(association: str | None) -> None:
+    """GitHub shows a private member of the organisation as a contributor: the code owners'
+    team, which the caller asks, decides who approves."""
+    review = _review("alice", "APPROVED")
+    if association is None:
+        del review["author_association"]
+    else:
+        review["author_association"] = association
 
-    assert approvers_from_reviews(reviews, PULL) == ()
+    assert approvers_from_reviews([review], PULL, NOBODY) == ("alice",)
 
 
-@pytest.mark.parametrize("association", ["OWNER", "MEMBER", "COLLABORATOR"])
-def test_an_owner_a_member_or_a_collaborator_approves(association: str) -> None:
-    reviews = [_review("alice", "APPROVED", association=association)]
+def test_one_who_committed_to_the_pull_request_does_not_approve_it() -> None:
+    reviews = [_review("Seb", "APPROVED"), _review("alice", "APPROVED")]
 
-    assert approvers_from_reviews(reviews, PULL) == ("alice",)
+    assert approvers_from_reviews(reviews, PULL, frozenset({"seb"})) == ("alice",)
+
+
+def test_the_agent_s_account_never_approves() -> None:
+    reviews = [_review("Filigran-Automation", "APPROVED"), _review("alice", "APPROVED")]
+
+    assert AGENT == "filigran-automation"
+    assert approvers_from_reviews(reviews, PULL, NOBODY) == ("alice",)
 
 
 def test_neither_a_bot_nor_the_pull_request_s_author_approves() -> None:
@@ -106,7 +123,7 @@ def test_neither_a_bot_nor_the_pull_request_s_author_approves() -> None:
         _review("Author", "APPROVED"),
     ]
 
-    assert approvers_from_reviews(reviews, PULL) == ()
+    assert approvers_from_reviews(reviews, PULL, NOBODY) == ()
 
 
 @pytest.mark.parametrize(
@@ -123,12 +140,11 @@ def test_neither_a_bot_nor_the_pull_request_s_author_approves() -> None:
         [_review("a_b", "APPROVED")],
         [{**_review("a", "APPROVED"), "state": 1}],
         [{key: value for key, value in _review("a", "APPROVED").items() if key != "commit_id"}],
-        [{**_review("a", "APPROVED"), "author_association": None}],
     ],
 )
 def test_reviews_out_of_their_shape_are_refused(reviews: Any) -> None:
     with pytest.raises(ValueError, match="reviews: "):
-        approvers_from_reviews(reviews, PULL)
+        approvers_from_reviews(reviews, PULL, NOBODY)
 
 
 def test_a_commit_is_brought_by_the_pull_request_merged_as_it_into_the_default_branch() -> None:
@@ -185,13 +201,13 @@ def test_a_review_of_a_deleted_account_names_the_pull_request() -> None:
     reviews = [{**_review("a", "APPROVED"), "user": None}]
 
     with pytest.raises(ValueError, match="#9 without its reviewer"):
-        approvers_from_reviews(reviews, PULL)
+        approvers_from_reviews(reviews, PULL, NOBODY)
 
 
 def test_a_bot_s_review_is_passed_over_never_the_reviews_after_it() -> None:
     reviews = [_review("robot", "APPROVED", kind="Bot"), _review("alice", "APPROVED")]
 
-    assert approvers_from_reviews(reviews, PULL) == ("alice",)
+    assert approvers_from_reviews(reviews, PULL, NOBODY) == ("alice",)
 
 
 def test_the_first_pull_request_of_a_repository_is_one() -> None:
@@ -205,7 +221,7 @@ def test_the_first_pull_request_of_a_repository_is_one() -> None:
     [
         ({}, "a list is needed"),
         ([{**_review("a", "APPROVED"), "user": None}],
-         "one of #9 without its reviewer, its state or its role"),
+         "one of #9 without its reviewer or its state"),
         ([{k: v for k, v in _review("a", "APPROVED").items() if k != "commit_id"}],
          "one of #9 without the commit it reviewed"),
         ([_review("a b", "APPROVED")], "one of #9 without its reviewer's login"),
@@ -213,7 +229,7 @@ def test_the_first_pull_request_of_a_repository_is_one() -> None:
 )  # fmt: skip
 def test_reviews_out_of_their_shape_say_why(reviews: Any, why: str) -> None:
     with pytest.raises(ValueError, match="reviews: ") as error:
-        approvers_from_reviews(reviews, PULL)
+        approvers_from_reviews(reviews, PULL, NOBODY)
 
     assert str(error.value) == f"reviews: not as GitHub gives them: {why}"
 
@@ -234,3 +250,66 @@ def test_pull_requests_out_of_their_shape_say_why(pulls: Any, why: str) -> None:
         merged_pull_request(pulls, COMMIT, REPOSITORY)
 
     assert str(error.value) == f"pull requests: not as GitHub gives them: {why}"
+
+
+def _commit(author: object, committer: object, *, verified: object = True) -> dict[str, Any]:
+    return {
+        "author": author,
+        "committer": committer,
+        "commit": {"verification": {"verified": verified}},
+    }
+
+
+def test_the_committers_of_a_pull_request_are_its_commits_authors_and_committers() -> None:
+    commits = [
+        _commit({"login": "Filigran-Automation"}, {"login": "web-flow"}),
+        _commit({"login": "Seb-MIGUEL"}, {"login": "Seb-MIGUEL"}),
+        _commit({"login": "openaev-scenario-release-bot[bot]"}, {"login": "web-flow"}),
+    ]
+
+    assert committers_from_commits(commits, PULL) == frozenset(
+        {"filigran-automation", "web-flow", "seb-miguel", "openaev-scenario-release-bot[bot]"}
+    )
+
+
+@pytest.mark.parametrize(
+    "commit",
+    [
+        _commit(None, {"login": "web-flow"}),  # an address no account holds
+        _commit({"login": "alice"}, None),
+        _commit({"login": "alice"}, {"login": "alice"}, verified=False),  # a name anyone can write
+    ],
+    ids=["no author account", "no committer account", "not verified"],
+)
+def test_a_commit_whose_accounts_cannot_be_told_leaves_its_committers_unknown(
+    commit: dict[str, Any],
+) -> None:
+    """Who wrote it may be anyone, an approver among them: no approval of it counts."""
+    assert committers_from_commits([_commit({"login": "bob"}, None), commit], PULL) is None
+    assert committers_from_commits([commit], PULL) is None
+
+
+@pytest.mark.parametrize(
+    "commits",
+    [
+        {},
+        [1],
+        [{"author": None}],
+        [{"committer": None}],
+        [_commit({"login": 1}, {"login": "a"})],
+        [_commit({}, {"login": "a"})],
+        [_commit("alice", {"login": "a"})],
+        [{**_commit({"login": "a"}, {"login": "a"}), "commit": None}],
+        [_commit({"login": "a"}, {"login": "a"}, verified="yes")],
+    ],
+)
+def test_commits_out_of_their_shape_are_refused(commits: Any) -> None:
+    with pytest.raises(ValueError, match="commits: not as GitHub gives them"):
+        committers_from_commits(commits, PULL)
+
+
+def test_the_code_owners_team_is_the_one_codeowners_names_for_everything() -> None:
+    codeowners = Path(__file__).parents[3] / ".github" / "CODEOWNERS"
+    rules = [line.split() for line in codeowners.read_text().splitlines() if line[:1] == "*"]
+
+    assert rules == [["*", f"@OpenAEV-Platform/{CODE_OWNERS}"]]

@@ -26,9 +26,10 @@ jobs:
     name: Approvals of every entry
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    # The only job that reads more than the code: the pull requests and their reviews, read only,
-    # and whether the author of the pull request that brought each entry is a member of the
-    # organisation, with a token of the release app: GITHUB_TOKEN cannot read private members.
+    # The only job that reads more than the code: the pull requests, their reviews and commits,
+    # read only; and, with a token of the release app, since GITHUB_TOKEN cannot read private
+    # members, whether each approver is in the code owners' team and whether the author of the
+    # pull request that brought each entry is a member of the organisation.
     # The app's key is kept in the release environment, which only the default branch can deploy to.
     environment: release
     permissions:
