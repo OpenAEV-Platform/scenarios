@@ -95,6 +95,11 @@ history.
   release is dated by the commit's time, so two builds of one commit give the same bytes.
 - Every directory two levels under `scenarios/` is an entry, and each passes `validate` and the
   archive's checks.
+- With `--new-approvals-required`, an entry whose version no release holds yet and whose last
+  pull request has no valid approval stops the release (`REL-004`); an entry already released is
+  not judged again, and the list of pull requests merged before review does not exempt a new
+  version. With `--hold-new-payloads`, a payload version the previous release does not list
+  stops the release (`REL-005`) until a maintainer starts one by hand.
 - Each entry's last pull request is named with its approvers. One with no approver is said
   (`REL-002`, information) and still released, with an empty list of approvers; one listed in
   `policy/data/merged-before-review.yaml` is not said. That list holds the pull requests merged

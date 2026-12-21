@@ -415,6 +415,45 @@ def approval_findings(
     return tuple(findings)
 
 
+def unapproved_new_findings(
+    new: Iterable[str], approvals: Mapping[str, Approval]
+) -> tuple[Finding, ...]:
+    """``REL-004`` for each of ``new``, the entries whose version no release holds yet, whose
+    last pull request has no approver: a new or changed scenario is never published without a
+    valid approval. Being listed as merged before reviews were required does not exempt it:
+    that list is for what was released before."""
+    findings = []
+    for entry in new:
+        approval = approvals.get(entry)
+        if approval is None or approval.approvers:
+            continue  # REL-001 says the first; the others are approved
+        message = (
+            f"pull request #{approval.pull_request}, the last to change this entry, has no valid "
+            "approval, and its version is new: it is not published without one; approve a new "
+            "pull request that changes it"
+        )
+        findings.append(Finding("REL-004", Severity.BLOCKING, entry, "", message))
+    return tuple(findings)
+
+
+def held_payload_findings(
+    entries: Iterable[Mapping[str, Any]], previous: PreviousRelease | None
+) -> tuple[Finding, ...]:
+    """``REL-005`` for each payload version of ``entries`` the ``previous`` release does not
+    list: a payload carries no approval in the manifest, so a new version waits for a release a
+    maintainer starts."""
+    released = previous.payloads if previous is not None else {}
+    findings = []
+    for entry in entries:
+        payload, version = str(entry["payload"]), str(entry["version"])
+        if (payload, version) in released:
+            continue
+        message = f"{payload} {version} is a new payload version: it waits for a manual release"
+        path = f"payloads/{payload}/{version}.json"
+        findings.append(Finding("REL-005", Severity.BLOCKING, path, "", message))
+    return tuple(findings)
+
+
 def withdrawn_findings(previous: PreviousRelease, present: Iterable[str]) -> tuple[Finding, ...]:
     """``REL-003`` for each scenario of the previous release that no entry has, by external ID
     among ``present``: a released scenario is withdrawn by a new version, never removed."""

@@ -169,9 +169,26 @@ def approvals_command(ctx: click.Context, repo: Path, out: Path) -> None:
 @click.option("--channel", required=True, type=click.Choice(CHANNELS))
 @click.option("--approvals", required=True, type=click.Path(path_type=Path, dir_okay=False))
 @click.option("--out", required=True, type=click.Path(path_type=Path))
+@click.option(
+    "--new-approvals-required",
+    is_flag=True,
+    help="A new or changed scenario without a valid approval blocks the release (REL-004).",
+)
+@click.option(
+    "--hold-new-payloads",
+    is_flag=True,
+    help="A payload version the previous release does not list blocks the release (REL-005).",
+)
 @click.pass_context
 def build(
-    ctx: click.Context, repo: Path, previous: str, channel: str, approvals: Path, out: Path
+    ctx: click.Context,
+    repo: Path,
+    previous: str,
+    channel: str,
+    approvals: Path,
+    out: Path,
+    new_approvals_required: bool,
+    hold_new_payloads: bool,
 ) -> None:
     """Build the release of the catalogue of the checkout at --repo on --channel: every
     entry's archive and the manifest, written to --out, a new or empty directory outside the
@@ -243,6 +260,8 @@ def build(
                 moment=moment,
                 payloads=versions,
                 catalogue=found,
+                new_approvals_required=new_approvals_required,
+                hold_new_payloads=hold_new_payloads,
             )
             if release is None:
                 return report

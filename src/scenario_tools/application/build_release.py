@@ -15,6 +15,7 @@ from scenario_tools.domain.release.manifest import (
     PreviousRelease,
     approval_findings,
     archive_name,
+    held_payload_findings,
     issued_at_text,
     manifest,
     manifest_item,
@@ -23,6 +24,7 @@ from scenario_tools.domain.release.manifest import (
     release_name,
     released_item_findings,
     released_payload_findings,
+    unapproved_new_findings,
     withdrawn_findings,
 )
 from scenario_tools.domain.shared.canonical import jcs
@@ -91,6 +93,35 @@ def entry_for_release(
     return EntryResult(findings, BuiltEntry(archived.metadata, is_tabletop, archived.archive))
 
 
+def _with_approvals_required(
+    findings: Sequence[Finding],
+    built: Mapping[str, BuiltEntry],
+    approvals: Mapping[str, Approval],
+    previous: PreviousRelease | None,
+) -> list[Finding]:
+    """``findings``, where each built entry of a new version without an approver gives
+    ``REL-004``, which blocks, in place of ``REL-002``, which informs."""
+    released = previous.archives if previous is not None else {}
+    new = [
+        entry
+        for entry, found in built.items()
+        if (str(found.metadata["external_id"]), str(found.metadata["version"])) not in released
+    ]
+    gate = unapproved_new_findings(new, approvals)
+    blocked = {finding.path for finding in gate}
+    kept = [f for f in findings if not (f.code == "REL-002" and f.path in blocked)]
+    return [*kept, *gate]
+
+
+def _payload_findings(
+    listed: Sequence[Mapping[str, Any]], previous: PreviousRelease | None, *, hold: bool
+) -> tuple[Finding, ...]:
+    """What the payload versions ``listed`` give against ``previous``: a released version that
+    changed or went, and, with ``hold``, a version it does not list."""
+    found = released_payload_findings(previous, listed) if previous is not None else ()
+    return (*found, *(held_payload_findings(listed, previous) if hold else ()))
+
+
 def build_release(
     entries: Sequence[str],
     build_entry: Callable[[str], EntryResult],
@@ -102,13 +133,17 @@ def build_release(
     moment: datetime.datetime,
     payloads: Sequence[PayloadFile],
     catalogue: Sequence[Finding],
+    new_approvals_required: bool = False,
+    hold_new_payloads: bool = False,
 ) -> tuple[Report, Release | None]:
     """The report, and the release of ``entries`` on ``channel`` when the report is ok.
     ``build_entry`` checks an entry and builds its archive; ``moment`` is the time of the
     commit the release comes from, never of the run, so that two builds give the same bytes.
     ``previous`` is the channel's previous release, if it has one. Every version of the payload
     catalogue, ``payloads``, is listed and carried, used or not; ``catalogue`` holds what the
-    catalogue's checks found of it."""
+    catalogue's checks found of it. With ``new_approvals_required``, an entry whose version no
+    release holds yet and whose pull request has no approver blocks the release; with
+    ``hold_new_payloads``, so does a payload version the previous release does not list."""
     if not entries:
         raise EnvironmentProblemError("the catalogue has no entry: nothing to release")
     if previous is not None and previous.channel != channel:
@@ -150,9 +185,10 @@ def build_release(
     if previous is not None and len(built) == len(entries):  # an entry left out is said above
         present = {str(found.metadata["external_id"]) for found in built.values()}
         findings += withdrawn_findings(previous, present)
+    if new_approvals_required:
+        findings = _with_approvals_required(findings, built, approvals, previous)
     listed = [payload_entry(version) for version in payloads]
-    if previous is not None:
-        findings += released_payload_findings(previous, listed)
+    findings += _payload_findings(listed, previous, hold=hold_new_payloads)
     report = Report("build", tuple(findings))
     if not report.ok:
         return report, None
