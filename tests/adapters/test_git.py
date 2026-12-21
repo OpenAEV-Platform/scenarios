@@ -12,6 +12,7 @@ import pytest
 from scenario_tools.adapters import git as git_module
 from scenario_tools.adapters.git import (
     changed_entries,
+    changed_since,
     commit_time,
     converted,
     converting,
@@ -700,3 +701,45 @@ def test_a_shallow_clone_has_no_first_commit_to_read(tmp_path: Path) -> None:
 
 def _head(root: Path) -> str:
     return _git(root, "rev-parse", "HEAD")
+
+
+class TestChangedSince:
+    def test_a_change_of_the_catalogue_or_of_a_payload_counts(self, tmp_path: Path) -> None:
+        root = _committed(tmp_path)
+        release = _git(root, "rev-parse", "HEAD")
+        (root / "README.md").write_text("tooling")
+        (root / "policy/data/x.yaml").write_text("rules")
+        _commit_all(root, "no catalogue change")
+
+        assert changed_since(root, release) is False
+
+        (root / "payloads/p").mkdir(parents=True)
+        (root / "payloads/p/1.0.0.json").write_text("{}")
+        _commit_all(root, "a payload")
+        assert changed_since(root, release) is True
+
+    def test_a_scenario_changed_since_counts(self, tmp_path: Path) -> None:
+        root = _committed(tmp_path)
+        release = _git(root, "rev-parse", "HEAD")
+        (root / "scenarios/a/b/scenario.json").write_text("changed")
+        _commit_all(root, "a scenario")
+
+        assert changed_since(root, release) is True
+
+    def test_a_commit_the_checkout_does_not_hold_is_the_environment_s_fault(
+        self, tmp_path: Path
+    ) -> None:
+        root = _committed(tmp_path)
+
+        with pytest.raises(EnvironmentProblemError, match=r"^cannot read the changes since "
+                           r"0{40}: the checkout does not hold it$"):  # fmt: skip
+            changed_since(root, "0" * 40)
+
+    @pytest.mark.parametrize("commit", ["HEAD", "--output=x", "a" * 39, "a" * 40 + "..HEAD"])
+    def test_what_is_not_a_full_commit_id_is_never_given_to_git(
+        self, tmp_path: Path, commit: str
+    ) -> None:
+        root = _committed(tmp_path)
+
+        with pytest.raises(EnvironmentProblemError, match=r"not a commit$"):
+            changed_since(root, commit)

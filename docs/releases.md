@@ -17,6 +17,31 @@ The **Release** workflow (`.github/workflows/release.yml`) is run by hand, from 
 tab, for a channel (`edge` for now; `stable` comes with promotion). It stops unless it runs on
 the head of the default branch, whose changes were reviewed. Who starts it approves the release.
 
+It also runs on each push to the default branch, and a first job, `scenario-tools
+release-gate`, decides whether that run publishes on `edge`. It does only when:
+
+- `policy/data/release-automation.yaml` says `enabled: true`, a file changed through a
+  reviewed pull request like any policy;
+- the commit is still the head of the default branch (a later push has its own run);
+- `scenarios/` or `payloads/` changed since the commit the channel's release was built from.
+
+Otherwise the run ends green, publishing nothing, and its summary says why: `switched-off`,
+`superseded` or `no-change`. When it publishes, the release's `release_mode` is `automatic` and
+its approver is the one who merged: merging a scenario approves its publication. A merge by
+one who is not a code owner, a bot included, fails the run (`REL-006`): what it merged is
+released by the next run a code owner starts by hand or by merging, and each new scenario still
+needs its own valid approval. A run started by hand is `manual`, approved by who started it.
+
+In both modes, `build --new-approvals-required` refuses a new scenario version without a valid
+approval (`REL-004`); in automatic mode, `build --hold-new-payloads` also leaves a new payload
+version for a release started by hand (`REL-005`). A failed automatic run opens one issue,
+labelled `release-alert` and assigned to Laurent, Romuald and Sébastien (`laugiov`,
+`RomuDeuxfois`, `Seb-MIGUEL`), or comments on the one open; a run whose commit is no longer the
+head opens none, since the run for the head releases it. Pause: disable the Release workflow in
+the Actions tab. Stop: a pull request sets `enabled: false`. One run waits at a time, and a
+newer one replaces it: a run started by hand while a release runs can be replaced by the next
+push's run, without an alert; start it again.
+
 0. **The previous release.** The channel's pointer is read on the `channels` branch, and the
    manifest of the release it names is downloaded; `scenario-tools channel previous` checks that
    the pointer names that manifest. With no pointer, it is the first release, only while the
