@@ -50,7 +50,7 @@ import urllib.request
 import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, NoReturn
 from urllib.parse import quote, urlsplit, urlunsplit
 
 import jsonschema
@@ -86,7 +86,7 @@ _BRANCH_PREFIX = "scenario-publish/"
 _IN_FLIGHT = timedelta(hours=2)
 
 
-def _fail(message: str) -> None:
+def _fail(message: str) -> NoReturn:
     print(f"scenario-publish: {message}", file=sys.stderr)
     raise SystemExit(1)
 
@@ -418,12 +418,15 @@ def _source_of(name: str, data: bytes) -> str | None:
     """The ``scenario_id`` of the scenario in a platform export, a ``.zip`` or a ``.json``; ``None``
     when the export does not say it."""
     if name.endswith(".zip"):
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            # The scenario is the member the platform commented "Scenario", whatever its name.
-            member = next((i for i in archive.infolist() if i.comment == b"Scenario"), None)
-            if member is None:
-                return None
-            data = archive.read(member)
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                # The scenario is the member the platform commented "Scenario", whatever its name.
+                member = next((i for i in archive.infolist() if i.comment == b"Scenario"), None)
+                if member is None:
+                    return None
+                data = archive.read(member)
+        except zipfile.BadZipFile:
+            return None  # a corrupt archive on another branch must not stop this one
     try:
         scenario = json.loads(data.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
@@ -479,14 +482,25 @@ def _claim_of(
     """The claim of a scenario-publish branch, read from GitHub; ``None`` when it holds nothing:
     no staging commit, an export that does not name its scenario, a closed pull request, or no
     pull request and staged too long ago."""
-    commits = _api(
-        token,
-        "GET",
-        f"/repos/{repo}/commits?sha={quote(branch, safe='')}&path={_STAGING_DIR}&per_page=100",
-    )
-    if not isinstance(commits, list) or not commits:
+    commits: list[dict[str, Any]] = []
+    page = 1
+    while True:
+        batch = _api(
+            token,
+            "GET",
+            f"/repos/{repo}/commits?sha={quote(branch, safe='')}&path={_STAGING_DIR}"
+            f"&per_page=100&page={page}",
+        )
+        if not isinstance(batch, list):
+            break
+        commits += batch
+        if len(batch) < 100:
+            break
+        page += 1
+    if not commits:
         return None
-    # Newest first: the last is the first staging commit, the first holds the latest export
+    # Newest first, every page read: the last is the first staging commit, the first holds the
+    # latest export
     # (or, once the entry is materialised, removes it: the one before still has it).
     staged_at = datetime.fromisoformat(commits[-1]["commit"]["committer"]["date"])
     pull = "open" if branch in open_pulls else "none"
@@ -497,7 +511,10 @@ def _claim_of(
         pulls = _api(
             token, "GET", f"/repos/{repo}/pulls?state=all&head={owner}:{quote(branch, safe='')}"
         )
-        if isinstance(pulls, list) and pulls:
+        states = {p.get("state") for p in pulls} if isinstance(pulls, list) else set()
+        if "open" in states:
+            pull = "open"  # opened after the list of open pull requests was read
+        elif states:
             return None  # its pull request was closed: it holds nothing any more
     for commit in commits:
         for name in _EXPORT_NAMES:
@@ -519,7 +536,12 @@ def _refuse_a_duplicate(export: Path, repo: str, branch: str, token: str) -> Non
     page = 1
     while True:
         pulls = _api(token, "GET", f"/repos/{repo}/pulls?state=open&per_page=100&page={page}")
-        open_pulls |= {p["head"]["ref"] for p in pulls if p["head"]["repo"]["full_name"] == repo}
+        # A pull request whose fork was deleted has no head repository: it is not a Publisher's.
+        open_pulls |= {
+            p["head"]["ref"]
+            for p in pulls
+            if (p["head"].get("repo") or {}).get("full_name") == repo
+        }
         if len(pulls) < 100:
             break
         page += 1
@@ -530,11 +552,13 @@ def _refuse_a_duplicate(export: Path, repo: str, branch: str, token: str) -> Non
         for other in branches
         if other != branch and (claim := _claim_of(repo, token, other, open_pulls, now))
     ]
-    mine = _claim_of(repo, token, branch, open_pulls | {branch}, now)
-    if mine is None:
-        _fail(f"{branch} has no staging commit on GitHub")
-    # The scenario is the one of the export this run checks, whatever GitHub held when it read it.
-    first = _earlier_claim(mine._replace(source=source), others, now)
+    # This branch keeps its first staging time only while it still holds its claim. One that lost
+    # it (its pull request closed, or none opened within _IN_FLIGHT) queues again from now, behind
+    # every branch that took the scenario meanwhile. The scenario is the one of the export this run
+    # checks, whatever GitHub held when it read it.
+    held = _claim_of(repo, token, branch, open_pulls, now)
+    mine = _Claim(branch, source, held.staged_at if held else now, "open")
+    first = _earlier_claim(mine, others, now)
     if first is not None:
         _fail(
             f"refused: {first.branch} already publishes the platform scenario {source}, staged "

@@ -413,6 +413,7 @@ def test_an_export_that_does_not_name_its_scenario_has_no_source() -> None:
     assert publish._source_of("export.json", _export_json(source=None)) is None
     assert publish._source_of("export.json", b"not json") is None
     assert publish._source_of("export.zip", _export_zip(comment=b"")) is None
+    assert publish._source_of("export.zip", b"not a zip") is None
 
 
 def test_the_branch_staged_second_on_the_same_scenario_is_refused() -> None:
@@ -454,17 +455,21 @@ def _github(
     monkeypatch: pytest.MonkeyPatch,
     branches: dict[str, tuple[str, str | None]],
     open_pulls: set[str],
+    pulls: dict[str, list[str]] | None = None,
 ) -> None:
-    """A fake GitHub: each branch with its first staging time and the export it staged."""
+    """A fake GitHub: each branch with its first staging time and the export it staged, the
+    branches with an open pull request, and the states of the pull requests of each branch."""
 
     def api(_token: str, method: str, path: str, body: object = None) -> Any:
         assert method == "GET"
         if path.startswith("/repos/o/r/pulls?state=open"):
-            return [{"head": {"ref": b, "repo": {"full_name": "o/r"}}} for b in open_pulls]
+            listed = [{"head": {"ref": b, "repo": {"full_name": "o/r"}}} for b in open_pulls]
+            return [*listed, {"head": {"ref": "fork-deleted", "repo": None}}]
         if path.startswith("/repos/o/r/git/matching-refs/"):
             return [{"ref": f"refs/heads/{branch}"} for branch in branches]
         if path.startswith("/repos/o/r/pulls?state=all"):
-            return []
+            branch = path.split("%3A" if "%3A" in path else ":")[-1].replace("%2F", "/")
+            return [{"state": state} for state in (pulls or {}).get(branch, [])]
         if path.startswith("/repos/o/r/commits?sha="):
             branch = path.removeprefix("/repos/o/r/commits?sha=").split("&")[0].replace("%2F", "/")
             staged_at, _ = branches[branch]
@@ -521,3 +526,64 @@ def test_a_scenario_no_other_branch_publishes_goes_on(
     export.write_bytes(_export_json())
 
     publish._refuse_a_duplicate(export, "o/r", mine, "t")
+
+
+def test_a_pull_request_opened_after_the_open_list_was_read_still_holds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    first, second = "scenario-publish/first", "scenario-publish/second"
+    _github(
+        monkeypatch,
+        {first: ("2026-12-17T08:50:00Z", _SOURCE), second: ("2026-12-17T08:55:00Z", _SOURCE)},
+        open_pulls=set(),
+        pulls={first: ["open"]},
+    )
+    export = tmp_path / "export.json"
+    export.write_bytes(_export_json())
+
+    with pytest.raises(SystemExit):
+        publish._refuse_a_duplicate(export, "o/r", second, "t")
+
+
+def test_a_branch_that_lost_its_claim_queues_behind_the_live_holder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    left, live = "scenario-publish/left", "scenario-publish/live"
+    _github(
+        monkeypatch,
+        {left: ("2026-12-17T05:00:00Z", _SOURCE), live: ("2026-12-17T08:00:00Z", _SOURCE)},
+        open_pulls={live},
+    )
+    export = tmp_path / "export.json"
+    export.write_bytes(_export_json())
+
+    # Rerun after more than two hours without a pull request: its old staging time no longer counts.
+    with pytest.raises(SystemExit):
+        publish._refuse_a_duplicate(export, "o/r", left, "t")
+    assert live in capsys.readouterr().err
+
+
+def test_the_first_staging_commit_is_read_past_the_first_page(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pages = {
+        1: [
+            {"sha": f"c{i}", "commit": {"committer": {"date": "2026-12-17T08:30:00Z"}}}
+            for i in range(100)
+        ],
+        2: [{"sha": "c100", "commit": {"committer": {"date": "2026-12-17T07:00:00Z"}}}],
+    }
+
+    def api(_token: str, method: str, path: str, body: object = None) -> Any:
+        assert path.startswith("/repos/o/r/commits?sha=")
+        return pages.get(int(path.rsplit("page=", 1)[1]), [])
+
+    monkeypatch.setattr(publish, "_api", api)
+    monkeypatch.setattr(
+        publish, "_raw", lambda _token, path: _export_json() if "export.json" in path else None
+    )
+
+    claim = publish._claim_of("o/r", "t", "scenario-publish/b", {"scenario-publish/b"}, _NOW)
+
+    assert claim is not None
+    assert claim.staged_at == datetime(2026, 12, 17, 7, 0, tzinfo=UTC)
