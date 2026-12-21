@@ -22,6 +22,7 @@ from scenario_tools.domain.release.manifest import (
     approvals_from_document,
     approved_manifest,
     archive_name,
+    held_payload_findings,
     is_github_login,
     issued_at_text,
     manifest,
@@ -32,6 +33,7 @@ from scenario_tools.domain.release.manifest import (
     release_name,
     released_item_findings,
     released_payload_findings,
+    unapproved_new_findings,
     withdrawn_findings,
 )
 from scenario_tools.domain.shared.finding import Severity
@@ -776,3 +778,47 @@ def test_a_manifest_that_cannot_be_approved_is_refused(document: Any, why: str) 
 def test_the_approver_is_a_github_login_in_lower_case(login: str) -> None:
     with pytest.raises(ValueError, match="no GitHub login in lower case"):
         approved_manifest(_unapproved(), login, "manual")
+
+
+def test_a_new_version_without_an_approver_is_refused_with_its_pull_request() -> None:
+    approvals = {
+        "scenarios/a/none": Approval(9, (), "filigran", None),
+        "scenarios/a/approved": Approval(10, ("alice",), "filigran", None),
+    }
+
+    found = unapproved_new_findings(
+        ["scenarios/a/approved", "scenarios/a/unlisted", "scenarios/a/none"], approvals
+    )
+
+    assert [(f.code, f.severity, f.path, f.field, f.message) for f in found] == [
+        (
+            "REL-004",
+            Severity.BLOCKING,
+            "scenarios/a/none",
+            "",
+            "pull request #9, the last to change this entry, has no valid approval, and its "
+            "version is new: it is not published without one; approve a new pull request that "
+            "changes it",
+        )
+    ]
+
+
+def test_a_payload_version_no_previous_release_lists_waits_for_a_person() -> None:
+    listed = [{"payload": "ps", "version": "1.0.0"}, {"payload": "ps", "version": "1.1.0"}]
+    previous = PreviousRelease("edge", "r", {}, payloads={("ps", "1.0.0"): ("a", "b")})
+
+    found = held_payload_findings(listed, previous)
+
+    assert [(f.code, f.severity, f.path, f.field, f.message) for f in found] == [
+        (
+            "REL-005",
+            Severity.BLOCKING,
+            "payloads/ps/1.1.0.json",
+            "",
+            "ps 1.1.0 is a new payload version: it waits for a manual release",
+        )
+    ]
+    assert [f.path for f in held_payload_findings(listed, None)] == [
+        "payloads/ps/1.0.0.json",
+        "payloads/ps/1.1.0.json",
+    ]
