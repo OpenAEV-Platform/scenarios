@@ -10,6 +10,7 @@ import pytest
 from click.testing import CliRunner
 
 from scenario_tools.adapters.data_files import YamlDataLoader
+from scenario_tools.domain.release.auto_merge import MERGER
 from scenario_tools.domain.release.gate import switch_from_document
 from scenario_tools.interface.cli import main
 from tests.support.interface import patch_interface
@@ -260,3 +261,36 @@ def test_the_repository_s_switch_is_one_the_gate_reads() -> None:
     loader = YamlDataLoader(ROOT / "policy" / "data")
 
     assert switch_from_document(loader.load("release-automation")) in (True, False)
+
+
+@pytest.mark.parametrize("on", [True, False])
+def test_a_merge_by_the_release_app_publishes_only_while_auto_merge_is_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, on: bool
+) -> None:
+    root, release = _repository(tmp_path)
+    switch = f"enabled: {'true' if on else 'false'}\nowner: laugiov\n"
+    (root / "policy/data/auto-merge.yaml").write_text(switch)
+    out = tmp_path / "gate.json"
+
+    result, asked = _run(monkeypatch, root, out, actor=MERGER, since=release)
+
+    if on:
+        assert result.exit_code == 0, result.output
+        assert json.loads(out.read_bytes())["approver"] == "laugiov"
+        assert asked == []  # the release app is never asked of the team
+    else:
+        assert result.exit_code == 1, result.output
+        assert [f["code"] for f in json.loads(result.output)["findings"]] == ["REL-006"]
+        assert not out.exists()
+
+
+def test_an_auto_merge_switch_out_of_its_shape_stops_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, release = _repository(tmp_path)
+    (root / "policy/data/auto-merge.yaml").write_text("enabled: yes please\n")
+
+    result, _ = _run(monkeypatch, root, tmp_path / "gate.json", actor=MERGER, since=release)
+
+    assert result.exit_code == 3, result.output
+    assert "auto-merge: must hold enabled and owner, alone" in result.output

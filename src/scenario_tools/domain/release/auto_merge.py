@@ -166,6 +166,13 @@ def pull_facts(pull: object, repository: str) -> PullFacts:
     )
 
 
+def merged_by(pull: object) -> str | None:
+    """The login, in lower case, of whoever merged ``pull``, a pull request as GitHub gives it,
+    or ``None`` when it is not merged."""
+    merger = _field(pull, "merged_by")
+    return None if merger is None else _login(merger, "pull request")
+
+
 def entry_of(files: object) -> str | None:
     """The entry ``files``, a pull request's files as GitHub lists them, add: one directory
     under ``scenarios/vulnerabilities/`` named as a slug, its four files added and nothing else;

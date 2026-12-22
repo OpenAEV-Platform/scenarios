@@ -5,8 +5,9 @@ entry: one Nuclei template, pinned to a commit, run against a target the user na
 merges those without a person, when nothing in them needs one, so that they reach the
 platforms in minutes. Everything else waits for a code owner, as before.
 
-**Status:** the check and the workflow are in place, and the switch is off. The release's
-approval of an auto-merged scenario follows; the switch is turned on once it is in.
+**Status:** the check, the workflow and the release's approval of an auto-merged scenario
+are in place, and the switch is off. It is turned on by a pull request, once what
+[Before it is turned on](#before-it-is-turned-on) lists is done.
 
 ## What is merged without a person
 

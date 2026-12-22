@@ -28,7 +28,9 @@ release-gate`, decides whether that run publishes on `edge`. It does only when:
 Otherwise the run ends green, publishing nothing, and its summary says why: `switched-off`,
 `superseded` or `no-change`. When it publishes, the release's `release_mode` is `automatic` and
 its approver is the one who merged: merging a scenario approves its publication. A merge by
-one who is not a code owner, a bot included, fails the run (`REL-006`): what it merged is
+the release app while auto-merge is on is approved by the owner its switch names
+([`auto-merge.md`](auto-merge.md)). A merge by anyone else who is not a code owner, a bot
+included, fails the run (`REL-006`): what it merged is
 released by the next run a code owner starts by hand or by merging, and each new scenario still
 needs its own valid approval. A run started by hand is `manual`, approved by who started it.
 
@@ -127,7 +129,9 @@ history.
   not judged again, and the list of pull requests merged before review does not exempt a new
   version. With `--hold-new-payloads`, a payload version the previous release does not list
   stops the release (`REL-005`) until a maintainer starts one by hand.
-- Each entry's last pull request is named with its approvers. One with no approver is said
+- Each entry's last pull request is named with its approvers. A pull request of the agent that
+  the release app merged while auto-merge is on is approved automatically: no approver, its
+  mode `automatic`, never said and never held back. One with no approver otherwise is said
   (`REL-002`, information) and still released, with an empty list of approvers; one listed in
   `policy/data/merged-before-review.yaml` is not said. That list holds the pull requests merged
   before reviews were required, each with why; it is reviewed as any change of the rules is.

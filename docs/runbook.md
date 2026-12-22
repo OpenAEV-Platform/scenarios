@@ -92,8 +92,8 @@ started by hand, or with the next merge. Close the issue once a release is out.
 A run whose commit is no longer the head of the default branch raises no alert: the run of
 the head publishes it.
 
-- **`REL-006`:** the merge was made by one who is not a code owner, a bot included. Nothing is
-  wrong with what was merged: a code owner starts a run by hand, or the next merge of a code
+- **`REL-006`:** the merge was made by one who is not a code owner, a bot included, nor the
+  release app while auto-merge is on. Nothing is wrong with what was merged: a code owner starts a run by hand, or the next merge of a code
   owner publishes it.
 - **`REL-005`:** a new payload version waits for a release started by hand, which publishes it.
 
