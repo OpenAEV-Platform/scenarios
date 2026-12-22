@@ -134,6 +134,25 @@ def timed(*injects: tuple[int, bool], kind: str = "time-based", **payload: objec
     )
 
 
+def with_text(description: str, *, declared_targets: bool = True) -> EntryContent:
+    """An entry whose inject scans a manual target, with ``description`` as its public text."""
+    targets = [{"placeholder": "hosts", "description": "Replaces host.example.com."}]
+    return content(
+        declared={
+            **METADATA,
+            "description": description,
+            "requires": {"openaev": ">=3.261016.0"},
+            "targets": targets if declared_targets else [],
+        },
+        stored={
+            "scenario_information": {"scenario_name": "EASM"},
+            "scenario_injects": [
+                {"inject_content": {"target_selector": "manual", "targets": "host.example.com"}}
+            ],
+        },
+    )
+
+
 CASES: dict[str, tuple[EntryContent, EntryContent]] = {
     "POL-001": (content(), with_source("https://10.0.0.1/report.html")),
     "POL-002": (content(), with_recurrence("scenario_recurrence", "0 0 8 * * MON")),
@@ -170,4 +189,8 @@ CASES: dict[str, tuple[EntryContent, EntryContent]] = {
         ),
         with_payload(command_content="copy a b"),
     ),
+    "POL-013": (with_text("Scans a host."), with_text("Scans a host.", declared_targets=False)),
+    "POL-014": (with_text("Needs OpenAEV >=3.261016.0."), with_text("Needs OpenAEV >=1.18.")),
+    "POL-015": (with_text("Look for the alert."), with_text("Expectation: DETECTION.")),
+    "POL-016": (with_text("Scans the host."), with_text("Scans {{TARGET_HOST}}.")),
 }

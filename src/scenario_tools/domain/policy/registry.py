@@ -7,11 +7,15 @@ from scenario_tools.domain.policy.rule import EntryContent, PolicyData, Rule, Vi
 from scenario_tools.domain.policy.rules import (
     actions,
     cleanup,
+    declared_targets,
     elevation,
     internal,
+    outcome_promise,
+    placeholders,
     recurrence,
     sources,
     spacing,
+    stated_version,
     targets,
     templates,
     vendors,
@@ -29,6 +33,10 @@ RULES: tuple[Rule, ...] = (
     spacing.RULE,
     internal.RULE,
     templates.RULE,
+    declared_targets.RULE,
+    stated_version.RULE,
+    outcome_promise.RULE,
+    placeholders.RULE,
 )
 
 
