@@ -77,6 +77,15 @@ a release's version files, a copy of the repository's rules and the entry's exte
    switching does not clear what is not committed, and the next run refuses any change left
    under `scenarios/`, `payloads/`, `policy/` or `schemas/`.
 
+## Writing the text
+
+The description says what the check sends and what it does on a vulnerable target, such as
+"runs `id` through the template parameter and reads its output". It never says the test is
+harmless, nor what it does not do to its target: no "read-only", "inert", "benign", "does not
+exploit", "runs no code", "creates nothing" or the like (`POL-017`). No check can prove such a
+claim, and every text reviewers found wrong about a test made one. The information findings on
+the text, `POL-013` to `POL-017`, are fixed like the others.
+
 ## When a check refuses the pull request
 
 - **A policy finding** (`POL-*`): change the scenario so that it keeps to the rule. For
