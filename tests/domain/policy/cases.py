@@ -193,4 +193,5 @@ CASES: dict[str, tuple[EntryContent, EntryContent]] = {
     "POL-014": (with_text("Needs OpenAEV >=3.261016.0."), with_text("Needs OpenAEV >=1.18.")),
     "POL-015": (with_text("Look for the alert."), with_text("Expectation: DETECTION.")),
     "POL-016": (with_text("Scans the host."), with_text("Scans {{TARGET_HOST}}.")),
+    "POL-017": (with_text("Scans the host."), with_text("A read-only scan of the host.")),
 }

@@ -9,6 +9,7 @@ from scenario_tools.domain.policy.rules import (
     cleanup,
     declared_targets,
     elevation,
+    harmless_claim,
     internal,
     outcome_promise,
     placeholders,
@@ -37,6 +38,7 @@ RULES: tuple[Rule, ...] = (
     stated_version.RULE,
     outcome_promise.RULE,
     placeholders.RULE,
+    harmless_claim.RULE,
 )
 
 
