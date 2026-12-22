@@ -188,6 +188,11 @@ ALLOWED_JOB_PERMISSIONS: dict[str, dict[str, dict[str, str]]] = {
         # The alert of a failed automatic release: one issue, its label and comments.
         "alert": {"contents": "read", "issues": "write"},
     },
+    # Auto-merge judges with the workflow's token, which reads the pull requests; it writes
+    # through the release app's token only.
+    "auto-merge.yml": {
+        "merge": {"checks": "read", "contents": "read", "pull-requests": "read", "statuses": "read"}
+    },
     # The scenario publish commits through the bot token (via the API), not the
     # workflow's own GITHUB_TOKEN, so its GITHUB_TOKEN stays read-only.
 }
@@ -198,6 +203,8 @@ WRITING_JOBS: dict[str, frozenset[str]] = {"release.yml": frozenset({"publish", 
 # a token that reads the organisation's members, the publication for one that moves the channel.
 ENVIRONMENTS: dict[str, dict[str, str]] = {
     "release.yml": {"gate": "release", "approvals": "release", "publish": "release"},
+    # Auto-merge merges as the release app, whose key only the default branch reads.
+    "auto-merge.yml": {"merge": "release"},
     # The scenario publish deploys to its protected environment to read the publish app's key.
     "scenario-publish.yml": {"publish": "scenario-publish"},
 }
@@ -302,6 +309,16 @@ ALLOWED_SECRETS: dict[str, frozenset[str]] = {
             "steps.gate.outputs.approver",
         }
     ),
+    # Auto-merge: the workflow's token to judge, and the release app's, taken only when a pull
+    # request is eligible and the switch on, to mark it ready or merge it.
+    "auto-merge.yml": frozenset(
+        {
+            "github.token",
+            "RELEASE_APP_PRIVATE_KEY",
+            "steps.app.outputs.token",
+            "steps.judge.outputs.act",
+        }
+    ),
     # The scenario publish: the publish app's key, for a token that commits the entry (no
     # platform access).
     "scenario-publish.yml": frozenset({"PUBLISH_APP_PRIVATE_KEY", "steps.app.outputs.token"}),
@@ -311,10 +328,119 @@ SECRET_JOBS: dict[str, frozenset[str]] = {
     "release.yml": frozenset({"gate", "approvals", "publish", "alert"}),
     "pr-entries.yml": frozenset({"entries"}),
     "scenario-publish.yml": frozenset({"publish"}),
+    "auto-merge.yml": frozenset({"merge"}),
 }
 # And within them, the steps that use it, each by its name and exactly what it runs: never a step
 # that runs another's code but the tools.
 SECRET_STEPS: dict[str, dict[str, dict[str, dict[str, Any]]]] = {
+    "auto-merge.yml": {
+        # Only the default branch's tools judge, the pull requests read as data; the release
+        # app's token marks ready and merges the commit judged, once its checks passed.
+        "merge": {
+            "Judge the agent's open pull requests": {
+                "id": "judge",
+                "env": {"GH_TOKEN": "${{ github.token }}"},
+                "run": (
+                    "set -euo pipefail\n"
+                    'mkdir "$RUNNER_TEMP"/verdicts\n'
+                    'gh pr list --repo "$GITHUB_REPOSITORY" --author '
+                    "Filigran-Automation --state open --limit 500 --json number "
+                    "--jq '.[].number' > \"$RUNNER_TEMP\"/pulls\n"
+                    "act=false\n"
+                    "while read -r number; do\n"
+                    '  verdict="$RUNNER_TEMP/verdicts/${number}.json"\n'
+                    "  # A pull request that cannot be judged has no verdict, so "
+                    "it is never merged, and\n"
+                    "  # the others are still judged.\n"
+                    "  if ! uv run --frozen --no-dev scenario-tools "
+                    'auto-merge-check --repo . --pr "$number" --out "$verdict" < '
+                    "/dev/null; then\n"
+                    '    echo "#${number}: not judged" >> "$GITHUB_STEP_SUMMARY"\n'
+                    "    continue\n"
+                    "  fi\n"
+                    "  jq -r '\"#\\(.pull_request): \\(.verdict) \\([.reasons[].code] "
+                    '| join(" "))"\' "$verdict" >> "$GITHUB_STEP_SUMMARY"\n'
+                    '  if jq -e \'.enabled and .verdict == "eligible"\' "$verdict" > '
+                    "/dev/null; then act=true; fi\n"
+                    'done < "$RUNNER_TEMP"/pulls\n'
+                    'echo "act=$act" >> "$GITHUB_OUTPUT"\n'
+                ),
+            },
+            "Take a token of the release app": {
+                "id": "app",
+                "if": "steps.judge.outputs.act == 'true'",
+                "uses": "actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510",
+                "with": {
+                    "client-id": "${{ vars.RELEASE_APP_ID }}",
+                    "private-key": "${{ secrets.RELEASE_APP_PRIVATE_KEY }}",
+                    "permission-contents": "write",
+                    "permission-pull-requests": "write",
+                },
+            },
+            "Mark ready or merge each eligible pull request": {
+                "if": "steps.judge.outputs.act == 'true'",
+                "env": {
+                    "APP_TOKEN": "${{ steps.app.outputs.token }}",
+                    "GH_TOKEN": "${{ github.token }}",
+                },
+                "run": (
+                    "set -euo pipefail\n"
+                    "required='[\"Local pipeline (lint, types, contracts, tests, "
+                    'security)", "Pull request entries", "Pull request title"]\'\n'
+                    'for verdict in "$RUNNER_TEMP"/verdicts/*.json; do\n'
+                    '  jq -e \'.enabled and .verdict == "eligible"\' "$verdict" > '
+                    "/dev/null || continue\n"
+                    '  number=$(jq -r .pull_request "$verdict")\n'
+                    '  head=$(jq -r .head "$verdict")\n'
+                    '  if ! [[ "$number" =~ ^[1-9][0-9]{0,6}$ && "$head" =~ '
+                    "^[0-9a-f]{40}$ ]]; then\n"
+                    '    echo "A verdict names no pull request or no commit."\n'
+                    "    exit 1\n"
+                    "  fi\n"
+                    '  if [ "$(jq -r .draft "$verdict")" = true ]; then\n'
+                    '    if GH_TOKEN="$APP_TOKEN" gh pr ready "$number" --repo '
+                    '"$GITHUB_REPOSITORY"; then\n'
+                    '      echo "#${number}: marked ready" >> '
+                    '"$GITHUB_STEP_SUMMARY"\n'
+                    "    else\n"
+                    '      echo "#${number}: not marked ready" >> '
+                    '"$GITHUB_STEP_SUMMARY"\n'
+                    "    fi\n"
+                    "    continue\n"
+                    "  fi\n"
+                    '  now=$(gh pr view "$number" --repo "$GITHUB_REPOSITORY" '
+                    "--json baseRefName,headRefOid,labels --jq '\"\\(.baseRefName) "
+                    "\\(.headRefOid) \\([.labels[].name | ascii_downcase] | "
+                    'index("hold") != null)"\')\n'
+                    '  if [ "$now" != "main $head false" ]; then\n'
+                    '    echo "#${number}: changed or held since it was judged" >> '
+                    '"$GITHUB_STEP_SUMMARY"\n'
+                    "    continue\n"
+                    "  fi\n"
+                    '  if ! checks=$(gh pr checks "$number" --repo '
+                    '"$GITHUB_REPOSITORY" --json name,bucket) || ! jq -e --argjson '
+                    'required "$required" \'($required - [.[] | select(.bucket == '
+                    '"pass") | .name]) == [] and all(.[]; .bucket == "pass" or '
+                    '.bucket == "skipping")\' <<< "$checks" > /dev/null; then\n'
+                    '    echo "#${number}: checks not all passed" >> '
+                    '"$GITHUB_STEP_SUMMARY"\n'
+                    "    continue\n"
+                    "  fi\n"
+                    '  if GH_TOKEN="$APP_TOKEN" gh api --method PUT '
+                    '"repos/${GITHUB_REPOSITORY}/pulls/${number}/merge" -f '
+                    'merge_method=squash -f sha="$head" -f '
+                    'commit_title="feat(scenarios): add the scenario of the agent '
+                    '(#${number})" -f commit_message="Merged by auto-merge." > '
+                    "/dev/null; then\n"
+                    '    echo "#${number}: merged" >> "$GITHUB_STEP_SUMMARY"\n'
+                    "  else\n"
+                    '    echo "#${number}: not merged" >> "$GITHUB_STEP_SUMMARY"\n'
+                    "  fi\n"
+                    "done\n"
+                ),
+            },
+        },
+    },
     "pr-entries.yml": {
         "entries": {
             # Only the base branch's tools run, on the entries as data: the token never reaches
