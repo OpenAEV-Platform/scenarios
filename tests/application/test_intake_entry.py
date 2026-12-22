@@ -163,8 +163,12 @@ def test_a_new_entry_takes_its_targets_from_the_request() -> None:
 
 
 def test_a_new_entry_takes_its_executors_from_the_request() -> None:
-    result = _intake({**NEW, "executors": ["openaev"]})
+    # SALT's injects run payloads through an executor, so intake asks for the executors.
+    asked = _intake(NEW, export=SALT)
+    result = _intake({**NEW, "executors": ["openaev"]}, export=SALT)
 
+    assert asked.refusals == ()
+    assert "/requires/executors" in {finding.field for finding in asked.to_complete}
     assert result.refusals == ()
     assert result.metadata is not None
     assert result.metadata["requires"]["executors"] == ["openaev"]
