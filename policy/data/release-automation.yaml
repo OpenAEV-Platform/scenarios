@@ -4,4 +4,4 @@
 # scenarios/ or payloads/ since the channel's release publishes one, approved by the code owner
 # who merged; a new scenario without a valid approval, or a new payload version, holds it.
 # Pause: disable the Release workflow in the Actions tab. Stop: a pull request sets it off.
-enabled: false
+enabled: true
