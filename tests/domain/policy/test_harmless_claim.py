@@ -98,6 +98,17 @@ def _messages(entry: EntryContent) -> list[str]:
         "it doesn't modify the target",
         "no persistence",
         "no cleanup is needed",
+        "it doesn\u2019t exploit the flaw",
+        "it isn't destructive",
+        "it wouldn't harm the host",
+        "it has no impact on the target",
+        "it is side effect free",
+        "it leaves no trace",
+        "the host is left untouched",
+        "the target stays unchanged",
+        "non\u2011destructive",
+        "safe",
+        "zero side effects",
     ],
 )
 def test_each_claim_of_the_list_is_said(claim: str) -> None:
@@ -118,6 +129,8 @@ def test_each_claim_of_the_list_is_said(claim: str) -> None:
         "No credential is needed.",
         "Nothing else is sent.",
         "The template does run `id` on a vulnerable host.",
+        "It needs a host that has no EDR; the shell opens on it.",
+        "The flaw is unsafe to leave unpatched.",
     ],
 )
 def test_a_text_that_says_what_the_test_does_passes(text: str) -> None:
@@ -147,3 +160,34 @@ def test_an_entry_of_another_shape_is_left_to_the_schema() -> None:
     entry = EntryContent(ENTRY, frozenset(), None, "text")
 
     assert _messages(entry) == []
+
+
+def test_the_expectations_an_inject_shows_are_read_too() -> None:
+    entry = _entry("Scans.")
+    content = entry.stored["scenario_injects"][0]["inject_content"]  # type: ignore[index]
+    content["expectations"] = [
+        "not an expectation",
+        {"expectation_name": "Detection", "expectation_description": 3},
+        {"expectation_name": "A read-only probe", "expectation_description": "Inert."},
+    ]
+    found = rule_findings("POL-017", DATA, entry)
+
+    assert [f.field for f in found] == [
+        "/scenario_injects/0/inject_content/expectations/2/expectation_name",
+        "/scenario_injects/0/inject_content/expectations/2/expectation_description",
+    ]
+
+
+@pytest.mark.parametrize("held", [None, "x", {"expectations": "x"}])
+def test_an_inject_content_of_another_shape_holds_no_expectation(held: object) -> None:
+    entry = _entry("Scans.")
+    entry.stored["scenario_injects"][0]["inject_content"] = held  # type: ignore[index]
+
+    assert _messages(entry) == []
+
+
+def test_the_claim_is_quoted_as_plain_characters() -> None:
+    assert _messages(_entry("It doesn\u2019t exploit it.")) == [
+        "the text claims the test is harmless (doesn't exploit), which no check can prove: "
+        "say what it sends and what it does on a vulnerable target"
+    ]
