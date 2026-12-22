@@ -1,0 +1,8 @@
+# Whether the agent's new CVE scenarios are merged without a person (docs/auto-merge.md).
+#
+# Off, every pull request waits for a code owner's review, as before. On, the Auto-merge
+# workflow merges a pull request of the agent that meets every condition of auto-merge-check,
+# and the release publishes it with owner, a code owner, as its approver.
+# Pause: disable the Auto-merge workflow in the Actions tab. Stop: a pull request sets it off.
+enabled: false
+owner: laugiov

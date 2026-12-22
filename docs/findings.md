@@ -119,6 +119,22 @@ the one the previous release holds.
 | `REL-005` | With `build --hold-new-payloads`: a payload version the previous release does not list. A payload carries no approval in the manifest, so a new version waits for a release a maintainer starts, and holds the whole release until then. | Start the release by hand. |
 | `REL-006` | `release-gate` on a push that would publish: the one who merged into the default branch is not a code owner, a bot included, so no release is approved for them. The run fails, and the owners are alerted. | A code owner checks what was merged, then starts the release by hand; the next merge by a code owner releases it too. |
 
+## Auto-merge: `AUT`
+
+`auto-merge-check` gives, for a pull request, every reason it is not merged without a person
+(see [`auto-merge.md`](auto-merge.md)). A reason is no defect of the scenario: the pull request
+waits for a code owner's review, as any other.
+
+| Code | What it means | What to do |
+|---|---|---|
+| `AUT-001` | The pull request is not the agent's: closed, another author, a branch other than `scenario-publish/`, a fork, or a target other than `main`. | A code owner reviews it. |
+| `AUT-002` | A commit is by another account than the agent's or the publish app's, or GitHub does not verify it. | A code owner reviews it. |
+| `AUT-003` | An account other than the automation accounts (the agent, the publish app, the release app and GitHub Actions) reviewed or commented on the pull request, or it is labelled `hold`. | A code owner reviews it. Whoever comments keeps it for a person. |
+| `AUT-004` | The pull request changes more than the four files of one new entry under `scenarios/vulnerabilities/`, named as a slug: an update, a payload, or another file. | A code owner reviews it. |
+| `AUT-005` | A file of the entry is not a regular file, or is larger than 1 MiB. | A code owner reviews it. |
+| `AUT-006` | An inject is not a Nuclei templates scan of a template fetched from a link, or is a workflow's step. | A code owner reviews it. |
+| `AUT-007` | `validate` reports a finding on the entry, information included, such as a claim that the test is harmless (`POL-017`). | Fix the entry as the finding says; once `validate` reports nothing, the pull request is checked again. |
+
 ## Verifying a release: `VRF`
 
 `verify` checks a release as its consumers will, before it is published: the manifest, then each

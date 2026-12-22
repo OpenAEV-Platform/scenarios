@@ -8,6 +8,7 @@ itself fails, so that a defect of the tool never reads as a defect of the conten
 
 from scenario_tools.interface import (
     approvals,
+    auto_merge,
     entries,
     intake,
     openaev,
@@ -30,6 +31,7 @@ __all__ = [
     "EXIT_INTERNAL",
     "EXIT_OK",
     "approvals",
+    "auto_merge",
     "entries",
     "execute",
     "intake",

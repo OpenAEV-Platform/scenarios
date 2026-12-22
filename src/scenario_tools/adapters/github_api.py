@@ -2,13 +2,16 @@
 requests a commit was merged by, the reviews and commits of a pull request, and whether someone
 is a member of the organisation that owns the repository, or of one of its teams, for a
 release; a repository's default branch, and whether a commit is on it, for the Nuclei templates
-an entry fetches.
+an entry fetches; a pull request, its files, comments and the files at its last commit, read
+as data, for auto-merge.
 
 Only ``api.github.com``, over HTTPS, with the token the workflow gives; a redirect is never
 followed, as the token would go with it. Answers are read within a limit, each read within a
 timeout, and an error is named by its kind: never the token, never what GitHub sent.
 """
 
+import base64
+import binascii
 import http.client
 import re
 import urllib.error
@@ -37,6 +40,7 @@ COMPARED = frozenset({"identical", "behind", "ahead", "diverged"})
 _HITS = 5  # search hits read for a commit: a commit is the head of one pull request, rarely more
 _COMMITS = 250  # the most commits GitHub lists of a pull request
 _TEAM = re.compile(r"[a-z0-9][a-z0-9_-]{0,99}")
+_PATH = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*(?:/[A-Za-z0-9_-][A-Za-z0-9._-]*)*")
 
 OpenUrl = Callable[[urllib.request.Request, float], Any]
 
@@ -262,3 +266,80 @@ class HttpGitHub:
             if pull.get("state") == "open" or pull.get("merged_at"):
                 return number
         return None
+
+    def _paged(self, path: str, what: str) -> list[Any]:
+        """Every page of the list at ``path``, oldest first: more than ``_PAGES`` pages is no
+        pull request of this catalogue, and is refused."""
+        items: list[Any] = []
+        for page in range(1, _PAGES + 1):
+            found = self._get(f"{path}?per_page={_PAGE}&page={page}", what)
+            items += found
+            if len(found) < _PAGE:
+                return items
+        raise EnvironmentProblemError(f"{what} are more than {_PAGE * _PAGES}: they cannot be read")
+
+    @staticmethod
+    def _checked(number: int) -> int:
+        if type(number) is not int or number < 1:
+            raise EnvironmentProblemError(f"{number!r} is not a pull request number")
+        return number
+
+    def pull(self, number: int) -> Any:
+        """The pull request ``number``, as GitHub gives it."""
+        return self._read(f"/pulls/{self._checked(number)}", f"pull request #{number}")
+
+    def comparison(self, branch: str, commit: str) -> Any:
+        """GitHub's comparison of ``branch`` with ``commit``, a full commit ID: the files the
+        commit changes since the branch, and the first hundred of its commits. Whoever asks for
+        an entry's four files and a few commits needs no more to know there are others."""
+        if not _BRANCH.fullmatch(branch):
+            raise EnvironmentProblemError(f"{branch!r} is not a plain branch name")
+        if not is_commit_id(commit):
+            raise EnvironmentProblemError(f"{commit!r} is not a commit ID")
+        what = f"how {commit} compares with {branch} of {self._repository}"
+        return self._read(f"/compare/{branch}...{commit}?per_page={_PAGE}", what)
+
+    def comments_of(self, number: int) -> list[Any]:
+        """The comments on the pull request ``number``, oldest first."""
+        what = f"the comments on pull request #{number}"
+        return self._paged(f"issues/{self._checked(number)}/comments", what)
+
+    def review_comments_of(self, number: int) -> list[Any]:
+        """The review comments on the lines of the pull request ``number``, oldest first."""
+        what = f"the review comments on pull request #{number}"
+        return self._paged(f"pulls/{self._checked(number)}/comments", what)
+
+    def _contents(self, path: str, commit: str) -> Any:
+        if not _PATH.fullmatch(path) or any(part in (".", "..") for part in path.split("/")):
+            raise EnvironmentProblemError(f"{path!r} is not a plain path of the repository")
+        if not is_commit_id(commit):
+            raise EnvironmentProblemError(f"{commit!r} is not a commit ID")
+        return self._read(f"/contents/{path}?ref={commit}", f"{path} at {commit}")
+
+    def listing(self, path: str, commit: str) -> list[Any]:
+        """The items of the directory ``path`` at ``commit``, as GitHub lists them."""
+        found = self._contents(path, commit)
+        if not isinstance(found, list):
+            raise EnvironmentProblemError(f"GitHub's answer for {path} at {commit} is no directory")
+        return found
+
+    def file_at(self, path: str, commit: str) -> bytes:
+        """The bytes of the regular file ``path`` at ``commit``, as GitHub gives them: whole,
+        or the environment cannot be used."""
+        found = self._contents(path, commit)
+        what = f"{path} at {commit}"
+        if not isinstance(found, dict) or (found.get("type"), found.get("encoding")) != (
+            "file",
+            "base64",
+        ):
+            raise EnvironmentProblemError(f"GitHub's answer for {what} gives no file's content")
+        content, size = found.get("content"), found.get("size")
+        if not isinstance(content, str):
+            raise EnvironmentProblemError(f"GitHub's answer for {what} gives no file's content")
+        try:  # GitHub cuts the text in lines, which decoding skips
+            data = base64.b64decode(content, validate=False)
+        except (binascii.Error, ValueError):
+            raise EnvironmentProblemError(f"GitHub's answer for {what} is not base64") from None
+        if type(size) is not int or len(data) != size:
+            raise EnvironmentProblemError(f"GitHub's answer for {what} gives a part of the file")
+        return data
