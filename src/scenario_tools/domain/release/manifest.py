@@ -346,19 +346,27 @@ def approvals_document(approvals: Approvals) -> dict[str, Any]:
     }
 
 
-def approved_manifest(document: object, approver: str) -> dict[str, Any]:
+# How a release was approved: started by hand, or published on a code owner's merge.
+RELEASE_MODES = ("manual", "automatic")
+
+
+def approved_manifest(document: object, approver: str, mode: str) -> dict[str, Any]:
     """``document``, the manifest of a release of this repository, naming ``approver``, a
-    GitHub login in lower case, as its release approver; the rest left as it is. A manifest is
-    approved once: one that already names its approver is refused, as is any other document."""
+    GitHub login in lower case, as its release approver, and ``mode``, one of
+    ``RELEASE_MODES``, as how it was approved; the rest left as it is. A manifest is approved
+    once: one that already names its approver or its mode is refused, as is any other
+    document."""
     if not isinstance(document, dict):
         raise ValueError("cannot approve it: a manifest is an object")
     if document.get("repository") != REPOSITORY:
         raise ValueError("cannot approve it: it is a manifest of another repository")
-    if "release_approver" in document:
-        raise ValueError("cannot approve it: it already names its approver")
+    if "release_approver" in document or "release_mode" in document:
+        raise ValueError("cannot approve it: it is already approved")
     if not is_github_login(approver):
         raise ValueError(f"cannot approve it: {approver!r} is no GitHub login in lower case")
-    return {**document, "release_approver": approver}
+    if mode not in RELEASE_MODES:
+        raise ValueError("cannot approve it: the mode is manual or automatic")
+    return {**document, "release_approver": approver, "release_mode": mode}
 
 
 def merged_before_review_from_document(document: object) -> frozenset[int]:
@@ -404,6 +412,54 @@ def approval_findings(
                 "approval, and is not listed as merged before reviews were required"
             )
             findings.append(Finding("REL-002", Severity.INFO, entry, "", message))
+    return tuple(findings)
+
+
+def new_entries(
+    versions: Mapping[str, tuple[str, str]], previous: PreviousRelease | None
+) -> tuple[str, ...]:
+    """The entries of ``versions``, each with its external ID and version, whose version the
+    ``previous`` release does not hold: all of them on a first release."""
+    released = previous.archives if previous is not None else {}
+    return tuple(entry for entry, version in versions.items() if version not in released)
+
+
+def unapproved_new_findings(
+    new: Iterable[str], approvals: Mapping[str, Approval]
+) -> tuple[Finding, ...]:
+    """``REL-004`` for each of ``new``, the entries whose version no release holds yet, whose
+    last pull request has no approver: a new or changed scenario is never published without a
+    valid approval. Being listed as merged before reviews were required does not exempt it:
+    that list is for what was released before."""
+    findings = []
+    for entry in new:
+        approval = approvals.get(entry)
+        if approval is None or approval.approvers:
+            continue  # REL-001 says the first; the others are approved
+        message = (
+            f"pull request #{approval.pull_request}, the last to change this entry, has no valid "
+            "approval, and its version is new: it is not published without one; approve a new "
+            "pull request that changes it"
+        )
+        findings.append(Finding("REL-004", Severity.BLOCKING, entry, "", message))
+    return tuple(findings)
+
+
+def held_payload_findings(
+    entries: Iterable[Mapping[str, Any]], previous: PreviousRelease | None
+) -> tuple[Finding, ...]:
+    """``REL-005`` for each payload version of ``entries`` the ``previous`` release does not
+    list: a payload carries no approval in the manifest, so a new version waits for a release a
+    maintainer starts."""
+    released = previous.payloads if previous is not None else {}
+    findings = []
+    for entry in entries:
+        payload, version = str(entry["payload"]), str(entry["version"])
+        if (payload, version) in released:
+            continue
+        message = f"{payload} {version} is a new payload version: it waits for a manual release"
+        path = f"payloads/{payload}/{version}.json"
+        findings.append(Finding("REL-005", Severity.BLOCKING, path, "", message))
     return tuple(findings)
 
 

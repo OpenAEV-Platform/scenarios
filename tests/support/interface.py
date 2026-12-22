@@ -8,9 +8,27 @@ from typing import Any
 
 import pytest
 
-from scenario_tools.interface import base, entries, intake, openaev, payloads, release
+from scenario_tools.interface import (
+    approvals,
+    base,
+    entries,
+    intake,
+    openaev,
+    payloads,
+    release,
+    release_gate,
+)
 
-MODULES: tuple[ModuleType, ...] = (base, entries, intake, release, payloads, openaev)
+MODULES: tuple[ModuleType, ...] = (
+    approvals,
+    base,
+    entries,
+    intake,
+    release,
+    payloads,
+    openaev,
+    release_gate,
+)
 
 
 def patch_interface(monkeypatch: pytest.MonkeyPatch, name: str, value: object) -> None:

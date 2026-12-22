@@ -1,0 +1,48 @@
+schema_version: 1
+external_id: 4d8a2f61-7c3e-4b95-a1d0-6e2f9b7c3a58
+version: 1.0.0
+status: VERIFIED
+name: CVE-2026-20253 - Splunk Enterprise PostgreSQL Sidecar Missing Authentication - Nuclei Detection
+description: |-
+  Detection-only check of CVE-2026-20253 (CISA KEV, CVSS 9.8, CWE-306): the PostgreSQL sidecar recovery endpoint of Splunk Enterprise 10.2 < 10.2.4 and 10.0 < 10.0.7 is reachable without authentication. ATT&CK: T1190 (detection only), T1565.001 (impact not emulated).
+
+  One Nuclei TEMPLATES Scan inject runs the official projectdiscovery/nuclei-templates template http/cves/2026/CVE-2026-20253.yaml pinned to commit 609cca171aa5: a single POST with an empty body to /en-US/splunkd/__raw/v1/postgres/recovery/backup carrying the template's static probe header (placeholder user, no real credential). A vulnerable host answers 400 "Failed to decode"; the backup operation is never parsed or run, so no file is created or truncated. The template is not tagged intrusive or oast. The upstream write/truncate chain is never replayed.
+
+  Prerequisites: OpenAEV >= 1.18, Community Edition, injector openaev_nuclei, no execution agent needed.
+  Target: replace the lab target with an allowlisted Splunk Enterprise host you are authorized to scan (placeholder: SPLUNK_TARGET_HOST). Expectation: DETECTION (score 100).
+severity: critical
+category: vulnerability-exploitation
+main_focus: incident-response
+type: time-based
+platforms:
+- Generic
+threat:
+  cves:
+  - CVE-2026-20253
+  ttps:
+  - T1190
+  - T1565.001
+sources:
+- url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  tlp: TLP:CLEAR
+  title: CISA Known Exploited Vulnerabilities Catalog (CVE-2026-20253)
+- url: https://nvd.nist.gov/vuln/detail/CVE-2026-20253
+  tlp: TLP:CLEAR
+  title: NVD - CVE-2026-20253
+- url: https://api.first.org/data/v1/epss?cve=CVE-2026-20253
+  tlp: TLP:CLEAR
+  title: FIRST EPSS score for CVE-2026-20253
+- url: https://github.com/projectdiscovery/nuclei-templates/blob/609cca171aa556fa8c3091935d2dde1db2cae543/http/cves/2026/CVE-2026-20253.yaml
+  tlp: TLP:CLEAR
+  title: projectdiscovery/nuclei-templates - CVE-2026-20253 template (pinned 609cca17)
+- url: https://labs.watchtowr.com/why-use-app-level-auth-when-every-database-has-auth-splunk-enterprise-cve-2026-20253-pre-auth-rce/
+  tlp: TLP:CLEAR
+  title: watchTowr Labs - Splunk Enterprise CVE-2026-20253 pre-auth analysis
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_nuclei
+  executors: []
+payloads: []
+generated_by: scenario-publish pipeline

@@ -1,0 +1,57 @@
+{
+  "command_content": "find #{search_path} -name \"#{filename}\" -type f 2>/dev/null | while read -r file; do echo \"=== $file ===\" >> #{output_file}; cat \"$file\" >> #{output_file}; done\n",
+  "command_executor": "bash",
+  "payload_arguments": [
+    {
+      "default_value": "/",
+      "key": "search_path",
+      "type": "text"
+    },
+    {
+      "default_value": "known_hosts",
+      "key": "filename",
+      "type": "text"
+    },
+    {
+      "default_value": "/tmp/ssh_enum.txt",
+      "key": "output_file",
+      "type": "text"
+    }
+  ],
+  "payload_attack_patterns": [
+    "T1018"
+  ],
+  "payload_cleanup_command": "rm -f #{output_file}\n",
+  "payload_cleanup_executor": "bash",
+  "payload_description": "SSH metadata files (authorized_keys, known_hosts, config) can be used to\ndiscover remote systems and trust relationships. known_hosts\nreveals previously connected servers, config exposes host aliases and jump\nproxies, and authorized_keys shows which public keys are trusted for login.\n",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "7872c3da-581e-5813-9c55-6f45e2292286",
+  "payload_name": "Enumerate SSH Configuration",
+  "payload_platforms": [
+    "Linux",
+    "MacOS"
+  ],
+  "payload_type": "Command"
+}

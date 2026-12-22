@@ -22,16 +22,19 @@ from scenario_tools.domain.release.manifest import (
     approvals_from_document,
     approved_manifest,
     archive_name,
+    held_payload_findings,
     is_github_login,
     issued_at_text,
     manifest,
     manifest_item,
     merged_before_review_from_document,
+    new_entries,
     payload_entry,
     previous_release,
     release_name,
     released_item_findings,
     released_payload_findings,
+    unapproved_new_findings,
     withdrawn_findings,
 )
 from scenario_tools.domain.shared.finding import Severity
@@ -740,10 +743,22 @@ def _unapproved() -> dict[str, Any]:
 def test_approving_a_manifest_names_its_approver_and_changes_nothing_else() -> None:
     document = _unapproved()
 
-    approved = approved_manifest(document, "laugiov")
+    approved = approved_manifest(document, "laugiov", "manual")
 
-    assert approved == {**_unapproved(), "release_approver": "laugiov"}
+    assert approved == {**_unapproved(), "release_approver": "laugiov", "release_mode": "manual"}
     assert document == _unapproved()
+
+
+def test_an_automatic_release_says_so() -> None:
+    approved = approved_manifest(_unapproved(), "laugiov", "automatic")
+
+    assert approved["release_mode"] == "automatic"
+
+
+@pytest.mark.parametrize("mode", ["", "Manual", "auto", None])
+def test_a_release_mode_is_manual_or_automatic(mode: Any) -> None:
+    with pytest.raises(ValueError, match=r"^cannot approve it: the mode is manual or automatic$"):
+        approved_manifest(_unapproved(), "laugiov", mode)
 
 
 @pytest.mark.parametrize(
@@ -751,15 +766,75 @@ def test_approving_a_manifest_names_its_approver_and_changes_nothing_else() -> N
     [
         ([], "a manifest is an object"),
         ({**_unapproved(), "repository": "someone/else"}, "it is a manifest of another repository"),
-        ({**_unapproved(), "release_approver": "alice"}, "it already names its approver"),
+        ({**_unapproved(), "release_approver": "alice"}, "it is already approved"),
+        ({**_unapproved(), "release_mode": "manual"}, "it is already approved"),
     ],
 )
 def test_a_manifest_that_cannot_be_approved_is_refused(document: Any, why: str) -> None:
     with pytest.raises(ValueError, match=f"^cannot approve it: {re.escape(why)}$"):
-        approved_manifest(document, "laugiov")
+        approved_manifest(document, "laugiov", "manual")
 
 
 @pytest.mark.parametrize("login", ["", "Laugiov", "-alice", "alice--bob", "a" * 40, "al ice"])
 def test_the_approver_is_a_github_login_in_lower_case(login: str) -> None:
     with pytest.raises(ValueError, match="no GitHub login in lower case"):
-        approved_manifest(_unapproved(), login)
+        approved_manifest(_unapproved(), login, "manual")
+
+
+def test_a_new_version_without_an_approver_is_refused_with_its_pull_request() -> None:
+    approvals = {
+        "scenarios/a/none": Approval(9, (), "filigran", None),
+        "scenarios/a/approved": Approval(10, ("alice",), "filigran", None),
+    }
+
+    found = unapproved_new_findings(
+        ["scenarios/a/approved", "scenarios/a/unlisted", "scenarios/a/none"], approvals
+    )
+
+    assert [(f.code, f.severity, f.path, f.field, f.message) for f in found] == [
+        (
+            "REL-004",
+            Severity.BLOCKING,
+            "scenarios/a/none",
+            "",
+            "pull request #9, the last to change this entry, has no valid approval, and its "
+            "version is new: it is not published without one; approve a new pull request that "
+            "changes it",
+        )
+    ]
+
+
+def test_an_entry_is_new_when_no_previous_release_holds_its_version() -> None:
+    previous = PreviousRelease("edge", "r", {(ID, "1.2.3"): SHA, (OTHER, "1.0.0"): SHA})
+    versions = {
+        "scenarios/a/released": (ID, "1.2.3"),
+        "scenarios/a/changed": (OTHER, "1.1.0"),
+        "scenarios/a/added": ("c" * 8, "1.0.0"),
+    }
+
+    assert new_entries(versions, previous) == ("scenarios/a/changed", "scenarios/a/added")
+
+
+def test_every_entry_is_new_on_a_first_release() -> None:
+    assert new_entries({"scenarios/a/x": (ID, "1.2.3")}, None) == ("scenarios/a/x",)
+
+
+def test_a_payload_version_no_previous_release_lists_waits_for_a_person() -> None:
+    listed = [{"payload": "ps", "version": "1.0.0"}, {"payload": "ps", "version": "1.1.0"}]
+    previous = PreviousRelease("edge", "r", {}, payloads={("ps", "1.0.0"): ("a", "b")})
+
+    found = held_payload_findings(listed, previous)
+
+    assert [(f.code, f.severity, f.path, f.field, f.message) for f in found] == [
+        (
+            "REL-005",
+            Severity.BLOCKING,
+            "payloads/ps/1.1.0.json",
+            "",
+            "ps 1.1.0 is a new payload version: it waits for a manual release",
+        )
+    ]
+    assert [f.path for f in held_payload_findings(listed, None)] == [
+        "payloads/ps/1.0.0.json",
+        "payloads/ps/1.1.0.json",
+    ]

@@ -115,6 +115,9 @@ the one the previous release holds.
 | `REL-001` | The approvals file names no pull request for the entry. | Give an approvals file that lists every entry of the catalogue. |
 | `REL-002` | (Info) The pull request that last changed the entry has no approval, and is not listed in `policy/data/merged-before-review.yaml` as merged before reviews were required. The release is still built, and names the pull request with no approver. | Have the entry's next change approved once a second maintainer reviews them. |
 | `REL-003` | The previous release lists a scenario that no entry has. A released scenario is withdrawn by a new version, never removed. | Bring the entry back, with `status` set to `DEPRECATED` or `REVOKED` in a new version. |
+| `REL-004` | With `build --new-approvals-required`: the pull request that last changed the entry has no valid approval, and the entry's version is new, which no release holds yet. It is not published without one; being listed as merged before reviews were required does not exempt it. | Open a new pull request that changes the entry, and have a code owner approve its last commit. |
+| `REL-005` | With `build --hold-new-payloads`: a payload version the previous release does not list. A payload carries no approval in the manifest, so a new version waits for a release a maintainer starts, and holds the whole release until then. | Start the release by hand. |
+| `REL-006` | `release-gate` on a push that would publish: the one who merged into the default branch is not a code owner, a bot included, so no release is approved for them. The run fails, and the owners are alerted. | A code owner checks what was merged, then starts the release by hand; the next merge by a code owner releases it too. |
 
 ## Verifying a release: `VRF`
 

@@ -6,6 +6,8 @@ from pathlib import Path
 
 import yaml
 
+from scenario_tools.domain.release.pull_requests import CODE_OWNERS
+
 ROOT = Path(__file__).parents[1]
 TEAM = "@OpenAEV-Platform/scenarios-maintainers"
 RULES = [
@@ -52,3 +54,7 @@ def test_the_pull_request_workflow_finds_an_owner_of_the_policy_data() -> None:
     text = (ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
 
     assert re.search(pattern.replace("[[:space:]]", r"\s"), text, re.MULTILINE)
+
+
+def test_the_release_counts_the_approvals_of_the_team_that_owns_everything() -> None:
+    assert [rule for rule in RULES if rule[0] == "*"] == [["*", f"@OpenAEV-Platform/{CODE_OWNERS}"]]

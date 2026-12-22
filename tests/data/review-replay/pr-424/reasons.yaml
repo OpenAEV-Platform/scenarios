@@ -1,0 +1,31 @@
+pull_request: 424
+state: open
+entry: scenarios/vulnerabilities/cve-2026-1731-beyondtrust-remote-support-websocket-rce
+first_commit: a11328191c937698056b1eed687b9c45627371bb
+reasons:
+- reviewer: laugiov
+  rule: other
+  quote: That is command execution, and the account name goes to the interactsh server. Please say so
+    plainly instead of "no shell / no state change"
+  source: review
+  commit: a11328191c937698056b1eed687b9c45627371bb
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/424#pullrequestreview-6339410845
+- reviewer: laugiov
+  rule: target-declared
+  quote: please add a `targets` entry for the manual target `host.example.com`, so the sheet lists it
+    under "Targets to fill in".
+  source: review
+  commit: a11328191c937698056b1eed687b9c45627371bb
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/424#pullrequestreview-6339410845
+- reviewer: laugiov
+  rule: version-stated
+  quote: Please align the OpenAEV version in the description (">=1.11.0") with `requires.openaev` (`>=3.261016.0`).
+  source: review
+  commit: a11328191c937698056b1eed687b9c45627371bb
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/424#pullrequestreview-6339410845
+- reviewer: laugiov
+  rule: other
+  quote: The raw `requires` line can go.
+  source: review
+  commit: a11328191c937698056b1eed687b9c45627371bb
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/424#pullrequestreview-6339410845

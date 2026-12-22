@@ -286,6 +286,30 @@ def test_valid_github_logins_pass(validator: JsonSchemaValidator, login: str) ->
     assert validator.validate("manifest", document) == ()
 
 
+@pytest.mark.parametrize("mode", ["manual", "automatic"])
+def test_a_release_mode_is_manual_or_automatic(validator: JsonSchemaValidator, mode: str) -> None:
+    document = _changed(MANIFEST, lambda d: d.update(release_approver="alice", release_mode=mode))
+
+    assert validator.validate("manifest", document) == ()
+
+
+def test_a_release_mode_comes_with_its_approver(validator: JsonSchemaValidator) -> None:
+    def unapproved(document: dict[str, Any]) -> None:
+        document.pop("release_approver", None)
+        document["release_mode"] = "manual"
+
+    document = _changed(MANIFEST, unapproved)
+
+    assert [v.pointer for v in validator.validate("manifest", document)] == [""]
+
+
+@pytest.mark.parametrize("mode", ["auto", "", "Manual", 1])
+def test_any_other_release_mode_is_refused(validator: JsonSchemaValidator, mode: object) -> None:
+    document = _changed(MANIFEST, lambda d: d.update(release_approver="alice", release_mode=mode))
+
+    assert [v.pointer for v in validator.validate("manifest", document)] == ["/release_mode"]
+
+
 @pytest.mark.parametrize(
     "login", ["alice-", "-alice", "a--b", "a" * 40, "al ice", "", "Alice", "ALICE"]
 )

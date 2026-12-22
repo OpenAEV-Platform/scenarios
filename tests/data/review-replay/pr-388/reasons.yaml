@@ -1,0 +1,25 @@
+pull_request: 388
+state: merged
+entry: scenarios/vulnerabilities/cve-2026-104935-ivanti-connect-secure-auth-bypass
+first_commit: 31c3ded56eb41268d69f1aa46cc61b67f90aa698
+merge_commit: 23f2f2092bc7dab81c968028aa7492d4ecc03290
+reasons:
+- reviewer: laugiov
+  rule: target-declared
+  quote: The sheet says there is no target to fill in, but the inject scans the manual target `host.example.com`.
+  source: review
+  commit: 31c3ded56eb41268d69f1aa46cc61b67f90aa698
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/388#pullrequestreview-6301164486
+- reviewer: laugiov
+  rule: version-stated
+  quote: The description gives OpenAEV >= 1.x, while `requires.openaev` is >=3.261016.0.
+  source: review
+  commit: 31c3ded56eb41268d69f1aa46cc61b67f90aa698
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/388#pullrequestreview-6301164486
+- reviewer: Seb-MIGUEL
+  rule: outcome-promise
+  quote: 'expectations are built per targeted asset, so a manual target gets none. 9ce1788 removes the
+    "Expectation: DETECTION (score 100)" claim from the description.'
+  source: review_comment
+  commit: 45995c69b2a74109df2b4fcd5854e7acc8cd4194
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/388#discussion_r4909887351

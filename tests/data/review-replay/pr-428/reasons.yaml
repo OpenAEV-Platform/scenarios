@@ -1,0 +1,30 @@
+pull_request: 428
+state: open
+entry: scenarios/vulnerabilities/cve-2026-20253-splunk-enterprise-postgres-sidecar-missing-auth
+first_commit: 9c8d2c5ce7daf03750c0482ec1261a2694efc2fd
+reasons:
+- reviewer: laugiov
+  rule: placeholder
+  quote: Please replace the `SPLUNK_TARGET_HOST` placeholder with the manual target `host.example.com`
+  source: review
+  commit: 04adebf6c90280dcc8848c914db6b75be717dd1c
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/428#pullrequestreview-6339411531
+- reviewer: laugiov
+  rule: target-declared
+  quote: and add a `targets` entry for it.
+  source: review
+  commit: 04adebf6c90280dcc8848c914db6b75be717dd1c
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/428#pullrequestreview-6339411531
+- reviewer: laugiov
+  rule: version-stated
+  quote: Please align the OpenAEV version in the description (">= 1.18") with `requires.openaev` (`>=3.261016.0`).
+  source: review
+  commit: 04adebf6c90280dcc8848c914db6b75be717dd1c
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/428#pullrequestreview-6339411531
+- reviewer: laugiov
+  rule: outcome-promise
+  quote: 'Please drop "Expectation: DETECTION (score 100)": with a manual target, a run records no expectation
+    result (see #422).'
+  source: review
+  commit: 04adebf6c90280dcc8848c914db6b75be717dd1c
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/428#pullrequestreview-6339411531

@@ -1,0 +1,49 @@
+schema_version: 1
+external_id: 6b2e9f14-8c3d-4a57-9e21-d4f7a0c58b93
+version: 1.0.0
+status: VERIFIED
+name: Commvault Command Center Unauthenticated RCE/SSRF Detection (CVE-2025-34028)
+description: |-
+  Detects whether an internet-facing Commvault Command Center (Innovation Release 11.38.0 to 11.38.25) answers the unauthenticated /commandcenter/deployWebpackage.do request, proving the CVE-2025-34028 path-traversal / SSRF-to-RCE surface (CISA KEV, SSVC Act, CVSS v4.0 9.3, EPSS ~0.98). MITRE ATT&CK: T1190 Exploit Public-Facing Application, T1505.003 Server Software Component: Web Shell (JSP).
+
+  This check uses an upstream Nuclei template tagged intrusive and OAST (out-of-band): it sends a single POST to /commandcenter/deployWebpackage.do carrying an interactsh callback URL and confirms the vulnerability only via the resulting HTTP/DNS callback plus HTTP status 900. It is a benign SSRF callback: NO file is written and NO payload is dropped on the target (template_review.state_changing = false). The out-of-band detection requires the executing host to reach a lab interactsh / OAST collector; run it only against an authorized lab Commvault instance with OAST egress limited to the lab collector.
+
+  Target: this scenario ships with a placeholder target. Before running, replace it with the FQDN or IP of your own authorized Commvault Command Center host.
+
+  Prerequisites: OpenAEV >= 1.11.0, Community Edition. Requires the openaev_nuclei injector. Lab interactsh/OAST reachable from the executing host.
+severity: critical
+category: vulnerability-exploitation
+main_focus: incident-response
+type: time-based
+platforms:
+- Generic
+threat:
+  cves:
+  - CVE-2025-34028
+  ttps:
+  - T1190
+  - T1505.003
+sources:
+- url: https://nvd.nist.gov/vuln/detail/CVE-2025-34028
+  tlp: TLP:CLEAR
+  title: NVD - CVE-2025-34028
+- url: https://documentation.commvault.com/securityadvisories/CV_2025_04_1.html
+  tlp: TLP:CLEAR
+  title: Commvault security advisory CV_2025_04_1 - Command Center Innovation Release 11.38
+- url: https://labs.watchtowr.com/fire-in-the-hole-were-breaching-the-vault-commvault-remote-code-execution-cve-2025-34028/
+  tlp: TLP:CLEAR
+  title: 'watchTowr Labs - Fire In The Hole, We''re Breaching The Vault: Commvault Remote Code Execution (CVE-2025-34028)'
+- url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  tlp: TLP:CLEAR
+  title: CISA Known Exploited Vulnerabilities Catalog
+- url: https://github.com/projectdiscovery/nuclei-templates/blob/c277e456737590c4a5f81c51f208a027c78ab521/http/cves/2025/CVE-2025-34028.yaml
+  tlp: TLP:CLEAR
+  title: projectdiscovery nuclei-templates - CVE-2025-34028 detection template (pinned commit c277e456)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_nuclei
+  executors: []
+payloads: []
+generated_by: 'scenario-publish pipeline (re-run after #421)'

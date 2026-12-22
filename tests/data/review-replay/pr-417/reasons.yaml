@@ -1,0 +1,32 @@
+pull_request: 417
+state: merged
+entry: scenarios/vulnerabilities/cve-2025-34028-commvault-command-center-ssrf-rce
+first_commit: 4dbd16438bc031761db61df338c5e34fad50012f
+merge_commit: a5c6bd64ad9ce3573c71d5edb87dab46874e7468
+reasons:
+- reviewer: laugiov
+  rule: other
+  quote: '`deployWebpackage.do` fetches the interactsh URL, then creates `Apache/conf/ccPackages/<servicePack>/`
+    and writes `version.txt` and `dist-cc.zip` there'
+  source: review
+  commit: 4dbd16438bc031761db61df338c5e34fad50012f
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/417#pullrequestreview-6328989665
+- reviewer: laugiov
+  rule: other
+  quote: The `template_review.state_changing` mention can go too.
+  source: review
+  commit: 4dbd16438bc031761db61df338c5e34fad50012f
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/417#pullrequestreview-6328989665
+- reviewer: laugiov
+  rule: target-declared
+  quote: please add a `targets` entry for the manual target `host.example.com`, so the sheet lists it
+    under "Targets to fill in".
+  source: review
+  commit: 4dbd16438bc031761db61df338c5e34fad50012f
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/417#pullrequestreview-6328989665
+- reviewer: laugiov
+  rule: version-stated
+  quote: Please align the OpenAEV version in the description (">= 1.11.0") with `requires.openaev` (`>=3.261016.0`).
+  source: review
+  commit: 4dbd16438bc031761db61df338c5e34fad50012f
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/417#pullrequestreview-6328989665
