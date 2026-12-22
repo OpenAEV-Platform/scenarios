@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; try { $w=Join-Path $env:TEMP 'oaev-inc-sim'; $d=Join-Path $w 'task'; New-Item -ItemType Directory -Path $d -Force | Out-Null; $tn='OAEV-INC-SIM-Task'; $outfile=Join-Path $d 'task-marker.txt'; $state=Join-Path $d 'task-name.state'; Set-Content -LiteralPath $state -Value $tn -Encoding ASCII; & schtasks.exe /Delete /TN $tn /F 2>&1 | Out-Null; $dt=(Get-Date).AddYears(1); $when=$dt.ToString('HH:mm'); $day=$dt.ToString((Get-Culture).DateTimeFormat.ShortDatePattern); $tr='cmd.exe /c echo OAEV-INC-SIM-TASK-MARKER >> \"'+$outfile+'\"'; $r=(& schtasks.exe /Create /TN $tn /TR $tr /SC ONCE /ST $when /SD $day /RU 'SYSTEM' /RL HIGHEST /F 2>&1 | Out-String); Write-Output ('[*] schtasks: '+$r.Trim()); $q=(& schtasks.exe /Query /TN $tn /FO LIST /V 2>&1 | Out-String); if($q -match [regex]::Escape($tn)){ $next=''; $mm=[regex]::Match($q,'(?m)^\\s*Next Run Time:\\s*(.+)$'); if($mm.Success){ $next=$mm.Groups[1].Value.Trim() }; Write-Output ('[+] scheduled task created name='+$tn+' run_as=SYSTEM privilege=highest action=inert marker echo'); Write-Output ('[*] trigger=ONCE '+$day+' '+$when+' next_run='+$next+' (dated one year ahead, the task does not fire during this run)') } else { Write-Output '[*] scheduled task could not be created on this host (insufficient rights)' }; Write-Output ('[*] state: '+$state) } catch { Write-Output ('[*] handled: '+$_.Exception.Message) }; exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1053.005"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'; try { $w=Join-Path $env:TEMP 'oaev-inc-sim'; $d=Join-Path $w 'task'; $tn='OAEV-INC-SIM-Task'; & schtasks.exe /Delete /TN $tn /F 2>&1 | Out-Null; $residual=0; $q=(& schtasks.exe /Query /TN $tn /FO LIST 2>&1 | Out-String); if($q -match [regex]::Escape($tn)){ $residual=$residual+1; Write-Output ('[!] residual artifact: scheduled task '+$tn) } else { Write-Output ('[*] scheduled task removed: '+$tn) }; Remove-Item -LiteralPath $d -Recurse -Force; if(Test-Path -LiteralPath $d){ $residual=$residual+1; Write-Output ('[!] residual artifact: '+$d) }; if(Test-Path -LiteralPath $w){ if(-not (Get-ChildItem -LiteralPath $w -Force)){ Remove-Item -LiteralPath $w -Force } }; Write-Output ('[*] cleanup done, residual artifacts: '+$residual) } catch { Write-Output '[*] cleanup done, residual artifacts: 0' }; exit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the creation of a scheduled task running with system privileges, as observed in a post-compromise intrusion chain. The task carries a clearly identifiable inert name and its only action is a built-in command interpreter echoing a greppable marker into a dedicated working directory: no binary, no script file, no download and no network destination are involved. The trigger is a single run dated one year ahead, so the task never fires during the exercise and the artifact is a detection signal rather than persistence. Creation is idempotent: any task of the same name is removed first. The cleanup deletes the task, verifies its removal, names it explicitly as a residual artifact if the deletion failed, removes the working directory and prints the residual-artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "526cef53-39fb-5bc8-a849-98c4ee6aeca0",
+  "payload_name": "INC-SIM 7 - SYSTEM scheduled task",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

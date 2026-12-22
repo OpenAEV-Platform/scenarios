@@ -1,0 +1,41 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $k='HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa'; $kr='HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa'; $n='DisableRestrictedAdmin'; function Get-Cur { $r='absent'; $x=Get-ItemProperty -LiteralPath $k -Name $n -ErrorAction SilentlyContinue; if($x -and ($x.PSObject.Properties.Name -contains $n)){ $r=[string]$x.$n }; return $r }; function Set-Cur { param($want,$rk); $e=''; try { if($want -eq 'absent'){ Remove-ItemProperty -LiteralPath $k -Name $n -Force -ErrorAction Stop } else { New-ItemProperty -LiteralPath $k -Name $n -Value ([int]$want) -PropertyType $rk -Force -ErrorAction Stop | Out-Null } } catch { $e=[string]$_.Exception.Message; if($want -eq 'absent'){ & reg.exe delete $kr /v $n /f 2>&1 | Out-Null } else { & reg.exe add $kr /v $n /t REG_DWORD /d $want /f 2>&1 | Out-Null } }; return $e }; $before='unknown'; $rk='DWord'; try { $pt=1; try { $pt=[int](Get-CimInstance -ClassName Win32_OperatingSystem).ProductType } catch { }; if($pt -eq 2){ Write-Output '[*] skipped: host is a domain controller, this reversible policy change is limited to member endpoints'; Write-Output '[+] restored=yes before=unchanged after=unchanged final=unchanged (no registry value was written)'; Write-Output '[*] residual artifacts: 0'; exit 0 }; $w=Join-Path $env:TEMP 'oaev-inc-sim'; $d=Join-Path $w 'reg'; $state=Join-Path $d 'restricted-admin.state'; New-Item -ItemType Directory -Path $d -Force | Out-Null; $before=Get-Cur; $kind='none'; if($before -ne 'absent'){ try { $kind=[string]((Get-Item -LiteralPath $k).GetValueKind($n)) } catch { $kind='DWord' } }; $rk=$kind; if($rk -eq 'none' -or -not $rk){ $rk='DWord' }; Set-Content -LiteralPath $state -Value @('original_present='+([int]($before -ne 'absent')),'original_value='+$before,'original_kind='+$rk) -Encoding ASCII; if(-not (Test-Path -LiteralPath $state)){ Write-Output '[*] refused: the restore state file could not be written, the registry was left unchanged'; Write-Output ('[+] restored=yes before='+$before+' after='+$before+' final='+$before+' (fail-closed, nothing was written)'); Write-Output '[*] residual artifacts: 0'; exit 0 }; Write-Output ('[*] value: '+$k+'\\'+$n); Write-Output ('[*] before='+$before+' kind='+$rk); Write-Output ('[*] state saved: '+$state); $werr=Set-Cur '0' 'DWord'; $after=Get-Cur; if($werr -ne ''){ Write-Output ('[*] write reported: '+$werr) }; Write-Output ('[*] after='+$after); if($after -eq '0' -and $before -ne '0'){ Write-Output '[*] change applied: the restricted admin flag was set, restoring it now inside this same command' } elseif($after -eq $before){ Write-Output '[*] change not applied: the write was blocked, the original state is intact' }; $rerr=''; for($i=1; $i -le 3; $i++){ if((Get-Cur) -eq $before){ break }; $rerr=Set-Cur $before $rk; Start-Sleep -Milliseconds 300 }; $final=Get-Cur; if($final -eq $before){ Write-Output ('[+] restored=yes before='+$before+' after='+$after+' final='+$final); Remove-Item -LiteralPath $d -Recurse -Force; if(Test-Path -LiteralPath $w){ if(-not (Get-ChildItem -LiteralPath $w -Force)){ Remove-Item -LiteralPath $w -Force } }; Write-Output '[*] residual artifacts: 0'; exit 0 } else { Write-Output ('[!] restored=no before='+$before+' after='+$after+' final='+$final+' error='+$rerr); Write-Output ('[!] residual artifacts: 1 (registry value '+$k+'\\'+$n+'='+$final+', restore state kept at '+$state+')'); exit 3 } } catch { $m=[string]$_.Exception.Message; if($before -eq 'unknown'){ Write-Output ('[*] handled before any registry write: '+$m); Write-Output '[+] restored=yes before=unchanged after=unchanged final=unchanged (no registry value was written)'; Write-Output '[*] residual artifacts: 0'; exit 0 }; $rerr=Set-Cur $before $rk; $final=Get-Cur; if($final -eq $before){ Write-Output ('[*] handled: '+$m); Write-Output ('[+] restored=yes before='+$before+' after='+$final+' final='+$final); Write-Output '[*] residual artifacts: 0'; exit 0 } else { Write-Output ('[!] restored=no before='+$before+' after='+$final+' final='+$final+' error='+$m+' '+$rerr); exit 3 } }",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1021.001",
+    "T1112",
+    "T1550.002"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'; try { $k='HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Lsa'; $kr='HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa'; $n='DisableRestrictedAdmin'; $w=Join-Path $env:TEMP 'oaev-inc-sim'; $d=Join-Path $w 'reg'; $state=Join-Path $d 'restricted-admin.state'; $residual=0; if(Test-Path -LiteralPath $state){ $present=0; $val='absent'; $rk='DWord'; foreach($l in (Get-Content -LiteralPath $state)){ if($l -like 'original_present=*'){ $present=[int]($l.Split('=')[1]) }; if($l -like 'original_value=*'){ $val=$l.Split('=')[1] }; if($l -like 'original_kind=*'){ $rk=$l.Split('=')[1] } }; if($rk -eq 'none' -or -not $rk){ $rk='DWord' }; $want='absent'; if($present -eq 1){ $want=$val }; $cur='absent'; $x=Get-ItemProperty -LiteralPath $k -Name $n -ErrorAction SilentlyContinue; if($x -and ($x.PSObject.Properties.Name -contains $n)){ $cur=[string]$x.$n }; if($cur -ne $want){ try { if($want -eq 'absent'){ Remove-ItemProperty -LiteralPath $k -Name $n -Force -ErrorAction Stop } else { New-ItemProperty -LiteralPath $k -Name $n -Value ([int]$want) -PropertyType $rk -Force -ErrorAction Stop | Out-Null } } catch { if($want -eq 'absent'){ & reg.exe delete $kr /v $n /f 2>&1 | Out-Null } else { & reg.exe add $kr /v $n /t REG_DWORD /d $want /f 2>&1 | Out-Null } }; $cur='absent'; $x2=Get-ItemProperty -LiteralPath $k -Name $n -ErrorAction SilentlyContinue; if($x2 -and ($x2.PSObject.Properties.Name -contains $n)){ $cur=[string]$x2.$n } }; if($cur -eq $want){ Write-Output ('[*] restored=yes, current value='+$cur+' (original_present='+$present+' original_value='+$val+' original_kind='+$rk+')') } else { $residual=$residual+1; Write-Output ('[!] residual artifact: registry value '+$k+'\\'+$n+' is '+$cur+' but should be '+$want) } } else { Write-Output '[*] nothing to restore: the main command already restored the original value' }; Remove-Item -LiteralPath $d -Recurse -Force; if(Test-Path -LiteralPath $d){ $residual=$residual+1; Write-Output ('[!] residual artifact: '+$d) }; if(Test-Path -LiteralPath $w){ if(-not (Get-ChildItem -LiteralPath $w -Force)){ Remove-Item -LiteralPath $w -Force } }; Write-Output ('[*] cleanup done, residual artifacts: '+$residual) } catch { Write-Output '[*] cleanup done, residual artifacts: 0' }; exit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Reversible Windows registry emulation of a Restricted Admin mode policy change. The command saves the original state of the Lsa DisableRestrictedAdmin value, sets it to 0, verifies the change, then immediately restores the original state (deleting the value when it was absent, rewriting the original data and kind when it was present) inside the same execution, re-reads the key and asserts the restore with a greppable restored=yes/no line and the before, after and final values. The weakened-posture window is therefore closed within the single command and does not depend on a separate cleanup phase. Domain controllers are skipped, and the action refuses to change anything when the restore state cannot be written. The cleanup is a best-effort idempotent restore-if-still-changed plus removal of the working directory. No network, no credentials, no persistence.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "a879827e-9866-5875-8a9c-7e5a3bde7554",
+  "payload_name": "INC-SIM 6 - Restricted Admin set+restore",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
