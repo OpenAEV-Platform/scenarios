@@ -151,6 +151,11 @@ holds the rules and no input or output, the adapters talk to files, git and the 
   tests reads a list that only the repository's own branches receive: it is skipped on a fork,
   and runs once the change reaches the repository.
 - **Review.** Every change is reviewed by a maintainer before it is merged.
+- **Merging publishes.** Once the automatic release is on, a code owner's merge into the default
+  branch publishes the scenarios it changes on `edge` within minutes, for every platform that
+  reads it: a code owner's approval of the last commit is the review of what is published.
+  A new version without one is held back (`REL-004`), and so is everything else until it is
+  approved, as [`docs/runbook.md`](docs/runbook.md#a-scenario-is-blocked) says.
 
 ## Code of conduct
 

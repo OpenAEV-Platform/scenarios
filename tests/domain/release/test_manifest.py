@@ -28,6 +28,7 @@ from scenario_tools.domain.release.manifest import (
     manifest,
     manifest_item,
     merged_before_review_from_document,
+    new_entries,
     payload_entry,
     previous_release,
     release_name,
@@ -801,6 +802,21 @@ def test_a_new_version_without_an_approver_is_refused_with_its_pull_request() ->
             "changes it",
         )
     ]
+
+
+def test_an_entry_is_new_when_no_previous_release_holds_its_version() -> None:
+    previous = PreviousRelease("edge", "r", {(ID, "1.2.3"): SHA, (OTHER, "1.0.0"): SHA})
+    versions = {
+        "scenarios/a/released": (ID, "1.2.3"),
+        "scenarios/a/changed": (OTHER, "1.1.0"),
+        "scenarios/a/added": ("c" * 8, "1.0.0"),
+    }
+
+    assert new_entries(versions, previous) == ("scenarios/a/changed", "scenarios/a/added")
+
+
+def test_every_entry_is_new_on_a_first_release() -> None:
+    assert new_entries({"scenarios/a/x": (ID, "1.2.3")}, None) == ("scenarios/a/x",)
 
 
 def test_a_payload_version_no_previous_release_lists_waits_for_a_person() -> None:
