@@ -5,8 +5,8 @@ entry: one Nuclei template, pinned to a commit, run against a target the user na
 merges those without a person, when nothing in them needs one, so that they reach the
 platforms in minutes. Everything else waits for a code owner, as before.
 
-**Status:** the check is in place, and the switch is off. The workflow that acts on it and the
-release's approval of an auto-merged scenario follow; the switch is turned on once both are in.
+**Status:** the check and the workflow are in place, and the switch is off. The release's
+approval of an auto-merged scenario follows; the switch is turned on once it is in.
 
 ## What is merged without a person
 
@@ -54,11 +54,16 @@ The Auto-merge workflow runs every ten minutes, from the default branch only.
 
 1. It reads `policy/data/auto-merge.yaml`. Off, it does nothing.
 2. For each open pull request of the agent, it runs `auto-merge-check`.
+   A pull request it cannot judge gets no verdict and is skipped; the others are judged.
 3. An eligible draft is marked ready, which runs the checks again. On a later run, if it is
-   still eligible on the same commit and every check passed, it is merged, with that commit
-   named so that nothing pushed since is merged.
+   still eligible on the same commit, still targets `main`, is not labelled `hold`, and every
+   check passed, the required ones among them, it is merged, with that commit named so that
+   nothing pushed since is merged. A pull request that cannot be merged is said in the run's
+   summary, and the others are still merged. The squash commit
+   has a fixed title: none of the pull request's text reaches `main`'s history.
 
-It merges as the release app, whose key only the default branch's workflows can use. The
+It merges as the release app, whose key only the default branch's workflows can use, and reads
+the checks with the workflow's own token. The
 release then publishes the scenario with the switch's `owner` as its approver.
 
 ## Pause, stop, and a wrong scenario
@@ -68,3 +73,13 @@ release then publishes the scenario with the switch's `owner` as its approver.
 - **Keep one pull request for a person:** comment on it, or label it `hold`.
 - **A wrong scenario was merged:** withdraw it with a new version (see
   [`runbook.md`](runbook.md)), pause auto-merge, and fix the cause before turning it on again.
+
+## Before it is turned on
+
+- The release app may write pull requests (`pull_requests: write`), to mark one ready and merge
+  it.
+- The organisation's ruleset lets the release app merge without a code owner's approval. The
+  workflow then requires the checks itself, since a ruleset's bypass skips them too.
+- Only the agent and the publish app may push to `scenario-publish/` branches, through a
+  ruleset on them. `AUT-002` reads who wrote each commit as GitHub resolves it, which another
+  writer of the repository could imitate on such a branch.
