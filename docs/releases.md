@@ -38,7 +38,9 @@ version for a release started by hand (`REL-005`). A failed automatic run opens 
 labelled `release-alert` and assigned to Laurent, Romuald and Sébastien (`laugiov`,
 `RomuDeuxfois`, `Seb-MIGUEL`), or comments on the one open; a run whose commit is no longer the
 head opens none, since the run for the head releases it. Pause: disable the Release workflow in
-the Actions tab. Stop: a pull request sets `enabled: false`. One run waits at a time, and a
+the Actions tab. Stop: a pull request sets `enabled: false`. Before switching it on,
+`scenario-tools approvals --pending` lists what it would hold back, as
+[`runbook.md`](runbook.md#the-automatic-release) shows. One run waits at a time, and a
 newer one replaces it: a run started by hand while a release runs can be replaced by the next
 push's run, without an alert; start it again.
 

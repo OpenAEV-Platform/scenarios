@@ -21,7 +21,7 @@ from scenario_tools.adapters.data_files import (
 from scenario_tools.adapters.git import converted, uncommitted
 from scenario_tools.adapters.jsonschema_validator import JsonSchemaValidator
 from scenario_tools.adapters.repository import RepositoryEntries
-from scenario_tools.adapters.safe_readers import read_yaml_file
+from scenario_tools.adapters.safe_readers import read_json_file, read_yaml_file
 from scenario_tools.adapters.safe_zip import ARCHIVE_LIMIT
 from scenario_tools.adapters.zip_archive import ZipArchiveBuilder
 from scenario_tools.application.assign_payloads import agreed_ids, catalogue_of
@@ -41,7 +41,7 @@ from scenario_tools.domain.policy.rule import PolicyData
 from scenario_tools.domain.policy.targets import AllowedTargets
 from scenario_tools.domain.policy.templates import TemplateSources
 from scenario_tools.domain.policy.vendors import vendors_from_document
-from scenario_tools.domain.release.manifest import archive_name
+from scenario_tools.domain.release.manifest import PreviousRelease, archive_name, previous_release
 from scenario_tools.domain.shared.finding import ERROR_LIMIT, Finding, Report, Severity, shorten
 from scenario_tools.domain.shared.identifiers import CANONICAL_UUID
 from scenario_tools.domain.shared.workflow import ExportKeys
@@ -398,3 +398,19 @@ def _inside(path: Path, directory: Path) -> bool:
         except OSError:
             continue
     return False
+
+
+def _previous(path: Path, schema: JsonSchemaValidator) -> PreviousRelease:
+    """The previous release of a channel, from its manifest at ``path``, once it meets the
+    manifest's schema: what it says is compared, never trusted unread."""
+    document = read_json_file(path)
+    violations = schema.validate("manifest", document)
+    if violations:
+        raise EnvironmentProblemError(
+            "the previous release's manifest does not meet its schema, at "
+            + ", ".join(violation.pointer or "/" for violation in violations[:5])
+        )
+    try:
+        return previous_release(document)
+    except ValueError as error:
+        raise EnvironmentProblemError(str(error)) from error

@@ -19,6 +19,7 @@ from scenario_tools.domain.release.manifest import (
     issued_at_text,
     manifest,
     manifest_item,
+    new_entries,
     payload_entry,
     payload_file_name,
     release_name,
@@ -101,13 +102,11 @@ def _with_approvals_required(
 ) -> list[Finding]:
     """``findings``, where each built entry of a new version without an approver gives
     ``REL-004``, which blocks, in place of ``REL-002``, which informs."""
-    released = previous.archives if previous is not None else {}
-    new = [
-        entry
+    versions = {
+        entry: (str(found.metadata["external_id"]), str(found.metadata["version"]))
         for entry, found in built.items()
-        if (str(found.metadata["external_id"]), str(found.metadata["version"])) not in released
-    ]
-    gate = unapproved_new_findings(new, approvals)
+    }
+    gate = unapproved_new_findings(new_entries(versions, previous), approvals)
     blocked = {finding.path for finding in gate}
     kept = [f for f in findings if not (f.code == "REL-002" and f.path in blocked)]
     return [*kept, *gate]

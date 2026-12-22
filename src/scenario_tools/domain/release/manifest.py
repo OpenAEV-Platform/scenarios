@@ -415,6 +415,15 @@ def approval_findings(
     return tuple(findings)
 
 
+def new_entries(
+    versions: Mapping[str, tuple[str, str]], previous: PreviousRelease | None
+) -> tuple[str, ...]:
+    """The entries of ``versions``, each with its external ID and version, whose version the
+    ``previous`` release does not hold: all of them on a first release."""
+    released = previous.archives if previous is not None else {}
+    return tuple(entry for entry, version in versions.items() if version not in released)
+
+
 def unapproved_new_findings(
     new: Iterable[str], approvals: Mapping[str, Approval]
 ) -> tuple[Finding, ...]:

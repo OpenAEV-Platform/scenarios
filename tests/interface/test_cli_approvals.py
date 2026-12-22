@@ -67,6 +67,7 @@ def _run(
     members: frozenset[str] = frozenset({"author"}),
     owners: frozenset[str] = frozenset({"alice"}),
     committed: tuple[str, ...] = (),
+    extra: tuple[str, ...] = (),
     **env: str,
 ) -> tuple[Any, list[tuple[str, str]]]:
     made: list[tuple[str, str]] = []
@@ -108,7 +109,7 @@ def _run(
     patch_interface(monkeypatch, "HttpGitHub", GitHub)
     environment = {"GITHUB_TOKEN": TOKEN, "MEMBERS_TOKEN": MEMBERS, **env}
     result = CliRunner(env=environment).invoke(
-        main, ["--format", "json", "approvals", "--repo", str(root), "--out", str(out)]
+        main, ["--format", "json", "approvals", "--repo", str(root), "--out", str(out), *extra]
     )
     return result, made
 
@@ -273,3 +274,188 @@ def test_more_approvers_than_a_release_lists_writes_nothing(
     assert result.exit_code == 3, result.output
     assert "at most 10 approvers" in result.output
     assert not out.exists()
+
+
+def _released(tmp_path: Path, root: Path) -> Path:
+    """The manifest of a release of the checkout, as the channel's last one."""
+    commit = _git(root, "rev-parse", "HEAD")
+    approvals = tmp_path / "released-approvals.json"
+    entry = {"pull_request": 122, "approvers": ["alice"], "origin": "filigran"}
+    approvals.write_text(
+        json.dumps({"schema_version": 1, "commit": commit, "entries": {EASM: entry}})
+    )
+    out = tmp_path / "released"
+    result = CliRunner().invoke(
+        main,
+        ["build", "--repo", str(root), "--previous-release", "none", "--channel", "edge",
+         "--approvals", str(approvals), "--out", str(out)],
+    )  # fmt: skip
+    assert result.exit_code == 0, result.output
+    return out / "manifest.json"
+
+
+def _changed(root: Path) -> str:
+    """The checkout, with a new version of its entry committed: the commit."""
+    metadata = root / EASM / "scenario.yaml"
+    text = metadata.read_text()
+    version = next(line for line in text.splitlines() if line.startswith("version: "))
+    metadata.write_text(text.replace(version, "version: 9.9.9", 1))
+    changelog = root / EASM / "CHANGELOG.md"
+    title, rest = changelog.read_text().split("\n", 1)
+    changelog.write_text(f"{title}\n\n## 9.9.9 — 2026-10-30\n\n- A new version.\n{rest}")
+    rendered = CliRunner().invoke(main, ["render", str(root / EASM)])
+    assert rendered.exit_code == 0, rendered.output
+    _git(root, "-c", "user.name=t", "-c", "user.email=t@example.org", "-c",
+         "commit.gpgsign=false", "commit", "-q", "-am", "change")  # fmt: skip
+    return _git(root, "rev-parse", "HEAD")
+
+
+def _pending(result: Any) -> list[tuple[str, str]]:
+    return [(f["code"], f["path"]) for f in json.loads(result.output)["findings"]]
+
+
+def test_a_released_version_without_approval_is_not_pending(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, commit = _repository(tmp_path)
+    previous = _released(tmp_path, root)
+    out = tmp_path / "approvals.json"
+
+    result, _ = _run(
+        monkeypatch, root, out, {commit: [_pull(122, commit)]}, {122: []},
+        extra=("--pending", str(previous)),
+    )  # fmt: skip
+
+    assert result.exit_code == 0, result.output
+    assert _pending(result) == []
+
+
+def test_a_new_version_without_approval_is_pending(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, first = _repository(tmp_path)
+    previous = _released(tmp_path, root)
+    commit = _changed(root)
+    out = tmp_path / "approvals.json"
+    pulls = {first: [_pull(122, first)], commit: [_pull(123, commit)]}
+
+    result, _ = _run(monkeypatch, root, out, pulls, {123: []}, extra=("--pending", str(previous)))
+
+    assert result.exit_code == 1, result.output
+    assert _pending(result) == [("REL-004", EASM)]
+    assert "#123" in json.loads(result.output)["findings"][0]["message"]
+    assert json.loads(out.read_bytes())["entries"][EASM]["approvers"] == []  # build reads it
+
+
+def test_a_new_version_approved_by_a_code_owner_is_not_pending(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, first = _repository(tmp_path)
+    previous = _released(tmp_path, root)
+    commit = _changed(root)
+    out = tmp_path / "approvals.json"
+    pulls = {first: [_pull(122, first)], commit: [_pull(123, commit)]}
+
+    result, _ = _run(
+        monkeypatch, root, out, pulls, {123: [APPROVAL]}, extra=("--pending", str(previous))
+    )
+
+    assert result.exit_code == 0, result.output
+    assert _pending(result) == []
+
+
+def test_every_entry_without_approval_is_pending_before_a_first_release(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, commit = _repository(tmp_path)
+    out = tmp_path / "approvals.json"
+
+    result, _ = _run(
+        monkeypatch, root, out, {commit: [_pull(123, commit)]}, {123: []},
+        extra=("--pending", "none"),
+    )  # fmt: skip
+
+    assert result.exit_code == 1, result.output
+    assert _pending(result) == [("REL-004", EASM)]
+
+
+def test_a_previous_release_that_fails_its_schema_asks_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, _ = _repository(tmp_path)
+    previous = tmp_path / "manifest.json"
+    previous.write_text(json.dumps({"schema_version": 1}))
+    out = tmp_path / "approvals.json"
+
+    result, made = _run(monkeypatch, root, out, extra=("--pending", str(previous)))
+
+    assert result.exit_code == 3, result.output
+    assert "does not meet its schema" in result.output
+    assert (made, out.exists()) == ([], False)
+
+
+def test_a_previous_release_inside_the_repository_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, _ = _repository(tmp_path)
+
+    result, made = _run(
+        monkeypatch, root, tmp_path / "approvals.json",
+        extra=("--pending", str(root / "manifest.json")),
+    )  # fmt: skip
+
+    assert result.exit_code == 2, result.output
+    assert made == []
+
+
+def test_pending_lists_what_build_blocks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root, first = _repository(tmp_path)
+    previous = _released(tmp_path, root)
+    commit = _changed(root)
+    out = tmp_path / "approvals.json"
+    pulls = {first: [_pull(122, first)], commit: [_pull(123, commit)]}
+    listed, _ = _run(monkeypatch, root, out, pulls, {123: []}, extra=("--pending", str(previous)))
+
+    built = CliRunner().invoke(
+        main,
+        ["--format", "json", "build", "--repo", str(root), "--previous-release", str(previous),
+         "--channel", "edge", "--approvals", str(out), "--out", str(tmp_path / "next"),
+         "--new-approvals-required"],
+    )  # fmt: skip
+
+    blocked = [(f["code"], f["path"]) for f in json.loads(built.output)["findings"]]
+    assert [found for found in blocked if found[0] == "REL-004"] == _pending(listed)
+    assert _pending(listed) == [("REL-004", EASM)]
+
+
+def test_pending_refuses_a_checkout_with_uncommitted_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, _ = _repository(tmp_path)
+    previous = _released(tmp_path, root)
+    (root / EASM / "scenario.yaml").write_text("version: 9.9.9\n")
+    out = tmp_path / "approvals.json"
+
+    result, made = _run(monkeypatch, root, out, extra=("--pending", str(previous)))
+
+    assert result.exit_code == 3, result.output
+    assert "not committed" in result.output
+    assert (made, out.exists()) == ([], False)
+
+
+def test_an_entry_whose_version_cannot_be_read_is_pending(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, first = _repository(tmp_path)
+    previous = _released(tmp_path, root)
+    (root / EASM / "scenario.yaml").write_text("- not: a mapping\n")
+    _git(root, "-c", "user.name=t", "-c", "user.email=t@example.org", "-c",
+         "commit.gpgsign=false", "commit", "-q", "-am", "break")  # fmt: skip
+    commit = _git(root, "rev-parse", "HEAD")
+    out = tmp_path / "approvals.json"
+    pulls = {first: [_pull(122, first)], commit: [_pull(123, commit)]}
+
+    result, _ = _run(monkeypatch, root, out, pulls, {123: []}, extra=("--pending", str(previous)))
+
+    assert result.exit_code == 1, result.output
+    assert _pending(result) == [("REL-004", EASM)]  # never left out as released
