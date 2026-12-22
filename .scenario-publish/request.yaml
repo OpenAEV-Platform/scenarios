@@ -1,0 +1,25 @@
+mode: new
+external_id: 4b1d7c0a-9e52-4f38-8a16-c7d05e9b2f41
+domain: techniques
+slug: artex-exposure-hunting-credential-discovery
+issue: 564
+generated_by: "scenario-publish pipeline"
+threat:
+  ttps:
+    - T1595.002
+    - T1190
+    - T1083
+    - T1005
+    - T1552.001
+    - T1552.004
+sources:
+  - url: https://www.rapid7.com/blog/post/inside-an-artex-operator-workflow-how-automation-scales-credential-theft-and-follow-on-access
+    tlp: "TLP:CLEAR"
+    title: "Inside an ARTEX Operator Workflow: How Automation Scales Credential Theft and Follow-on Access"
+targets:
+  - placeholder: scan-target-host
+    description: "Replaces the manual target host.example.com of the three scan injects: the FQDN or IP of the host you are authorized to scan."
+  - placeholder: linux-endpoints
+    description: "The asset group of authorized Linux endpoints with an execution agent that runs the read-only sweep inject."
+executors:
+  - openaev
