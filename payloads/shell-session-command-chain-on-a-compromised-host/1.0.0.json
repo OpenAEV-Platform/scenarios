@@ -1,0 +1,55 @@
+{
+  "command_content": "#!/bin/bash\nM=\"[MOTT-EMU][T1059]\"\necho \"$M shell session emulation start\"\n/bin/sh -c 'id; pwd' 2>/dev/null | sed \"s/^/$M sh-out /\"\nU=$(id -un 2>/dev/null)\nif [ -n \"$U\" ]; then echo \"$M context user=$U\"; else echo \"$M DEGRADED reason=id_unavailable\"; fi\nif [ -r /etc/os-release ]; then\n  grep -E '^(NAME|VERSION_ID)=' /etc/os-release 2>/dev/null | sed \"s/^/$M prop /\"\nelse\n  echo \"$M DEGRADED reason=os_release_unreadable\"\nfi\nif command -v hostnamectl >/dev/null 2>&1; then\n  hostnamectl 2>/dev/null | head -n 8 | sed \"s/^/$M prop /\"\nelse\n  echo \"$M DEGRADED reason=hostnamectl_absent\"\nfi\necho \"$M done exit=0\"\nexit 0",
+  "command_executor": "bash",
+  "payload_attack_patterns": [
+    "T1059"
+  ],
+  "payload_cleanup_command": "echo \"[MOTT-EMU][T1059] cleanup no artifacts residual=0\"\nexit 0",
+  "payload_cleanup_executor": "bash",
+  "payload_description": "Emulates the short interactive shell session an operator opens through an exposed device debug-bridge service: a /bin/sh -c chain that reports the current identity and working directory, followed by the Linux equivalents of device property reads (/etc/os-release and hostnamectl). Entirely read-only, no file is written and no network destination is contacted. Prints greppable marker lines and exits 0, with a DEGRADED line when a utility is absent.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "5b70250b-ac20-5dbc-8edc-fdb2044c90ab",
+  "payload_name": "Shell session command chain on a compromised host",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "username",
+          "contract_output_element_name": "Username",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "username",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "context user=([^\\r\\n]+)",
+          "contract_output_element_type": "username"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}

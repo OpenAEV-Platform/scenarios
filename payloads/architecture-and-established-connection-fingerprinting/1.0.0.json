@@ -1,0 +1,34 @@
+{
+  "command_content": "#!/bin/bash\nM=\"[MOTT-EMU][T1082]\"\necho \"$M fingerprint start\"\nuname -a 2>/dev/null | sed \"s/^/$M kernel /\"\nA=$(uname -m 2>/dev/null)\necho \"$M arch=${A:-unknown}\"\nif [ -r /proc/cpuinfo ]; then\n  grep -m 2 -E '^(model name|Model|cpu model|Processor)' /proc/cpuinfo 2>/dev/null | sed \"s/^/$M cpu /\"\nelse\n  echo \"$M DEGRADED reason=cpuinfo_unreadable\"\nfi\nif command -v ss >/dev/null 2>&1; then\n  ss -tan 2>/dev/null | grep -E 'ESTAB' | head -n 20 | sed \"s/^/$M conn /\"\n  echo \"$M conn_tool=ss\"\nelif command -v netstat >/dev/null 2>&1; then\n  netstat -tan 2>/dev/null | grep -E 'ESTABLISHED' | head -n 20 | sed \"s/^/$M conn /\"\n  echo \"$M conn_tool=netstat\"\nelse\n  echo \"$M DEGRADED reason=no_socket_listing_tool\"\nfi\necho \"$M done exit=0\"\nexit 0",
+  "command_executor": "bash",
+  "payload_attack_patterns": [
+    "T1082"
+  ],
+  "payload_cleanup_command": "echo \"[MOTT-EMU][T1082] cleanup no artifacts residual=0\"\nexit 0",
+  "payload_cleanup_executor": "bash",
+  "payload_description": "Emulates the host fingerprinting a botnet implant performs before selecting its build: kernel and architecture identification, the processor model lines of /proc/cpuinfo, and a listing of the host's own established TCP connections. Entirely read-only and local; it initiates no connection, writes no file and leaves no artefact. Output is bounded, and the socket listing falls back from ss to netstat and then to a DEGRADED line. Exits 0.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "29a2de54-e135-5d7f-a0f8-304514fefd0d",
+  "payload_name": "Architecture and established connection fingerprinting",
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}

@@ -1,0 +1,61 @@
+{
+  "command_content": "#!/bin/bash\nM=\"[MOTT-EMU][T1571]\"\nH=127.0.0.1\nP=44443\necho \"$M checkin-emulation target=$H port=$P attempts=1 bytes_sent=0 response_read=no retry=no loop=no\"\nif command -v timeout >/dev/null 2>&1; then\n  if timeout 3 bash -c \"exec 3<>/dev/tcp/$H/$P; exec 3<&- 3>&-\" 2>/dev/null; then\n    echo \"$M result=answered host=$H port=$P\"\n  else\n    echo \"$M result=no_answer host=$H port=$P\"\n  fi\nelse\n  echo \"$M DEGRADED reason=timeout_unavailable host=$H port=$P\"\nfi\necho \"$M done exit=0\"\nexit 0",
+  "command_executor": "bash",
+  "payload_attack_patterns": [
+    "T1046",
+    "T1572"
+  ],
+  "payload_cleanup_command": "echo \"[MOTT-EMU][T1571] cleanup no artifacts residual=0\"\nexit 0",
+  "payload_cleanup_executor": "bash",
+  "payload_description": "Emulates the implant check-in on a non-standard high port, reduced to its observable network shape only. One bounded TCP connect attempt to 127.0.0.1 on port 44443: no data is sent, no response is read or interpreted, no command is handled, there is no retry and no beacon loop, and the socket descriptor is closed immediately. Read-only, no artefact. Prints whether the port answered and exits 0, with a DEGRADED line if the timeout utility is absent.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "831f419f-946a-552a-9b58-53fea46ca97a",
+  "payload_name": "Loopback reachability check on a non-standard TCP port",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "port",
+          "contract_output_element_name": "Port",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "port",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "result=answered host=127\\.0\\.0\\.1 port=([0-9]+)",
+          "contract_output_element_type": "port"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}
