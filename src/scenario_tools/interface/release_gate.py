@@ -15,6 +15,7 @@ from scenario_tools.domain.release.pull_requests import CODE_OWNERS
 from scenario_tools.domain.shared.canonical import jcs
 from scenario_tools.domain.shared.commits import is_commit_id
 from scenario_tools.domain.shared.finding import Report
+from scenario_tools.interface.auto_merge import auto_merge_switch
 from scenario_tools.interface.base import _emit, _output, main
 from scenario_tools.ports.errors import EnvironmentProblemError, UnsafeInputError
 
@@ -47,7 +48,8 @@ def release_gate_command(
     by --actor, publishes: go, or why not (switched-off, superseded, no-change); the release's
     mode and approver. On a push, it publishes when policy/data/release-automation.yaml turns
     it on, the checkout is --head, scenarios or payloads changed since --since, and --actor, who
-    merged, is a code owner; one who is not fails the run (REL-006)."""
+    merged, is a code owner, or the release app while policy/data/auto-merge.yaml turns
+    auto-merge on, its owner then the approver; one who is neither fails the run (REL-006)."""
     root = Path(os.path.realpath(repo))
     out = _output(out, root, directory=False)
     if not is_commit_id(head) or not (since == "none" or is_commit_id(since)):
@@ -62,6 +64,7 @@ def release_gate_command(
             enabled = switch_from_document(loader.load("release-automation"))
         except (ValueError, UnsafeInputError) as error:
             raise EnvironmentProblemError(f"policy data cannot be used: {error}") from error
+        auto_merge = auto_merge_switch(root)
         decided = release_gate(
             event=event,
             actor=actor,
@@ -69,6 +72,7 @@ def release_gate_command(
             is_head=head_commit(root) == head,
             changed=lambda: since == "none" or changed_since(root, since),
             is_code_owner=_code_owner,
+            auto_merge_owner=auto_merge.owner if auto_merge.enabled else None,
         )
         if not isinstance(decided, Gate):
             return Report("release-gate", (decided,))

@@ -43,6 +43,8 @@ _LAST_RANK = 999_999_999  # a rank has nine digits at most
 _LOGIN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _LOGIN_LIMIT = 39
 _APPROVERS_LIMIT = 10
+# The mode of an approval auto-merge gave, in the approvals file and in a manifest's item.
+AUTOMATIC = "automatic"
 _ENTRY = re.compile(r"scenarios/[^/]+/[^/]+")
 FILIGRAN, COMMUNITY = "filigran", "community"
 
@@ -83,14 +85,18 @@ class Approval:
     """The pull request that last changed an entry, the logins of those who approved it,
     sorted, and the entry's origin: ``filigran`` when a member of the organisation wrote the
     pull request that brought its first version, ``community`` otherwise, with that author's
-    login as its contributor."""
+    login as its contributor. An ``automatic`` approval is auto-merge's: a new scenario of the
+    agent, merged by the release app with no person, which names no approver."""
 
     pull_request: int
     approvers: tuple[str, ...]
     origin: str
     contributor: str | None
+    automatic: bool = False
 
     def __post_init__(self) -> None:
+        if self.automatic and self.approvers:
+            raise ValueError("an automatic approval names no approver")
         if self.origin == FILIGRAN and self.contributor is not None:
             raise ValueError("a Filigran origin names no contributor")
         if self.origin == COMMUNITY and not is_github_login(self.contributor):
@@ -154,6 +160,8 @@ def manifest_item(
         "pull_request": approval.pull_request,
         "approvers": list(approval.approvers),
     }
+    if approval.automatic:
+        item["approvals"]["mode"] = AUTOMATIC
     item["origin"] = approval.origin
     if approval.contributor is not None:
         item["contributor"] = approval.contributor
@@ -274,8 +282,31 @@ def is_github_login(value: object) -> bool:
     return isinstance(value, str) and len(value) <= _LOGIN_LIMIT and bool(_LOGIN.fullmatch(value))
 
 
+def _check_origin(entry: str, value: dict[str, Any]) -> None:
+    origin, contributor = value["origin"], value.get("contributor")
+    if origin not in (FILIGRAN, COMMUNITY):
+        raise _malformed(f"{entry} has an origin that is neither filigran nor community")
+    if origin == FILIGRAN and "contributor" in value:
+        raise _malformed(f"{entry} is Filigran's and names a contributor")
+    if origin == COMMUNITY and contributor is None:
+        raise _malformed(f"{entry} is of the community and names no contributor")
+    if origin == COMMUNITY and not is_github_login(contributor):
+        raise _malformed(f"{entry} has a contributor that is no GitHub login in lower case")
+
+
+def _automatic(entry: str, value: dict[str, Any]) -> bool:
+    """Whether the approval is auto-merge's: its mode, never with an approver."""
+    if "mode" not in value:
+        return False
+    if value["mode"] != AUTOMATIC:
+        raise _malformed(f"{entry} has a mode that is not automatic")
+    if value["approvers"]:
+        raise _malformed(f"{entry} is approved automatically and names approvers")
+    return True
+
+
 def _approval(entry: str, value: object) -> Approval:
-    if not isinstance(value, dict) or set(value) - {"contributor"} != {
+    if not isinstance(value, dict) or set(value) - {"contributor", "mode"} != {
         "pull_request",
         "approvers",
         "origin",
@@ -294,15 +325,9 @@ def _approval(entry: str, value: object) -> Approval:
     if len(set(approvers)) != len(approvers):
         raise _malformed(f"{entry} names an approver twice")
     origin, contributor = value["origin"], value.get("contributor")
-    if origin not in (FILIGRAN, COMMUNITY):
-        raise _malformed(f"{entry} has an origin that is neither filigran nor community")
-    if origin == FILIGRAN and "contributor" in value:
-        raise _malformed(f"{entry} is Filigran's and names a contributor")
-    if origin == COMMUNITY and contributor is None:
-        raise _malformed(f"{entry} is of the community and names no contributor")
-    if origin == COMMUNITY and not is_github_login(contributor):
-        raise _malformed(f"{entry} has a contributor that is no GitHub login in lower case")
-    return Approval(number, tuple(sorted(approvers)), origin, contributor)
+    _check_origin(entry, value)
+    automatic = _automatic(entry, value)
+    return Approval(number, tuple(sorted(approvers)), origin, contributor, automatic)
 
 
 def approvals_from_document(document: object) -> Approvals:
@@ -332,6 +357,8 @@ def _approval_entry(approval: Approval) -> dict[str, Any]:
     }
     if approval.contributor is not None:
         entry["contributor"] = approval.contributor
+    if approval.automatic:
+        entry["mode"] = AUTOMATIC
     return entry
 
 
@@ -406,6 +433,8 @@ def approval_findings(
         if approval is None:
             message = "the approvals file names no pull request for this entry"
             findings.append(Finding("REL-001", Severity.BLOCKING, entry, "", message))
+        elif approval.automatic:
+            continue
         elif not approval.approvers and approval.pull_request not in before_review:
             message = (
                 f"pull request #{approval.pull_request}, the last to change this entry, has no "
@@ -434,7 +463,7 @@ def unapproved_new_findings(
     findings = []
     for entry in new:
         approval = approvals.get(entry)
-        if approval is None or approval.approvers:
+        if approval is None or approval.approvers or approval.automatic:
             continue  # REL-001 says the first; the others are approved
         message = (
             f"pull request #{approval.pull_request}, the last to change this entry, has no valid "

@@ -12,6 +12,7 @@ from scenario_tools.adapters.github_api import HttpGitHub
 from scenario_tools.adapters.jsonschema_validator import JsonSchemaValidator
 from scenario_tools.adapters.repository import RepositoryEntries
 from scenario_tools.application.collect_approvals import collect_approvals
+from scenario_tools.domain.release.auto_merge import MERGER, merged_by
 from scenario_tools.domain.release.manifest import (
     REPOSITORY,
     approvals_document,
@@ -22,6 +23,7 @@ from scenario_tools.domain.release.manifest import (
 from scenario_tools.domain.release.pull_requests import CODE_OWNERS
 from scenario_tools.domain.shared.canonical import jcs
 from scenario_tools.domain.shared.finding import Report
+from scenario_tools.interface.auto_merge import auto_merge_switch
 from scenario_tools.interface.base import (
     _emit,
     _inside,
@@ -65,7 +67,9 @@ def approvals_command(ctx: click.Context, repo: Path, out: Path, pending: str | 
     member of the organisation. The organisation and its code owners' team are asked with the
     token in MEMBERS_TOKEN, which reads their private members. With --pending, the channel's
     last manifest, or none before its first release, each entry whose version it does not hold
-    and that no code owner approved is listed: a release does not publish it."""
+    and that no code owner approved is listed: a release does not publish it. While
+    policy/data/auto-merge.yaml turns auto-merge on, a pull request of the agent that no code
+    owner approved and the release app merged is approved automatically."""
     root = Path(os.path.realpath(repo))
     out = _output(out, root, directory=False)
     earlier = None if pending in (None, "none") else Path(pending)
@@ -97,6 +101,7 @@ def approvals_command(ctx: click.Context, repo: Path, out: Path, pending: str | 
             raise EnvironmentProblemError(
                 f"the release is of {REPOSITORY}, not of {running}: approvals are read there only"
             )
+        switch = auto_merge_switch(root)
         github = HttpGitHub(token, REPOSITORY)
         organisation = HttpGitHub(members_token, REPOSITORY)
         organisation.check_team(CODE_OWNERS)
@@ -112,6 +117,11 @@ def approvals_command(ctx: click.Context, repo: Path, out: Path, pending: str | 
             is_member=organisation.is_member,
             commits_of=github.commits_of,
             is_code_owner=lambda login: organisation.is_in_team(CODE_OWNERS, login),
+            auto_merged=(
+                (lambda number: merged_by(github.pull(number)) == MERGER)
+                if switch.enabled
+                else None
+            ),
         )
         document = approvals_document(found)
         try:

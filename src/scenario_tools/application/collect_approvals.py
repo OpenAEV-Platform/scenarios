@@ -8,6 +8,7 @@ from collections.abc import Callable, Sequence
 
 from scenario_tools.domain.release.manifest import COMMUNITY, FILIGRAN, Approval, Approvals
 from scenario_tools.domain.release.pull_requests import (
+    AGENT,
     MergedPullRequest,
     approvers_from_reviews,
     committers_from_commits,
@@ -18,6 +19,13 @@ from scenario_tools.ports.errors import EnvironmentProblemError
 
 def _usable(error: ValueError) -> EnvironmentProblemError:
     return EnvironmentProblemError(f"GitHub's answer cannot be used: {error}")
+
+
+def _asked(auto_merged: Callable[[int], bool], number: int) -> bool:
+    try:
+        return auto_merged(number)
+    except ValueError as error:
+        raise _usable(error) from error
 
 
 def collect_approvals(
@@ -32,17 +40,21 @@ def collect_approvals(
     is_member: Callable[[str], bool],
     commits_of: Callable[[int], object],
     is_code_owner: Callable[[str], bool],
+    auto_merged: Callable[[int], bool] | None = None,
 ) -> Approvals:
     """The approval of each of ``entries`` of ``repository`` at ``commit``: ``last_commit``
     gives the last commit that changed an entry, ``first_commit`` the first, ``pulls_of`` the
     pull requests GitHub associates with a commit, ``reviews_of`` the reviews of a pull request,
     ``is_member`` whether a login is a member of the organisation, ``commits_of`` the commits
-    of a pull request, and ``is_code_owner`` whether a login is in the code owners' team. A
+    of a pull request, and ``is_code_owner`` whether a login is in the code owners' team. While
+    auto-merge is on, ``auto_merged`` says whether it merged a pull request: one of the agent
+    that no code owner approved and that it merged is approved automatically. A
     failed question stops the run: an approval is never guessed. An entry no pull request
     merged last, or first, is refused: a change of the catalogue goes through a reviewed pull
     request, and an origin is never guessed."""
     merged: dict[str, MergedPullRequest | None] = {}
     approvers: dict[int, tuple[str, ...]] = {}
+    automatic: dict[int, bool] = {}
     members: dict[str, bool] = {}
     owners: dict[str, bool] = {}
 
@@ -80,6 +92,12 @@ def collect_approvals(
             # A commit of no known account may be an approver's: no approval of it counts.
             approved = approved if committers is not None else ()
             approvers[pull.number] = tuple(login for login in approved if code_owner(login))
+            automatic[pull.number] = (
+                not approvers[pull.number]
+                and pull.author == AGENT
+                and auto_merged is not None
+                and _asked(auto_merged, pull.number)
+            )
         brought = first_commit(entry)
         first = merged_as(brought)
         if first is None:
@@ -90,7 +108,10 @@ def collect_approvals(
         if first.author not in members:
             members[first.author] = is_member(first.author)
         if members[first.author]:
-            found[entry] = Approval(pull.number, approvers[pull.number], FILIGRAN, None)
+            origin, contributor = FILIGRAN, None
         else:
-            found[entry] = Approval(pull.number, approvers[pull.number], COMMUNITY, first.author)
+            origin, contributor = COMMUNITY, first.author
+        found[entry] = Approval(
+            pull.number, approvers[pull.number], origin, contributor, automatic[pull.number]
+        )
     return Approvals(commit, found)

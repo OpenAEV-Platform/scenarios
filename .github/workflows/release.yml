@@ -508,8 +508,11 @@ jobs:
 
       - name: Say what was published
         run: |
-          jq -r '"Published \(.release) on \(.channel): \(.items | length) scenario(s), \(.payloads | length) payload version(s), approved by \(.release_approver), \(.release_mode)."' "$RUNNER_TEMP"/release/manifest.json >> "$GITHUB_STEP_SUMMARY"
-          jq -r '.items[] | select(.approvals.approvers == []) | "- \(.name) \(.version): pull request #\(.approvals.pull_request), merged without approval (REL-002)"' "$RUNNER_TEMP"/release/manifest.json >> "$GITHUB_STEP_SUMMARY"
+          {
+            jq -r '"Published \(.release) on \(.channel): \(.items | length) scenario(s), \(.payloads | length) payload version(s), approved by \(.release_approver), \(.release_mode)."' "$RUNNER_TEMP"/release/manifest.json
+            jq -r '.items[] | select(.approvals.approvers == [] and .approvals.mode != "automatic") | "- \(.name) \(.version): pull request #\(.approvals.pull_request), merged without approval (REL-002)"' "$RUNNER_TEMP"/release/manifest.json
+            jq -r '.items[] | select(.approvals.mode == "automatic") | "- \(.name) \(.version): pull request #\(.approvals.pull_request), merged by auto-merge"' "$RUNNER_TEMP"/release/manifest.json
+          } >> "$GITHUB_STEP_SUMMARY"
 
   alert:
     name: Tell the owners an automatic release failed

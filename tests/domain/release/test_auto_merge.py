@@ -13,6 +13,7 @@ from scenario_tools.domain.release.auto_merge import (
     PullFacts,
     Switch,
     entry_of,
+    merged_by,
     nuclei_only,
     objected,
     own_commits,
@@ -528,3 +529,23 @@ class TestSwitch:
             switch_from_document(document)
 
         assert str(error.value) == f"auto-merge: {message}"
+
+
+class TestMergedBy:
+    def test_who_merged_is_read_in_lower_case(self) -> None:
+        merger = {"login": "openaev-scenarios-release[bot]"}
+
+        assert merged_by({"merged_by": merger}) == "openaev-scenarios-release[bot]"
+        assert merged_by({"merged_by": {"login": "Seb-MIGUEL"}}) == "seb-miguel"
+
+    def test_a_pull_request_not_merged_names_no_one(self) -> None:
+        assert merged_by({"merged_by": None}) is None
+        assert merged_by({}) is None
+
+    def test_a_merger_without_its_login_is_refused(self) -> None:
+        with pytest.raises(ValueError, match="not as GitHub gives them") as error:
+            merged_by({"merged_by": {"id": 1}})
+
+        assert str(error.value) == (
+            "pull request: not as GitHub gives them: an account without its login"
+        )

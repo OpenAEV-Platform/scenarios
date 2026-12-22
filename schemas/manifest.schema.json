@@ -420,6 +420,22 @@
               "items": {
                 "$ref": "#/$defs/github_login"
               }
+            },
+            "mode": {
+              "description": "automatic when auto-merge merged the pull request, a new scenario of the agent that met every condition of docs/auto-merge.md, with no person: it then names no approver, and the release's approver is auto-merge's owner. Absent when people reviewed it.",
+              "const": "automatic"
+            }
+          },
+          "if": {
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "approvers": {
+                "maxItems": 0
+              }
             }
           }
         },

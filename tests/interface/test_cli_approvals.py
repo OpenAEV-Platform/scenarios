@@ -68,6 +68,7 @@ def _run(
     owners: frozenset[str] = frozenset({"alice"}),
     committed: tuple[str, ...] = (),
     extra: tuple[str, ...] = (),
+    merged: dict[int, Any] | None = None,
     **env: str,
 ) -> tuple[Any, list[tuple[str, str]]]:
     made: list[tuple[str, str]] = []
@@ -84,6 +85,10 @@ def _run(
         def reviews_of(self, number: int) -> Any:
             assert self._token == TOKEN
             return (reviews or {})[number]
+
+        def pull(self, number: int) -> Any:
+            assert self._token == TOKEN
+            return {"number": number, "merged_by": (merged or {})[number]}
 
         def is_member(self, login: str) -> bool:
             assert self._token == MEMBERS  # the members, with the token that reads them only
@@ -459,3 +464,60 @@ def test_an_entry_whose_version_cannot_be_read_is_pending(
 
     assert result.exit_code == 1, result.output
     assert _pending(result) == [("REL-004", EASM)]  # never left out as released
+
+
+def _auto_merge(root: Path, *, on: bool) -> str:
+    """Turns auto-merge on or off in the checkout, committed: the commit."""
+    switch = f"enabled: {'true' if on else 'false'}\nowner: laugiov\n"
+    (root / "policy/data/auto-merge.yaml").write_text(switch)
+    _git(root, "add", ".")
+    _git(root, "-c", "user.name=t", "-c", "user.email=t@example.org", "-c",
+         "commit.gpgsign=false", "commit", "-q", "-m", "switch")  # fmt: skip
+    return _git(root, "rev-parse", "HEAD")
+
+
+def _agent_s(number: int, commit: str) -> dict[str, Any]:
+    return {**_pull(number, commit), "user": {"login": "Filigran-Automation"}}
+
+
+RELEASE_APP = {"login": "openaev-scenarios-release[bot]", "type": "Bot"}
+
+
+@pytest.mark.parametrize(
+    ("on", "merger", "automatic"),
+    [
+        (True, RELEASE_APP, True),
+        (True, {"login": "Filigran-Automation", "type": "User"}, False),
+        (False, RELEASE_APP, False),
+    ],
+)
+def test_a_pull_request_of_the_agent_the_release_app_merged_is_approved_automatically(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, on: bool, merger: Any, automatic: bool
+) -> None:
+    root, first = _repository(tmp_path)
+    previous = _released(tmp_path, root)
+    _auto_merge(root, on=on)
+    commit = _changed(root)
+    out = tmp_path / "approvals.json"
+    pulls = {first: [_agent_s(122, first)], commit: [_agent_s(123, commit)]}
+    members = frozenset({"filigran-automation"})
+
+    result, _ = _run(
+        monkeypatch, root, out, pulls, {123: []}, members=members,
+        extra=("--pending", str(previous)), merged={123: merger},
+    )  # fmt: skip
+
+    assert out.exists(), result.output
+    entry = json.loads(out.read_bytes())["entries"][EASM]
+    if automatic:
+        assert result.exit_code == 0, result.output
+        assert entry == {
+            "pull_request": 123,
+            "approvers": [],
+            "origin": "filigran",
+            "mode": "automatic",
+        }
+    else:
+        assert result.exit_code == 1, result.output
+        assert _pending(result) == [("REL-004", EASM)]
+        assert "mode" not in entry

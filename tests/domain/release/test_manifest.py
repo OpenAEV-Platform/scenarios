@@ -838,3 +838,28 @@ def test_a_payload_version_no_previous_release_lists_waits_for_a_person() -> Non
         "payloads/ps/1.0.0.json",
         "payloads/ps/1.1.0.json",
     ]
+
+
+def test_an_item_auto_merge_approved_says_its_mode() -> None:
+    approval = Approval(122, (), "filigran", None, automatic=True)
+
+    item = manifest_item(METADATA, tabletop=False, archive=ARCHIVE, approval=approval)
+
+    assert item["approvals"] == {"pull_request": 122, "approvers": [], "mode": "automatic"}
+
+
+def test_an_item_a_person_approved_says_no_mode() -> None:
+    item = manifest_item(METADATA, tabletop=False, archive=ARCHIVE, approval=APPROVAL)
+
+    assert item["approvals"] == {"pull_request": 122, "approvers": ["alice", "bob"]}
+
+
+def test_an_automatic_approval_leaves_the_next_entries_judged() -> None:
+    approvals = {
+        "scenarios/x/a": Approval(1, (), "filigran", None, automatic=True),
+        "scenarios/x/b": Approval(2, (), "filigran", None),
+    }
+
+    found = approval_findings(["scenarios/x/a", "scenarios/x/b"], approvals, frozenset())
+
+    assert [(f.code, f.path) for f in found] == [("REL-002", "scenarios/x/b")]
