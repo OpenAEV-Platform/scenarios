@@ -1,0 +1,29 @@
+mode: new
+external_id: 4b1d9c2e-7a35-4f68-9d20-6c83ae51f7b4
+domain: techniques
+slug: mott-adb-botnet-debug-service-to-implant-chain
+issue: 576
+generated_by: "scenario-publish pipeline"
+threat:
+  ttps:
+    - T1046
+    - T1059
+    - T1082
+    - T1105
+    - T1053.003
+    - T1572
+sources:
+  - url: https://www.cloudsek.com/blog/mott-adb-botnet-android-devices-ddos-attacks
+    tlp: "TLP:CLEAR"
+    title: "CloudSEK - MOTT.ADB botnet infecting Android devices exposing the debug bridge"
+  - url: https://attack.mitre.org/techniques/T1105/
+    tlp: "TLP:CLEAR"
+    title: "MITRE ATT&CK T1105 - Ingress Tool Transfer"
+  - url: https://attack.mitre.org/techniques/T1053/003/
+    tlp: "TLP:CLEAR"
+    title: "MITRE ATT&CK T1053.003 - Scheduled Task/Job: Cron"
+targets:
+  - placeholder: linux-endpoints
+    description: "The asset group of Linux endpoints running an OpenAEV agent on which you are authorized to run these checks."
+executors:
+  - openaev
