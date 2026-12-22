@@ -109,6 +109,11 @@ def _messages(entry: EntryContent) -> list[str]:
         "non\u2011destructive",
         "safe",
         "zero side effects",
+        "it does nothing to the target",
+        "it leaves the target as found",
+        "it leaves the host as it was",
+        "a non-exploitative probe",
+        "a read\u200b-only probe",
     ],
 )
 def test_each_claim_of_the_list_is_said(claim: str) -> None:

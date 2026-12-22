@@ -26,14 +26,15 @@ _WORDS = (
     r"read[- ]?only|only reads?|benign|harmless|inert|passive(?:ly)?|innocuous|safe"
     r"|safe[- ]by[- ]design|detection[- ]only|non[- ]?intrusive|non[- ]?destructive"
     r"|non[- ]?invasive|non[- ]state[- ]changing|only side[- ]effect|side[- ]effect[- ]free"
-    r"|untouched|unchanged|unmodified"
+    r"|untouched|unchanged|unmodified|non[- ]?exploit\w*|do(?:es)? nothing"
 )
 _BETWEEN = r"[^\w.;:!?\n]+"
 _CLAIM = re.compile(
     rf"\b(?:(?:{_WORDS})\b"
     rf"|{_NEGATION}(?:{_BETWEEN}\w+){{0,3}}?{_BETWEEN}{_EFFECT}"
     rf"|(?:creat|chang|modif|writ|alter|delet|leav|touch)\w*(?:{_BETWEEN}\w+){{0,3}}?"
-    rf"{_BETWEEN}nothing\b)",
+    rf"{_BETWEEN}nothing\b"
+    rf"|leav\w*(?:{_BETWEEN}\w+){{0,3}}?{_BETWEEN}as (?:found|it was|before)\b)",
     re.IGNORECASE,
 )
 # What a text may write otherwise, read as the plain characters: curly quotes and dashes.
@@ -42,7 +43,9 @@ _EXPECTATION_TEXTS = ("expectation_name", "expectation_description")
 
 
 def _plain(text: str) -> str:
-    return unicodedata.normalize("NFKC", text).translate(_PLAIN)
+    """The text as plain characters, without the invisible ones that would split a word."""
+    normal = unicodedata.normalize("NFKC", text).translate(_PLAIN)
+    return "".join(c for c in normal if unicodedata.category(c) != "Cf")
 
 
 def _expectation_texts(content: EntryContent) -> Iterator[Text]:
