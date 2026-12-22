@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference='Continue'; $m=Join-Path $env:TEMP 'aurora-inhibit-recovery.marker'; $vss=(& vssadmin.exe list shadows 2>&1 | Out-String); $n=([regex]::Matches($vss,'Shadow Copy ID')).Count; $bcd=(& bcdedit.exe /enum '{current}' 2>&1 | Select-String -Pattern 'recoveryenabled|bootstatuspolicy' | Out-String).Trim(); if(-not $bcd){$bcd='default (not set)'}; Set-Content -LiteralPath $m -Value @('[AURORA-SIM] T1490 inhibit-system-recovery intent marker (read-only recon, nothing deleted or changed)','shadow_copies_seen='+$n,'boot_recovery_settings='+$bcd,'attacker_intent=delete volume shadow copies; delete backup catalog; disable boot recovery (NOT executed)','created='+(Get-Date -Format o)) -Encoding ASCII; Write-Output ('[+] AURORA-SIM T1490 recovery recon done, shadow copies seen: '+$n+', marker: '+$m); exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1490"
+  ],
+  "payload_cleanup_command": "$m=Join-Path $env:TEMP 'aurora-inhibit-recovery.marker'; Remove-Item -LiteralPath $m -Force -ErrorAction SilentlyContinue; $r=[int](Test-Path -LiteralPath $m); Write-Output ('[*] AURORA-SIM T1490 cleanup, residual artifacts: '+$r); exit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Inhibit System Recovery emulation (T1490). Reads the recovery configuration of the host: it lists the shadow copies present with vssadmin list shadows and the boot recovery settings with bcdedit /enum {current} (recoveryenabled, bootstatuspolicy), then writes the marker aurora-inhibit-recovery.marker in the temporary folder recording the state it found and the operator intent it stands for. The cleanup deletes the marker and reports the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "507c51d1-0a57-5da1-8224-1c05dc26f8ab",
+  "payload_name": "Aurora - Recovery state recon (T1490)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

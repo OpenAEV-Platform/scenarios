@@ -2,15 +2,23 @@ schema_version: 1
 external_id: 7f3a9c42-6b85-4e71-9d2a-1c8e05b4f3a7
 version: 1.0.0
 status: VERIFIED
-name: Aurora ransomware intrusion chain — remote access to safe-emulated share encryption
+name: Aurora ransomware intrusion chain — from remote access to emulated share encryption
 description: |-
-  Emulates the endpoint stage of an Aurora (Aur0ra) ransomware-as-a-service affiliate intrusion reported against a legal-sector organization: enabling remote management, scheduled-task persistence, remote command execution, a reverse-tunnel marker, a masqueraded copy-out tool, recovery inhibition, and a SAFE-EMULATED share encryption step. All impact is benign and reversible: the encryption step only renames decoy files and drops a ransom-note marker, with a mandatory cleanup that restores them; no real encryption, destruction or data loss occurs. Recovery-inhibition and shadow-copy steps are reversible on the lab host.
+  Emulates the endpoint stage of an Aurora (Aur0ra) ransomware-as-a-service affiliate intrusion reported against a legal-sector organization. Six steps run in order on a Windows endpoint through the execution agent, each with its own cleanup.
 
-  Prerequisites: edition CE; injector openaev_implant; Windows execution agent (executors: psh, cmd).
+  Step 1 (T1021.006) reads the WinRM service and listener state and enables remote management when a listener is missing; it then writes the marker winrm-remote-management-state.txt in the temporary folder, and the cleanup disables remoting and removes that marker.
 
-  Target: every inject runs on an endpoint through the OpenAEV agent. Before running the scenario, provide the asset group of Windows endpoints that run an OpenAEV agent.
+  Step 2 (T1053.005) registers the scheduled tasks T1053_005_OnLogon and T1053_005_OnStartup, which start the Windows calculator at logon and at startup; the cleanup deletes both.
 
-  ATT&CK: T1021.006 WinRM, T1053.005 Scheduled Task, T1572 Protocol Tunneling, T1105 Ingress Tool Transfer, T1036.005 Masquerading, T1490 Inhibit System Recovery, T1486 Data Encrypted for Impact (safe-emulated). Threat described from public reporting (Huntress).
+  Step 3 (T1572) writes the file aurora-reverse-tunnel.marker in the temporary folder, describing a reverse-tunnel configuration with a placeholder endpoint; the cleanup deletes it.
+
+  Step 4 (T1105, T1036.005) copies the system binary whoami.exe to s5cmd.exe in the temporary folder, emulating a copy-out tool staged under a masqueraded name, and writes aurora-s5cmd-staging.marker with its SHA-256; the cleanup deletes both.
+
+  Step 5 (T1490) reads the recovery configuration of the host: it lists the shadow copies present and the boot recovery settings, and writes aurora-inhibit-recovery.marker recording the state it found; the cleanup deletes it.
+
+  Step 6 (T1486) creates the folder aurora-decoy in the temporary folder with three small text files it writes itself, renames each with a .aur0ra extension and drops the note RESTORE-FILES.txt next to them; the cleanup renames the files back and deletes the note and the folder.
+
+  Target: the steps run through the execution agent on the Windows endpoints you attach before launching the scenario.
 severity: high
 category: attack-scenario
 main_focus: endpoint-protection
@@ -19,12 +27,9 @@ platforms:
 - Windows
 threat:
   ttps:
-  - T1133
-  - T1110.003
-  - T1572
-  - T1053.005
   - T1021.006
-  - T1021.001
+  - T1053.005
+  - T1572
   - T1105
   - T1036.005
   - T1490
@@ -44,25 +49,25 @@ requires:
   executors:
   - openaev
 payloads:
-- id: 598313b2-ff4a-5fab-b297-8bdaf1760b32
+- id: 507c51d1-0a57-5da1-8224-1c05dc26f8ab
   version: 1.0.0
-  sha256: 72c65baf855b2e06bc403a677b154cd5b221418fc43479ca5777d4df118868ae
-- id: 7049c212-6073-5fe8-bc09-e8cbfdd728e1
+  sha256: ae92c9fdf9d4e7e41ebbaaed1a520f07c1f3111e7289026ed1dc0fef312da3e4
+- id: 6aae263c-1ca3-5512-ba4a-7dba24c54acd
   version: 1.0.0
-  sha256: b2a8a6d6e52f7a6138dcebbc56faa8ab3f628a0f30007deefed5f7cad7f2fa04
-- id: 94254d99-1095-5e83-a238-1c68e9040c28
+  sha256: d7e798564a2896c73f17c41711d38c1b86f997ceb11437ec0472d01d81b22af9
+- id: 9cdc9bfc-c9e4-5573-b21e-d30ea480f5e7
   version: 1.0.0
-  sha256: 89515c10fb096576b40c5597e7339007c431ab01e7a3ec8c02d3ff3193803632
-- id: c94bdc6a-d11b-5ff9-bb96-fc0969f83f98
+  sha256: 926051624e2a52b0c31a58e0e35fb555c38d2c7ebe3070c749cc3a201b40fbdf
+- id: 9ebb6446-8839-59aa-8c80-46fcca743d8f
   version: 1.0.0
-  sha256: c15ffae58a4584622fd7cb7854199fedb2ad064f7a9c198118e712dde9b3514d
-- id: ce4f4822-b8eb-55d4-8f78-fed256c48d0c
+  sha256: 8712dc5aacb13547397a5375aa80c5e6cd144c61a600a9a1b64f10242a0a0172
+- id: e4110eaf-2eff-5997-9099-079ce6a36cdf
   version: 1.0.0
-  sha256: cde54ebedbc70045ce468ee6bb8bc8472c8bb11c1e6c9cb3b9a4c6d66a46555f
-- id: d37183e4-32a9-523e-976f-49d9a6d2787e
+  sha256: f1a23f146d7fd39e289629fe765832c76071867a8596468a2ac1a20db356e5b7
+- id: eeb20d0c-3c21-500a-8e06-014bb13e90fb
   version: 1.0.0
-  sha256: 699b72f8e8e40eb820eb6a6fb246779bae5556683c44311d94fadfdf1f5bf9d5
+  sha256: e618369dbf36070b54d4a6415490427b02bcc7cf763a935c1dd1dc16a35530a8
 targets:
-- placeholder: windows-endpoint
-  description: A Windows endpoint running an OpenAEV execution agent, on which the implant injects run; it replaces the lab host host.example.com each inject targets.
+- placeholder: windows-endpoints
+  description: The asset group of Windows endpoints running an OpenAEV execution agent, on which the six steps run; attach it to every inject in place of the example host before launching the scenario.
 generated_by: scenario-publish pipeline

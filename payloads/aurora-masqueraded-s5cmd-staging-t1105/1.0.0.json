@@ -1,0 +1,40 @@
+{
+  "command_content": "$ErrorActionPreference='Continue'; $src=Join-Path $env:WINDIR 'System32\\whoami.exe'; $dst=Join-Path $env:TEMP 's5cmd.exe'; $m=Join-Path $env:TEMP 'aurora-s5cmd-staging.marker'; Copy-Item -LiteralPath $src -Destination $dst -Force; Set-Content -LiteralPath $m -Value @('[AURORA-SIM] T1105/T1036.005 staged copy-out tool (renamed benign system binary, never executed, nothing transferred)','source='+$src,'staged='+$dst,'created='+(Get-Date -Format o)) -Encoding ASCII; $h=(Get-FileHash -LiteralPath $dst -Algorithm SHA256).Hash; Write-Output ('[+] AURORA-SIM T1105 staged '+$dst+' sha256='+$h+' (not executed)'); exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1036.005",
+    "T1105"
+  ],
+  "payload_cleanup_command": "$a=@((Join-Path $env:TEMP 's5cmd.exe'),(Join-Path $env:TEMP 'aurora-s5cmd-staging.marker')); foreach($f in $a){ Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }; $r=@($a | Where-Object { Test-Path -LiteralPath $_ }).Count; Write-Output ('[*] AURORA-SIM T1105 cleanup, residual artifacts: '+$r); exit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Ingress Tool Transfer (T1105) with Masquerading: Match Legitimate Name or Location (T1036.005). Copies the system binary whoami.exe from the Windows system folder to s5cmd.exe in the temporary folder, emulating a copy-out tool staged under a masqueraded name, computes its SHA-256 and writes the marker aurora-s5cmd-staging.marker recording the source, the staged path and the time. The cleanup deletes the staged file and the marker and reports the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "9ebb6446-8839-59aa-8c80-46fcca743d8f",
+  "payload_name": "Aurora - Masqueraded s5cmd staging (T1105)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
