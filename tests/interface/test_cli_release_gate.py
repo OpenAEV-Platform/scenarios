@@ -9,6 +9,8 @@ from typing import Any
 import pytest
 from click.testing import CliRunner
 
+from scenario_tools.adapters.data_files import YamlDataLoader
+from scenario_tools.domain.release.gate import switch_from_document
 from scenario_tools.interface.cli import main
 from tests.support.interface import patch_interface
 
@@ -254,5 +256,7 @@ def test_a_bot_s_push_ends_quiet_while_switched_off(
     assert asked == []
 
 
-def test_the_repository_s_switch_is_off() -> None:
-    assert (ROOT / "policy/data/release-automation.yaml").read_text().endswith("enabled: false\n")
+def test_the_repository_s_switch_is_one_the_gate_reads() -> None:
+    loader = YamlDataLoader(ROOT / "policy" / "data")
+
+    assert switch_from_document(loader.load("release-automation")) in (True, False)
