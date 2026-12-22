@@ -1,0 +1,36 @@
+mode: new
+external_id: 8f3a4c7d-2b61-4e95-9d07-5a2e1c6b83f4
+domain: intrusion-sets
+slug: inc-ransom-windows-post-exploitation
+issue: 561
+generated_by: "scenario-publish pipeline"
+threat:
+  intrusion_sets:
+    - INC Ransom
+  ttps:
+    - T1087.001
+    - T1087.002
+    - T1069.001
+    - T1018
+    - T1082
+    - T1016
+    - T1003
+    - T1003.001
+    - T1003.002
+    - T1047
+    - T1112
+    - T1550.002
+    - T1021.001
+    - T1053.005
+    - T1074.001
+    - T1560.001
+    - T1005
+sources:
+  - url: https://thedfirreport.com/2026/12/14/crushftp-exploit-leads-to-data-exfiltration-and-inc-ransomware/
+    tlp: "TLP:CLEAR"
+    title: "The DFIR Report - CrushFTP Exploit Leads to Data Exfiltration and INC Ransomware"
+targets:
+  - placeholder: windows-endpoints
+    description: "The Windows endpoints the chain runs on, replacing the example host of each step. Steps 4, 5 and 6 need an elevated execution context; without it they print a benign skip line and still succeed."
+executors:
+  - openaev
