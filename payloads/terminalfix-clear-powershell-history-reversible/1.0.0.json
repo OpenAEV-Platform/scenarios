@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $wd = Join-Path $env:TEMP 'oaev-terminalfix'; New-Item -ItemType Directory -Path $wd -Force | Out-Null; Set-Content -Path (Join-Path $wd 'history-marker.txt') -Value 'OAEV-TERMINALFIX-HISTORY' -Force; $hist = Join-Path $env:APPDATA 'Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt'; $bak = Join-Path $wd 'ConsoleHost_history.bak'; if(Test-Path $hist){ Copy-Item -Path $hist -Destination $bak -Force -ErrorAction SilentlyContinue; Write-Output ('OAEV-TERMINALFIX-HISTORY backup saved: ' + $bak); Remove-Item -Path $hist -Force -ErrorAction SilentlyContinue; Write-Output 'OAEV-TERMINALFIX-HISTORY PSReadLine history deleted (backup retained for restore)' } else { Write-Output 'OAEV-TERMINALFIX-HISTORY no PSReadLine history present (nothing deleted)' }; Clear-History -ErrorAction SilentlyContinue; Write-Output 'OAEV-TERMINALFIX-HISTORY session history cleared (reversible, event logs untouched)'",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1070.003"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'; $wd = Join-Path $env:TEMP 'oaev-terminalfix'; $hist = Join-Path $env:APPDATA 'Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt'; $bak = Join-Path $wd 'ConsoleHost_history.bak'; if(Test-Path $bak){ $hd = Split-Path $hist -Parent; New-Item -ItemType Directory -Path $hd -Force | Out-Null; Copy-Item -Path $bak -Destination $hist -Force -ErrorAction SilentlyContinue; Write-Output 'OAEV-TERMINALFIX-HISTORY restored from backup' }; Remove-Item -Path $wd -Recurse -Force -ErrorAction SilentlyContinue; $left=@(Get-ChildItem -Path $wd -ErrorAction SilentlyContinue).Count; Write-Output ('OAEV-TERMINALFIX cleanup residual artifacts: ' + $left)",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Safe-by-design emulation of defense evasion by history clearing (T1070.003 Clear Command History / T1070.004 File Deletion). Benign housekeeping, fully reversible: writes a benign history marker, runs Clear-History, and deletes the current user's PSReadLine ConsoleHost_history.txt ONLY after first saving a backup copy under %TEMP%\\oaev-terminalfix so it is restorable. The contract cleanup restores the backup if present and removes the staging artifacts. Does NOT disable any security product and does NOT touch Windows event logs. Greppable marker OAEV-TERMINALFIX-HISTORY. No network.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "2c6d901a-6856-5315-97d9-63bfc5428058",
+  "payload_name": "TerminalFix - Clear PowerShell history (reversible)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

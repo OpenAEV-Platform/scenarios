@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $wd = Join-Path $env:TEMP 'oaev-terminalfix'; $hd = Join-Path $wd 'hives'; New-Item -ItemType Directory -Path $hd -Force | Out-Null; foreach($h in @('SAM','SYSTEM','SECURITY')){ $out = Join-Path $hd ($h + '.save'); & reg.exe save (\"HKLM\\\" + $h) $out /y 2>$null | Out-Null; if(Test-Path $out){ Write-Output ('OAEV-TERMINALFIX-HIVE saved ' + $h + ' -> ' + $out) } else { Write-Output ('OAEV-TERMINALFIX-HIVE skipped ' + $h + ' (insufficient privilege, benign)') } }; Get-ChildItem -Path $hd -Filter '*.save' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue; $rem=@(Get-ChildItem -Path $hd -Filter '*.save' -ErrorAction SilentlyContinue).Count; Write-Output ('OAEV-TERMINALFIX-HIVE deleted all saved hives in-run, remaining=' + $rem); $global:LASTEXITCODE=0; exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1003.002"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'; $wd = Join-Path $env:TEMP 'oaev-terminalfix'; $hd = Join-Path $wd 'hives'; Remove-Item -Path $hd -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item -Path $wd -Recurse -Force -ErrorAction SilentlyContinue; $left=@(Get-ChildItem -Path $wd -ErrorAction SilentlyContinue).Count; Write-Output ('OAEV-TERMINALFIX cleanup residual artifacts: ' + $left)",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Safe-by-design emulation of registry-hive credential-access staging (T1003.002 Security Account Manager / T1003.004 LSA Secrets / T1003.005 Cached Domain Credentials). Inert and reversible: reg save HKLM\\SAM, HKLM\\SYSTEM and HKLM\\SECURITY into a lab path %TEMP%\\oaev-terminalfix\\hives, then IMMEDIATELY deletes all saved hive files in the same run. No parsing, no lsass access, no exfil, no network. Each reg save is wrapped so a non-admin failure prints a benign status (OAEV-TERMINALFIX-HIVE) and does not abort; deletion and the contract cleanup still run. Cleanup removes the hives folder, any residue and the staging folder. Leaves nothing behind.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "b05ecb30-fc88-562e-afcb-d2f983fc0200",
+  "payload_name": "TerminalFix - Hive save to lab path then delete",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
