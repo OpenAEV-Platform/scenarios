@@ -9,7 +9,7 @@ import pytest
 from scenario_tools.domain.policy.registry import rule_findings
 from scenario_tools.domain.policy.rule import EntryContent
 from scenario_tools.domain.shared.finding import Severity
-from tests.domain.policy.cases import DATA, ENTRY
+from tests.domain.policy.cases import CASES, DATA, ENTRY
 
 REQUIRES = {"openaev": ">=3.261016.0", "edition": "CE", "injectors": ["openaev_nuclei"]}
 
@@ -56,7 +56,7 @@ class TestDeclaredTargets:
         found = rule_findings("POL-013", DATA, _entry(declared_targets=[]))
 
         assert [(f.path, f.field, f.severity) for f in found] == [
-            (f"{ENTRY}/scenario.yaml", "/targets", Severity.INFO)
+            (f"{ENTRY}/scenario.yaml", "/targets", Severity.BLOCKING)
         ]
         assert found[0].message == (
             "an inject scans the manual target host.example.com, which no entry of "
@@ -176,6 +176,15 @@ def test_a_text_field_that_is_not_text_is_left_to_the_schema() -> None:
 
     assert _found("POL-016", entry) == []
     assert len(rule_findings("POL-013", DATA, entry)) == 1  # host.example.com is named nowhere
+
+
+@pytest.mark.parametrize("code", ["POL-013", "POL-014", "POL-015", "POL-016"])
+def test_a_defect_of_the_text_blocks(code: str) -> None:
+    _, broken = CASES[code]
+
+    found = rule_findings(code, DATA, broken)
+
+    assert {finding.severity for finding in found} == {Severity.BLOCKING}
 
 
 def test_an_entry_with_no_text_and_no_required_version_raises_nothing() -> None:

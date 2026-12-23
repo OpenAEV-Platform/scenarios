@@ -60,7 +60,7 @@ def _check(data: PolicyData, content: EntryContent) -> Iterator[Violation]:
 
 RULE = Rule(
     "POL-016",
-    Severity.INFO,
+    Severity.BLOCKING,
     "The public text holds no placeholder left to fill in.",
     _check,
 )

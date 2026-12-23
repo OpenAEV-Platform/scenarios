@@ -29,7 +29,7 @@ def _check(data: PolicyData, content: EntryContent) -> Iterator[Violation]:
 
 RULE = Rule(
     "POL-013",
-    Severity.INFO,
+    Severity.BLOCKING,
     "Each manual target an inject scans is named by an entry of targets, so that the user knows "
     "what to put in its place.",
     _check,
