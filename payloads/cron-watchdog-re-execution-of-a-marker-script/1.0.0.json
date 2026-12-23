@@ -1,0 +1,61 @@
+{
+  "command_content": "#!/bin/bash\nM=\"[MOTT-EMU][T1053.003]\"\nD=/tmp/.mott-emu-watchdog\nS=$D/watchdog.sh\nL=$D/watchdog.log\nE=$D/expires_at\nTAG=mott-emu-watchdog-7f3a\nMAXRUN=10\nmkdir -p \"$D\" 2>/dev/null\nchmod 700 \"$D\" 2>/dev/null\nNOW=$(date -u +%s 2>/dev/null)\ncase \"$NOW\" in ''|*[!0-9]*) NOW=0 ;; esac\nif [ \"$NOW\" -gt 0 ]; then echo $((NOW+3600)) > \"$E\" 2>/dev/null; else echo 0 > \"$E\" 2>/dev/null; fi\nprintf '%s\\n' \\\n  '#!/bin/sh' \\\n  '# Emulation watchdog: appends one timestamp line to its own log, then self-expires.' \\\n  'D=/tmp/.mott-emu-watchdog' \\\n  'L=$D/watchdog.log' \\\n  'E=$D/expires_at' \\\n  'TAG=mott-emu-watchdog-7f3a' \\\n  'MAXRUN=10' \\\n  'echo \"[MOTT-EMU][watchdog] alive $(date -u +%Y-%m-%dT%H:%M:%SZ)\" >> \"$L\" 2>/dev/null' \\\n  'N=$(wc -l < \"$L\" 2>/dev/null || echo 999)' \\\n  'N=$(printf \"%s\" \"$N\" | tr -d \" \")' \\\n  'case \"$N\" in \"\"|*[!0-9]*) N=999 ;; esac' \\\n  'DEADLINE=$(cat \"$E\" 2>/dev/null || echo 0)' \\\n  'case \"$DEADLINE\" in \"\"|*[!0-9]*) DEADLINE=0 ;; esac' \\\n  'TNOW=$(date -u +%s 2>/dev/null || echo 0)' \\\n  'case \"$TNOW\" in \"\"|*[!0-9]*) TNOW=0 ;; esac' \\\n  'EXPIRE=0' \\\n  'if [ \"$N\" -ge \"$MAXRUN\" ]; then EXPIRE=1; fi' \\\n  'if [ \"$DEADLINE\" -gt 0 ] && [ \"$TNOW\" -gt \"$DEADLINE\" ]; then EXPIRE=1; fi' \\\n  'if [ \"$EXPIRE\" -eq 1 ] && [ -n \"$TAG\" ] && [ -n \"$D\" ]; then' \\\n  '  if command -v crontab >/dev/null 2>&1; then' \\\n  '    T=$D/ct.tmp; R=$D/ct.err; OK=0' \\\n  '    if crontab -l > \"$T\" 2>\"$R\"; then OK=1; elif grep -qi \"no crontab for\" \"$R\" 2>/dev/null; then : > \"$T\"; OK=1; fi' \\\n  '    if [ \"$OK\" -eq 1 ]; then grep -Fv \"$TAG\" \"$T\" | crontab - 2>/dev/null || true; fi' \\\n  '    rm -f \"$T\" \"$R\" 2>/dev/null' \\\n  '  fi' \\\n  '  rm -rf \"$D\" 2>/dev/null' \\\n  'fi' \\\n  'exit 0' > \"$S\" 2>/dev/null\nchmod 700 \"$S\" 2>/dev/null\nif [ -f \"$S\" ]; then\n  echo \"$M staged script=$S mode=$(stat -c '%a' \"$S\" 2>/dev/null) ttl_iterations=$MAXRUN ttl_deadline_epoch=$(cat \"$E\" 2>/dev/null)\"\nelse\n  echo \"$M DEGRADED reason=script_write_failed path=$S\"\nfi\nsh \"$S\" 2>/dev/null\nif [ -f \"$L\" ]; then\n  echo \"$M inline_run=ok log=$L lines=$(wc -l < \"$L\" 2>/dev/null | tr -d ' ')\"\nelse\n  echo \"$M DEGRADED reason=inline_run_no_log\"\nfi\nCRON_LINE=\"* * * * * /bin/sh $S >/dev/null 2>&1 # $TAG\"\nINSTALLED=no\nif [ -n \"$TAG\" ] && command -v crontab >/dev/null 2>&1; then\n  T=$D/ct.install.tmp\n  ERR=$D/ct.install.err\n  READ_OK=0\n  if crontab -l > \"$T\" 2>\"$ERR\"; then\n    READ_OK=1\n  elif grep -qi 'no crontab for' \"$ERR\" 2>/dev/null; then\n    : > \"$T\"; READ_OK=1\n  fi\n  if [ \"$READ_OK\" -eq 1 ]; then\n    cp \"$T\" \"$D/crontab.bak\" 2>/dev/null\n    if { grep -Fv \"$TAG\" \"$T\"; printf '%s\\n' \"$CRON_LINE\"; } | crontab - 2>/dev/null; then INSTALLED=yes; fi\n  else\n    echo \"$M DEGRADED reason=crontab_read_failed no_crontab_written=true\"\n  fi\n  rm -f \"$T\" \"$ERR\" 2>/dev/null\nfi\nif [ \"$INSTALLED\" = yes ]; then\n  CNT=$(crontab -l 2>/dev/null | grep -c \"$TAG\")\n  case \"$CNT\" in ''|*[!0-9]*) CNT=0 ;; esac\n  echo \"$M persistence=user_crontab marker=$TAG schedule=every_minute entries=$CNT backup=$D/crontab.bak\"\nelse\n  printf '%s\\n' \"$CRON_LINE\" > \"$D/cron.emu\" 2>/dev/null\n  echo \"$M DEGRADED reason=cron_not_installed fallback=$D/cron.emu\"\nfi\necho \"$M self_expiry=enabled bounds=iterations_and_absolute_deadline removed_by=cleanup_or_ttl\"\necho \"$M done exit=0\"\nexit 0",
+  "command_executor": "bash",
+  "payload_attack_patterns": [
+    "T1053.003",
+    "T1059"
+  ],
+  "payload_cleanup_command": "D=/tmp/.mott-emu-watchdog\nTAG=mott-emu-watchdog-7f3a\nif [ -z \"$TAG\" ] || [ -z \"$D\" ]; then\n  echo \"[MOTT-EMU][T1053.003] cleanup DEGRADED reason=unset_vars residual=unknown\"\n  exit 0\nfi\nR=0\nC=0\nif command -v crontab >/dev/null 2>&1; then\n  T=/tmp/.mott-emu-ct.read\n  ERR=/tmp/.mott-emu-ct.err\n  OK=0\n  if crontab -l > \"$T\" 2>\"$ERR\"; then\n    OK=1\n  elif grep -qi 'no crontab for' \"$ERR\" 2>/dev/null; then\n    : > \"$T\"; OK=1\n  fi\n  if [ \"$OK\" -eq 1 ]; then\n    grep -Fv \"$TAG\" \"$T\" | crontab - 2>/dev/null || true\n    V=/tmp/.mott-emu-ct.verify\n    if crontab -l > \"$V\" 2>/dev/null; then\n      C=$(grep -c \"$TAG\" \"$V\" 2>/dev/null)\n    fi\n    case \"$C\" in ''|*[!0-9]*) C=0 ;; esac\n    rm -f \"$V\" 2>/dev/null\n  else\n    C=1\n    echo \"[MOTT-EMU][T1053.003] cleanup DEGRADED reason=crontab_read_failed no_crontab_written=true entry_may_remain=yes\"\n  fi\n  rm -f \"$T\" \"$ERR\" 2>/dev/null\nfi\nR=$((R+C))\nif [ \"$C\" -eq 0 ]; then\n  rm -rf \"$D\" 2>/dev/null\n  [ -d \"$D\" ] && R=$((R+1))\nelse\n  echo \"[MOTT-EMU][T1053.003] cleanup kept dir=$D reason=cron_entry_still_present_script_must_stay_for_ttl\"\nfi\necho \"[MOTT-EMU][T1053.003] cleanup cron_entries=$C residual=$R\"\nexit 0",
+  "payload_cleanup_executor": "bash",
+  "payload_description": "Emulates the watchdog the botnet installs to re-launch its implant. This step changes state and announces it: it creates a private directory /tmp/.mott-emu-watchdog (mode 700) holding a marker script whose only action is appending a timestamp line to its own log, runs it once inline so the behaviour is observable immediately, and registers a user-level cron entry carrying the unique comment tag mott-emu-watchdog-7f3a that re-runs it every minute. The entry is self-limiting on two independent bounds: the script removes its own cron entry and directory after ten iterations, and also once an absolute one-hour deadline written at install has passed, so an interrupted exercise cannot leave persistence running. Every crontab rewrite reads the current crontab into a file first and branches on the read result: an unreadable crontab makes the step report a degraded run and write nothing, so a pre-existing crontab is never replaced by an empty one, and the original is saved to crontab.bak in the private directory. The install is idempotent, filtering its own tag before appending. No /etc/cron.d file is created and no elevated privilege is used; if cron is unavailable the step writes the would-be line to cron.emu and still exits 0. The cleanup filters the tag out of the crontab, verifies the entry is gone before removing the directory, keeps the script in place if the entry survived so the deadline can still expire it, and prints the remaining entry count and the residual count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "c16194ea-1376-5f84-80a0-1b32874d0c8a",
+  "payload_name": "Cron watchdog re-execution of a marker script",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "staged script=([^ \\r\\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}

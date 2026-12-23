@@ -1,0 +1,55 @@
+{
+  "command_content": "#!/bin/bash\nM=\"[MOTT-EMU][T1046]\"\nH=127.0.0.1\nP=5555\necho \"$M probe target=$H port=$P mode=connect-test-only bytes_sent=0 shell_attached=no\"\nif command -v timeout >/dev/null 2>&1; then\n  if timeout 3 bash -c \"exec 3<>/dev/tcp/$H/$P; exec 3<&- 3>&-\" 2>/dev/null; then\n    echo \"$M result=open host=$H port=$P\"\n  else\n    echo \"$M result=closed host=$H port=$P\"\n  fi\nelse\n  echo \"$M DEGRADED reason=timeout_unavailable host=$H port=$P\"\nfi\necho \"$M done exit=0\"\nexit 0",
+  "command_executor": "bash",
+  "payload_attack_patterns": [
+    "T1046"
+  ],
+  "payload_cleanup_command": "echo \"[MOTT-EMU][T1046] cleanup no artifacts residual=0\"\nexit 0",
+  "payload_cleanup_executor": "bash",
+  "payload_description": "Emulates the reachability check an operator performs against an exposed device debug-bridge service. Single host, single port: one bounded TCP connect test to 127.0.0.1 on port 5555, no bytes are sent, the socket descriptor is closed immediately and no shell is attached. Read-only, no artefact is created. Prints a greppable marker line with result=open or result=closed and exits 0; degrades to a DEGRADED line if the timeout utility is absent.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "250a3ed2-219d-5b83-9a13-3556fee3721e",
+  "payload_name": "Loopback debug service probe on TCP 5555",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "port",
+          "contract_output_element_name": "Port",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "port",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "result=open host=127\\.0\\.0\\.1 port=([0-9]+)",
+          "contract_output_element_type": "port"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}

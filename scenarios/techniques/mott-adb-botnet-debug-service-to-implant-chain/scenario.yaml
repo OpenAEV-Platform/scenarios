@@ -1,0 +1,69 @@
+schema_version: 1
+external_id: 4b1d9c2e-7a35-4f68-9d20-6c83ae51f7b4
+version: 1.0.0
+status: VERIFIED
+name: MOTT.ADB Botnet - Exposed Debug Service to Minibot Implant and Persistence (Linux emulation)
+description: |-
+  The MOTT.ADB botnet spreads to Android devices that expose the Android Debug Bridge on TCP/5555 with authentication disabled, opens a shell on each device, fingerprints its architecture, drops a small implant into a world-writable temporary path, keeps it alive with a short watchdog loop, persists across reboots and checks in on a non-standard TCP port. This scenario replays that post-access chain on Linux endpoints: the Android access vector and the implant binary cannot be reproduced on a managed endpoint fleet.
+
+  Six steps run in order: a single-host, single-port reachability probe of the debug port on the loopback interface; a benign shell command chain standing in for the interactive debug-bridge session; architecture and established-connection fingerprinting; a plain-text, non-executable marker file written to a world-writable temporary path; a marker script registered as a per-minute cron entry, mirroring the implant watchdog; and one loopback connection to a non-standard high TCP port standing in for the operator check-in.
+
+  Side effects and cleanup: step 4 writes a plain-text file to a world-writable temporary path; step 5 creates a private temporary directory, a marker script and a cron entry. Nothing is downloaded and nothing created is an executable binary. Each step's cleanup removes exactly what it created and reports the residual count, so no persistence is left behind. The four other steps only read.
+
+  The chain never floods a network, never touches a security product, never scans an address or port range, and uses no credential and no remote address.
+
+  Target: before running the scenario, select the Linux endpoints on which you are authorized to run these checks.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Linux
+threat:
+  ttps:
+  - T1046
+  - T1059
+  - T1082
+  - T1105
+  - T1053.003
+  - T1572
+sources:
+- url: https://www.cloudsek.com/blog/mott-adb-botnet-android-devices-ddos-attacks
+  tlp: TLP:CLEAR
+  title: CloudSEK - MOTT.ADB botnet infecting Android devices exposing the debug bridge
+- url: https://attack.mitre.org/techniques/T1105/
+  tlp: TLP:CLEAR
+  title: MITRE ATT&CK T1105 - Ingress Tool Transfer
+- url: https://attack.mitre.org/techniques/T1053/003/
+  tlp: TLP:CLEAR
+  title: 'MITRE ATT&CK T1053.003 - Scheduled Task/Job: Cron'
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 15e20cbf-a67c-502b-a576-837115784ac1
+  version: 1.0.0
+  sha256: aefa7437d63c5038406934fc5816cc4619344326edb94249614b3fbf8f436523
+- id: 250a3ed2-219d-5b83-9a13-3556fee3721e
+  version: 1.0.0
+  sha256: 301133cb9c45d839f7dc6b68ece750a96c288ff2a9b9c8edcd39fa970eb9b188
+- id: 29a2de54-e135-5d7f-a0f8-304514fefd0d
+  version: 1.0.0
+  sha256: 6162c7ba8d409ae992f0de8483c15165c48156de4ada10a0c7c175c6ce7ee116
+- id: 5b70250b-ac20-5dbc-8edc-fdb2044c90ab
+  version: 1.0.0
+  sha256: fb4d122d517da945ebe05e9b670d1b3670a9c79eff53cd7f67f5aefc11129440
+- id: 831f419f-946a-552a-9b58-53fea46ca97a
+  version: 1.0.0
+  sha256: 8e2a74869f29e25dcad3c4e4590f93a64729c713809ecd086e9e62ce371040db
+- id: c16194ea-1376-5f84-80a0-1b32874d0c8a
+  version: 1.0.0
+  sha256: 1dd2bfe1f2fcaf34ba213b5b75f013bbce45ed6d2f704a4b2d00c27d1a36e6f5
+targets:
+- placeholder: linux-endpoints
+  description: The asset group of Linux endpoints running an OpenAEV agent on which you are authorized to run these checks.
+generated_by: scenario-publish pipeline
