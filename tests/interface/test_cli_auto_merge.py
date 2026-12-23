@@ -135,7 +135,7 @@ def test_the_verdict_is_never_written_in_the_checkout(
     assert "--out may not be inside the repository" in result.output
 
 
-def test_the_switch_of_the_repository_is_off(
+def test_the_switch_of_the_repository_is_on(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     from tests.interface.test_cli_validate import REPOSITORY
@@ -143,7 +143,7 @@ def test_the_switch_of_the_repository_is_off(
     assert (
         (REPOSITORY / "policy" / "data" / "auto-merge.yaml")
         .read_text()
-        .endswith("enabled: false\nowner: laugiov\n")
+        .endswith("enabled: true\nowner: laugiov\n")
     )
 
 

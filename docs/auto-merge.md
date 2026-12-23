@@ -5,9 +5,7 @@ entry: one Nuclei template, pinned to a commit, run against a target the user na
 merges those without a person, when nothing in them needs one, so that they reach the
 platforms in minutes. Everything else waits for a code owner, as before.
 
-**Status:** the check, the workflow and the release's approval of an auto-merged scenario
-are in place, and the switch is off. It is turned on by a pull request, once what
-[Before it is turned on](#before-it-is-turned-on) lists is done.
+**Status:** on. It relies on the settings [What it relies on](#what-it-relies-on) lists.
 
 ## What is merged without a person
 
@@ -75,7 +73,7 @@ release then publishes the scenario with the switch's `owner` as its approver.
 - **A wrong scenario was merged:** withdraw it with a new version (see
   [`runbook.md`](runbook.md)), pause auto-merge, and fix the cause before turning it on again.
 
-## Before it is turned on
+## What it relies on
 
 - The release app may write pull requests (`pull_requests: write`), to mark one ready and merge
   it.
