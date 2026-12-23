@@ -1,0 +1,30 @@
+mode: new
+external_id: 6b3f91c4-2a7d-4e58-9c01-f4d8a6b25e13
+domain: vulnerabilities
+slug: weblogic-cve-2017-10271
+issue: 582
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2017-10271
+  ttps:
+    - T1190
+sources:
+  - url: https://therecord.media/hmrc-denies-cover-up-amid-breach-criticism
+    tlp: "TLP:CLEAR"
+    title: "British tax agency rejects hack 'cover-up' claims after 8.5 million people's data stolen"
+  - url: https://therecord.media/british-tax-agency-hacked-and-never-told-victims
+    tlp: "TLP:CLEAR"
+    title: "British tax agency hacked and never told victims"
+  - url: https://www.oracle.com/technetwork/security-advisory/cpuoct2017-3236626.html
+    tlp: "TLP:CLEAR"
+    title: "Oracle Critical Patch Update Advisory - October 2017"
+  - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2017-10271
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog - CVE-2017-10271"
+  - url: https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/97a1e376a8b9c8f00146fcc76ba707e71cf4fd04/http/cves/2017/CVE-2017-10271.yaml
+    tlp: "TLP:CLEAR"
+    title: "Nuclei community template http/cves/2017/CVE-2017-10271.yaml, pinned commit"
+targets:
+  - placeholder: weblogic-server
+    description: "The FQDN or IP address of the Oracle WebLogic server you are authorized to test; it replaces the manual target host.example.com of the scan inject."
