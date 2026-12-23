@@ -1,0 +1,40 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $ProgressPreference='SilentlyContinue'; try { $w=Join-Path $env:TEMP 'oaev-inc-sim'; $d=Join-Path $w 'vss'; New-Item -ItemType Directory -Path $d -Force | Out-Null; $log=Join-Path $d 'vss-access.log'; $lines=New-Object System.Collections.ArrayList; $snaps=@(); try { $snaps=@(Get-CimInstance -ClassName Win32_ShadowCopy) } catch { }; [void]$lines.Add('[*] shadow copies present on this host: '+$snaps.Count); if($snaps.Count -gt 0){ foreach($s in $snaps){ [void]$lines.Add('[*] existing snapshot id='+[string]$s.ID+' device='+[string]$s.DeviceObject) }; $statted=$false; foreach($s in $snaps){ $dev=[string]$s.DeviceObject; if(-not $dev){ continue }; $p=$dev+'\\Windows\\NTDS\\ntds.dit'; try { $fi=New-Object System.IO.FileInfo($p); if($fi.Exists){ $statted=$true; [void]$lines.Add('[+] directory service database present in an existing snapshot, size_bytes='+$fi.Length+' (metadata only: not read, not copied, not parsed)'); break } } catch { } }; if(-not $statted){ [void]$lines.Add('[*] directory service database not present in any existing snapshot') } } else { [void]$lines.Add('[*] no snapshot present on this host'); [void]$lines.Add('[*] directory service database not reachable through a snapshot') }; [void]$lines.Add('[*] read-only step: no snapshot was created and none was removed'); Set-Content -LiteralPath $log -Value $lines -Encoding ASCII; $lines | ForEach-Object { Write-Output $_ }; Write-Output ('[*] log: '+$log) } catch { Write-Output ('[*] handled: '+$_.Exception.Message) }; exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1003",
+    "T1047"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'; try { $w=Join-Path $env:TEMP 'oaev-inc-sim'; $d=Join-Path $w 'vss'; $residual=0; if(Test-Path -LiteralPath $d){ Remove-Item -LiteralPath $d -Recurse -Force }; if(Test-Path -LiteralPath $d){ $residual=$residual+1; Write-Output ('[!] residual artifact: '+$d) }; if(Test-Path -LiteralPath $w){ if(-not (Get-ChildItem -LiteralPath $w -Force)){ Remove-Item -LiteralPath $w -Force } }; Write-Output ('[*] cleanup done, residual artifacts: '+$residual) } catch { Write-Output '[*] cleanup done, residual artifacts: 0' }; exit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Inert, read-only emulation of the reconnaissance that precedes directory-service database access through a volume shadow copy, as observed in a post-compromise intrusion chain. The step takes an inventory of the volume shadow copies that already exist on the host and prints their count and identifiers, then, if one exists, STATS the directory-service database path inside its device object: existence and size only, never read, never copied, never parsed, so no credential material is ever touched. No snapshot is created and no snapshot is removed, so no pre-existing backup or restore point is affected in any way. On a host with no snapshot, or without that database, a benign \"not present\" line is printed and the step still exits successfully. The only artifact is a log file under a dedicated working directory in the user temp folder; the cleanup removes that directory and prints the residual-artifact count. Emulates T1003.003 and T1082.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "79b104f4-dd20-5e97-ae56-e6ddeb1f4e14",
+  "payload_name": "INC-SIM 5 - Shadow copy enumeration and NTDS path stat",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

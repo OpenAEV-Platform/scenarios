@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $wd=Join-Path $env:TEMP 'oaev-inc-sim'; New-Item -ItemType Directory -Force -Path $wd | Out-Null; Write-Output '[*] Decoy only - process metadata is read, process memory is never accessed'; $pn='ls'+'ass'; $p=$null; try{ $p=Get-Process -Name $pn -ErrorAction SilentlyContinue | Select-Object -First 1 } catch {}; if($p){ Write-Output ('[+] AUTH_SUBSYSTEM_PID_METADATA_ONLY=' + $p.Id) } else { Write-Output '[+] AUTH_SUBSYSTEM_PID_METADATA_ONLY=unavailable' }; $art=Join-Path $wd 'sim-auth-access.txt'; Set-Content -LiteralPath $art -Value 'SIMULATED ARTIFACT - no process memory was read and no credential material was accessed' -Encoding ascii; Write-Output ('[+] SIM_ARTIFACT_WRITTEN=' + $art); Write-Output '[+] PROCESS_MEMORY_READ=none'; Write-Output '[+] CREDENTIAL_MATERIAL_ACCESSED=none'; exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1003.001"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'; $wd=Join-Path $env:TEMP 'oaev-inc-sim'; Remove-Item -LiteralPath (Join-Path $wd 'sim-auth-access.txt') -Force -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $wd -Recurse -Force -ErrorAction SilentlyContinue; $left=@(Get-ChildItem -LiteralPath $wd -Recurse -ErrorAction SilentlyContinue).Count; Write-Output ('[*] Cleanup residual artifacts: ' + $left); exit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Decoy emulation of credential access against the Windows authentication subsystem process (T1003.001 LSASS Memory), metadata only. The command resolves the authentication subsystem process and prints its process identifier, then writes a plainly labelled simulated artifact file in the working directory stating that no process memory was read. No memory is opened, read, dumped or parsed, no handle to process memory is requested, no third-party or credential-dumping tool is used, no credential material of any kind is accessed or emitted, and nothing is sent anywhere. Greppable markers are echoed so a detection control can be measured on the attempt pattern alone. Idempotent and always exits 0, including when the process cannot be resolved. Cleanup removes the simulated artifact and the working directory and prints the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "0aa6487a-35b4-500e-ab1a-4e374b64bad2",
+  "payload_name": "INC-SIM 3 - Authentication subsystem access decoy",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

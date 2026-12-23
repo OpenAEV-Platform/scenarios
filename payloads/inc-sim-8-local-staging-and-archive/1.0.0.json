@@ -1,0 +1,40 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $ProgressPreference='SilentlyContinue'; try { $w=Join-Path $env:TEMP 'oaev-inc-sim'; $d=Join-Path $w 'stage'; $col=Join-Path $d 'collected'; New-Item -ItemType Directory -Path $col -Force | Out-Null; for($i=1;$i -le 4;$i++){ $f=Join-Path $col ('placeholder-'+$i+'.txt'); Set-Content -LiteralPath $f -Value @('OAEV-INC-SIM inert placeholder file '+$i,'This file holds no real, sensitive or personal data.','It is generated for authorized adversary emulation and removed by the cleanup.') -Encoding ASCII }; $items=@(Get-ChildItem -LiteralPath $col -File); $zip=Join-Path $d 'staged-archive.zip'; Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue; if($items.Count -gt 0){ Compress-Archive -LiteralPath ($items | ForEach-Object { $_.FullName }) -DestinationPath $zip -Force }; $sz=0; if(Test-Path -LiteralPath $zip){ $sz=(Get-Item -LiteralPath $zip).Length }; Write-Output ('[+] staging directory: '+$col); Write-Output ('[+] files staged: '+$items.Count); Write-Output ('[+] archive: '+$zip); Write-Output ('[*] archive size_bytes: '+$sz); Write-Output '[*] no transfer performed: the archive stays local and is removed by the cleanup of this action' } catch { Write-Output ('[*] handled: '+$_.Exception.Message) }; exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1005",
+    "T1560.001"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'; try { $w=Join-Path $env:TEMP 'oaev-inc-sim'; $d=Join-Path $w 'stage'; Remove-Item -LiteralPath $d -Recurse -Force; $residual=0; if(Test-Path -LiteralPath $d){ $residual=@(Get-ChildItem -LiteralPath $d -Recurse -Force).Count + 1; Write-Output ('[!] residual artifact: '+$d) } else { Write-Output ('[*] staging directory removed: '+$d) }; if(Test-Path -LiteralPath $w){ if(-not (Get-ChildItem -LiteralPath $w -Force)){ Remove-Item -LiteralPath $w -Force } }; Write-Output ('[*] cleanup done, residual artifacts: '+$residual) } catch { Write-Output '[*] cleanup done, residual artifacts: 0' }; exit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the local staging and archive-via-utility step of a data-collection chain, with inert content only. The run creates a staging folder under a dedicated working directory, writes four placeholder text files whose content states explicitly that they hold no real, sensitive or personal data, enumerates only that folder, and archives the resolved file paths with the built-in archive cmdlet into a zip file in the staging folder. It then prints the staging path, the file count, the archive path and the archive size. Nothing is uploaded, no network call of any kind is made and no file outside the staging folder is ever read or archived. The cleanup removes the archive, the placeholder files, the staging folder and the working directory, and prints the residual-artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "9693510c-dabd-522e-9235-c732cd974505",
+  "payload_name": "INC-SIM 8 - Local staging and archive",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
