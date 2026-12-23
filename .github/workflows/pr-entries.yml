@@ -112,11 +112,11 @@ jobs:
       - name: Take the pull request's built-in contracts
         run: |
           set -euo pipefail
-          # Recorded beside the scenario that first uses a built-in contract, reviewed in the same
-          # diff; a code owner approves the facts a cross-check takes from it (injector type,
+          # Recorded before the scenario that first uses a built-in contract, or beside it; a code
+          # owner approves the facts a cross-check takes from it (injector type,
           # executor need, platforms) and its copy digest before the merge, so none is taken while
           # the base branch names no code owner. An entry that introduces a built-in contract is
-          # then judged against it, as the recorded contracts are kept exactly those in use.
+          # then judged against it.
           contracts=policy/data/builtin-contracts.yaml
           for part in pull/policy pull/policy/data "pull/$contracts"; do
             if [ -L "$part" ]; then echo "refused, a link: $part" >&2; exit 1; fi
