@@ -1,0 +1,28 @@
+mode: new
+external_id: 7c1f4a3e-5b92-4d61-9f08-2a6d3e8c4b17
+domain: vulnerabilities
+slug: vite-cve-2026-140097
+issue: 584
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-140097
+  ttps:
+    - T1190
+    - T1083
+sources:
+  - url: https://www.cert.cyber.gouv.fr/avis/CERTFR-2026-AVI-1749/
+    tlp: "TLP:CLEAR"
+    title: "CERT-FR CERTFR-2026-AVI-1749 - Vulnerabilite dans les produits Vitejs"
+  - url: https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7
+    tlp: "TLP:CLEAR"
+    title: "Vite security advisory GHSA-p4f5-76q4-ffq7"
+  - url: https://www.cve.org/CVERecord?id=CVE-2026-140097
+    tlp: "TLP:CLEAR"
+    title: "CVE record CVE-2026-140097"
+  - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-140097
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities catalog - CVE-2026-140097"
+targets:
+  - placeholder: vite-dev-server
+    description: "Replaces the manual target host.example.com of the Nuclei inject: the FQDN or IP of the Vite or vite-plus development server you are authorized to scan."
