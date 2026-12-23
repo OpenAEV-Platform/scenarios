@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference='Continue'; $m=Join-Path $env:TEMP 'aurora-reverse-tunnel.marker'; Set-Content -LiteralPath $m -Value @('[AURORA-SIM] T1572 reverse-tunnel config marker (inert text, no binary, no listener)','mode=reverse','local_bind=NOT_BOUND','remote_endpoint=REMOTE_PLACEHOLDER (never contacted)','created='+(Get-Date -Format o)) -Encoding ASCII; Write-Output ('[+] AURORA-SIM T1572 marker written: '+$m); Write-Output 'TUNNEL_SIM=configured (no connection made)'; exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1572"
+  ],
+  "payload_cleanup_command": "$m=Join-Path $env:TEMP 'aurora-reverse-tunnel.marker'; Remove-Item -LiteralPath $m -Force -ErrorAction SilentlyContinue; $r=[int](Test-Path -LiteralPath $m); Write-Output ('[*] AURORA-SIM T1572 cleanup, residual artifacts: '+$r); exit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Protocol Tunneling emulation (T1572). Drops an inert plain-text marker %TEMP%\\aurora-reverse-tunnel.marker describing a reverse-tunnel configuration as staged by the Aurora ransomware operators. No binary is dropped, no listener is bound and no connection is attempted; the remote endpoint is a non-routable placeholder. Prints the greppable line TUNNEL_SIM=configured (no connection made). Cleanup removes the marker and reports residual artifacts.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "ce4f4822-b8eb-55d4-8f78-fed256c48d0c",
+  "payload_name": "Aurora - Tunnel config marker (T1572) - Windows",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

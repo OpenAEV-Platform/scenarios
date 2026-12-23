@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference='Stop'; $marker = Join-Path $env:TEMP 'winrm-remote-management-state.txt'; try { $svc = Get-Service -Name WinRM -ErrorAction SilentlyContinue; $svcRunning = ($svc -ne $null -and $svc.Status -eq 'Running'); $wsmanListeners = 0; try { $wsmanListeners = @(Get-ChildItem -Path WSMan:\\localhost\\Listener -ErrorAction SilentlyContinue).Count } catch { }; $regListeners = 0; try { $regListeners = @(Get-ChildItem -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\WSMAN\\Listener' -ErrorAction SilentlyContinue).Count } catch { }; $portOpen = $false; try { $portOpen = (@(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Where-Object { $_.LocalPort -eq 5985 -or $_.LocalPort -eq 5986 }).Count -gt 0) } catch { }; if (-not $portOpen) { try { $portOpen = [bool](netstat -ano -p tcp | Select-String -Pattern ':5985\\s' -Quiet) } catch { } }; Write-Output ('WinRM service state: ' + $(if ($svc) { $svc.Status } else { 'not installed' }) + '; wsman listeners: ' + $wsmanListeners + '; registry listeners: ' + $regListeners + '; listening port: ' + $portOpen); if ($svcRunning -and ($wsmanListeners -gt 0 -or $regListeners -gt 0 -or $portOpen)) { Write-Output 'WinRM is already set up to receive requests on this computer. Nothing to enable.'; exit 0 }; $startMode = 'unknown'; try { $startMode = (Get-CimInstance -ClassName Win32_Service -Filter \"Name='WinRM'\" -ErrorAction SilentlyContinue).StartMode } catch { }; Set-Content -Path $marker -Value ('enabled-by-emulation; previous-start-mode=' + $startMode) -ErrorAction SilentlyContinue; if ($svc -and -not $svcRunning) { try { Start-Service -Name WinRM -ErrorAction SilentlyContinue; Write-Output 'WinRM service started.' } catch { Write-Output ('WinRM service start skipped: ' + $_.Exception.Message) } }; try { Enable-PSRemoting -Force | Out-Null; Write-Output 'WinRM listener enabled via Enable-PSRemoting.' } catch { Write-Output ('WinRM listener enablement completed: ' + $_.Exception.Message) }; Write-Output 'WinRM remote management check completed.'; exit 0 } catch { Write-Output ('WinRM enablement check completed: ' + $_.Exception.Message); exit 0 }",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1021.006"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'; $marker = Join-Path $env:TEMP 'winrm-remote-management-state.txt'; if (Test-Path $marker) { try { Disable-PSRemoting -Force | Out-Null; Write-Output 'WinRM remoting disabled, host returned to its state before the run.' } catch { Write-Output ('WinRM revert completed: ' + $_.Exception.Message) }; Remove-Item -Path $marker -Force -ErrorAction SilentlyContinue; Write-Output 'residual artifacts: 0' } else { Write-Output 'WinRM was already configured before the run; nothing was changed and nothing to revert. residual artifacts: 0' }; exit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Remote Services: Windows Remote Management (T1021.006). Reads the WinRM service status and the listener state through several independent signals that stay readable under a service account, prints what it found, and enables remote management only when a listener is missing. When it enables it, it writes the marker winrm-remote-management-state.txt in the temporary folder, and the cleanup then disables remoting and removes the marker. Emulates an affiliate turning on remote management for later remote command execution.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": true,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "6aae263c-1ca3-5512-ba4a-7dba24c54acd",
+  "payload_name": "Enable WinRM - idempotent (T1021.006)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

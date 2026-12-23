@@ -1,0 +1,39 @@
+{
+  "command_content": "schtasks /create /tn \"T1053_005_OnLogon\" /sc onlogon /tr \"cmd.exe /c calc.exe\"\nschtasks /create /tn \"T1053_005_OnStartup\" /sc onstart /ru system /tr \"cmd.exe /c calc.exe\"\n",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1053.005"
+  ],
+  "payload_cleanup_command": "schtasks /delete /tn \"T1053_005_OnLogon\" /f >nul 2>&1\nschtasks /delete /tn \"T1053_005_OnStartup\" /f >nul 2>&1\n",
+  "payload_cleanup_executor": "cmd",
+  "payload_description": "Scheduled Task/Job: Scheduled Task (T1053.005). Registers two scheduled tasks, T1053_005_OnLogon and T1053_005_OnStartup, which launch the Windows calculator at user logon and at machine startup; the startup task is registered to run as SYSTEM. Both appear under Active Tasks in the Task Scheduler. The cleanup deletes the two tasks.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": true,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "9cdc9bfc-c9e4-5573-b21e-d30ea480f5e7",
+  "payload_name": "Aurora - Scheduled task at startup (T1053.005)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

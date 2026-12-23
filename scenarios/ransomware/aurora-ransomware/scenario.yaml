@@ -1,0 +1,73 @@
+schema_version: 1
+external_id: 7f3a9c42-6b85-4e71-9d2a-1c8e05b4f3a7
+version: 1.0.0
+status: VERIFIED
+name: Aurora ransomware intrusion chain — from remote access to emulated share encryption
+description: |-
+  Emulates the endpoint stage of an Aurora (Aur0ra) ransomware-as-a-service affiliate intrusion reported against a legal-sector organization. Six steps run in order on a Windows endpoint through the execution agent, each with its own cleanup.
+
+  Step 1 (T1021.006) reads the WinRM service and listener state and enables remote management when a listener is missing; it then writes the marker winrm-remote-management-state.txt in the temporary folder, and the cleanup disables remoting and removes that marker.
+
+  Step 2 (T1053.005) registers the scheduled tasks T1053_005_OnLogon and T1053_005_OnStartup, which start the Windows calculator at logon and at startup; the cleanup deletes both.
+
+  Step 3 (T1572) writes the file aurora-reverse-tunnel.marker in the temporary folder, describing a reverse-tunnel configuration with a placeholder endpoint; the cleanup deletes it.
+
+  Step 4 (T1105, T1036.005) copies the system binary whoami.exe to s5cmd.exe in the temporary folder, emulating a copy-out tool staged under a masqueraded name, and writes aurora-s5cmd-staging.marker with its SHA-256; the cleanup deletes both.
+
+  Step 5 (T1490) reads the recovery configuration of the host: it lists the shadow copies present and the boot recovery settings, and writes aurora-inhibit-recovery.marker recording the state it found; the cleanup deletes it.
+
+  Step 6 (T1486) creates the folder aurora-decoy in the temporary folder with three small text files it writes itself, renames each with a .aur0ra extension and drops the note RESTORE-FILES.txt next to them; the cleanup renames the files back and deletes the note and the folder.
+
+  Target: the steps run through the execution agent on the Windows endpoints you attach before launching the scenario.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  ttps:
+  - T1021.006
+  - T1053.005
+  - T1572
+  - T1105
+  - T1036.005
+  - T1490
+  - T1486
+sources:
+- url: https://www.huntress.com/blog/aurora-ransomware
+  tlp: TLP:CLEAR
+  title: 'Huntress - Aurora Ransomware: From VPN Access to Encryption'
+- url: https://labs.cloudsecurityalliance.org/research/csa-research-note-aurora-ransomware-cursor-ai-abuse-20260901/
+  tlp: TLP:CLEAR
+  title: 'Cloud Security Alliance - Research note: Aurora ransomware affiliate AI abuse'
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 507c51d1-0a57-5da1-8224-1c05dc26f8ab
+  version: 1.0.0
+  sha256: ae92c9fdf9d4e7e41ebbaaed1a520f07c1f3111e7289026ed1dc0fef312da3e4
+- id: 6aae263c-1ca3-5512-ba4a-7dba24c54acd
+  version: 1.0.0
+  sha256: d7e798564a2896c73f17c41711d38c1b86f997ceb11437ec0472d01d81b22af9
+- id: 9cdc9bfc-c9e4-5573-b21e-d30ea480f5e7
+  version: 1.0.0
+  sha256: 926051624e2a52b0c31a58e0e35fb555c38d2c7ebe3070c749cc3a201b40fbdf
+- id: 9ebb6446-8839-59aa-8c80-46fcca743d8f
+  version: 1.0.0
+  sha256: 8712dc5aacb13547397a5375aa80c5e6cd144c61a600a9a1b64f10242a0a0172
+- id: e4110eaf-2eff-5997-9099-079ce6a36cdf
+  version: 1.0.0
+  sha256: f1a23f146d7fd39e289629fe765832c76071867a8596468a2ac1a20db356e5b7
+- id: eeb20d0c-3c21-500a-8e06-014bb13e90fb
+  version: 1.0.0
+  sha256: e618369dbf36070b54d4a6415490427b02bcc7cf763a935c1dd1dc16a35530a8
+targets:
+- placeholder: windows-endpoints
+  description: The asset group of Windows endpoints running an OpenAEV execution agent, on which the six steps run; attach it to every inject in place of the example host before launching the scenario.
+generated_by: scenario-publish pipeline
