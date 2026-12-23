@@ -14,3 +14,9 @@ sources:
   - url: https://attack.mitre.org/groups/G1015/
     tlp: "TLP:CLEAR"
     title: "MITRE ATT&CK - Scattered Spider (G1015)"
+targets:
+  - placeholder: scan-target
+    description: "Replaces the manual target host.example.com of the Nmap inject: the FQDN or IP address of a host you are authorized to scan for open ports and service versions."
+  - placeholder: windows-endpoints
+    description: "The asset group of Windows endpoints running an OpenAEV agent, on which the twelve PowerShell injects of the chain run."
+executors: [openaev]
