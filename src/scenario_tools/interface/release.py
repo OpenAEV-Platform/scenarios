@@ -1,5 +1,4 @@
-"""The commands on releases: collecting approvals, building a release, verifying one, and the
-conformance fixtures."""
+"""The commands on releases: building a release, verifying one, and the conformance fixtures."""
 
 import dataclasses
 import json
@@ -12,8 +11,7 @@ import click
 from scenario_tools.adapters.catalogue_files import CatalogueDirectory
 from scenario_tools.adapters.data_files import scenario_from_archive, write_output
 from scenario_tools.adapters.fixture_zip import HandmadeArchives
-from scenario_tools.adapters.git import commit_time, first_commit, head_commit, last_commit
-from scenario_tools.adapters.github_api import HttpGitHub
+from scenario_tools.adapters.git import commit_time, head_commit
 from scenario_tools.adapters.jsonschema_validator import JsonSchemaValidator
 from scenario_tools.adapters.repository import RepositoryEntries
 from scenario_tools.adapters.safe_readers import (
@@ -31,7 +29,6 @@ from scenario_tools.application.build_release import (
     build_release,
     entry_for_release,
 )
-from scenario_tools.application.collect_approvals import collect_approvals
 from scenario_tools.application.findings import finding_from_unsafe_input
 from scenario_tools.application.fixture_expectations import Expectation, expectations_from_document
 from scenario_tools.application.fixture_parts import EXPECTED
@@ -53,15 +50,12 @@ from scenario_tools.domain.release.channel import (
 )
 from scenario_tools.domain.release.manifest import (
     CHANNELS,
-    REPOSITORY,
+    RELEASE_MODES,
     PayloadFile,
-    PreviousRelease,
-    approvals_document,
     approvals_from_document,
     approved_manifest,
     is_github_login,
     merged_before_review_from_document,
-    previous_release,
 )
 from scenario_tools.domain.shared.canonical import jcs
 from scenario_tools.domain.shared.finding import Finding, Report, Severity
@@ -74,82 +68,13 @@ from scenario_tools.interface.base import (
     _free_place,
     _inside,
     _output,
+    _previous,
     _refuse_uncommitted,
     _Rules,
     _rules,
     main,
 )
 from scenario_tools.ports.errors import EnvironmentProblemError, UnsafeInputError
-
-
-def _previous(path: Path, schema: JsonSchemaValidator) -> PreviousRelease:
-    """The previous release of a channel, from its manifest at ``path``, once it meets the
-    manifest's schema: what it says is compared, never trusted unread."""
-    document = read_json_file(path)
-    violations = schema.validate("manifest", document)
-    if violations:
-        raise EnvironmentProblemError(
-            "the previous release's manifest does not meet its schema, at "
-            + ", ".join(violation.pointer or "/" for violation in violations[:5])
-        )
-    try:
-        return previous_release(document)
-    except ValueError as error:
-        raise EnvironmentProblemError(str(error)) from error
-
-
-@main.command(name="approvals")
-@click.option("--repo", "repo", required=True, type=click.Path(path_type=Path, file_okay=False))
-@click.option("--out", required=True, type=click.Path(path_type=Path, dir_okay=False))
-@click.pass_context
-def approvals_command(ctx: click.Context, repo: Path, out: Path) -> None:
-    """Write to --out, a new file outside the repository, who approved the last change of every
-    entry of the checkout at --repo, as build reads it: the pull request merged into the
-    default branch as the last commit that changed the entry, and those who approved what it
-    merged, asked of GitHub with the token in GITHUB_TOKEN; and the entry's origin, whether the
-    author of the pull request merged as its first commit is a member of the organisation,
-    asked with the token in MEMBERS_TOKEN, which reads its private members."""
-    root = Path(os.path.realpath(repo))
-    out = _output(out, root, directory=False)
-
-    def produce() -> Report:
-        token = os.environ.get("GITHUB_TOKEN", "")
-        if not token:
-            raise EnvironmentProblemError("GITHUB_TOKEN is not set: GitHub cannot be asked")
-        members_token = os.environ.get("MEMBERS_TOKEN", "")
-        if not members_token:
-            raise EnvironmentProblemError(
-                "MEMBERS_TOKEN is not set: the organisation's members cannot be asked, and an "
-                "origin is never guessed"
-            )
-        running = os.environ.get("GITHUB_REPOSITORY") or REPOSITORY
-        if running != REPOSITORY:  # a release names this repository: never another's history
-            raise EnvironmentProblemError(
-                f"the release is of {REPOSITORY}, not of {running}: approvals are read there only"
-            )
-        github = HttpGitHub(token, REPOSITORY)
-        organisation = HttpGitHub(members_token, REPOSITORY)
-        source = RepositoryEntries(root, strict=True)
-        commit = head_commit(root)
-        found = collect_approvals(
-            source.places(),
-            commit=commit,
-            repository=REPOSITORY,
-            last_commit=lambda entry: last_commit(root, entry, at=commit),
-            first_commit=lambda entry: first_commit(root, entry, at=commit),
-            pulls_of=github.pulls_of,
-            reviews_of=github.reviews_of,
-            is_member=organisation.is_member,
-        )
-        document = approvals_document(found)
-        try:
-            approvals_from_document(document)  # what build reads, or nothing
-        except ValueError as error:
-            raise EnvironmentProblemError(str(error)) from error
-        write_output(out, jcs(document), create=True)
-        return Report("approvals")
-
-    _emit(ctx, "approvals", produce, root)
 
 
 @main.command(name="build")
@@ -163,9 +88,26 @@ def approvals_command(ctx: click.Context, repo: Path, out: Path) -> None:
 @click.option("--channel", required=True, type=click.Choice(CHANNELS))
 @click.option("--approvals", required=True, type=click.Path(path_type=Path, dir_okay=False))
 @click.option("--out", required=True, type=click.Path(path_type=Path))
+@click.option(
+    "--new-approvals-required",
+    is_flag=True,
+    help="A new or changed scenario without a valid approval blocks the release (REL-004).",
+)
+@click.option(
+    "--hold-new-payloads",
+    is_flag=True,
+    help="A payload version the previous release does not list blocks the release (REL-005).",
+)
 @click.pass_context
 def build(
-    ctx: click.Context, repo: Path, previous: str, channel: str, approvals: Path, out: Path
+    ctx: click.Context,
+    repo: Path,
+    previous: str,
+    channel: str,
+    approvals: Path,
+    out: Path,
+    new_approvals_required: bool,
+    hold_new_payloads: bool,
 ) -> None:
     """Build the release of the catalogue of the checkout at --repo on --channel: every
     entry's archive and the manifest, written to --out, a new or empty directory outside the
@@ -237,6 +179,8 @@ def build(
                 moment=moment,
                 payloads=versions,
                 catalogue=found,
+                new_approvals_required=new_approvals_required,
+                hold_new_payloads=hold_new_payloads,
             )
             if release is None:
                 return report
@@ -343,15 +287,23 @@ def _verified(manifest: Path, schemas: Path, held: Path, *, approved: bool) -> R
 @click.argument("manifest", type=click.Path(path_type=Path, dir_okay=False))
 @click.option("--approver", required=True, help="The release approver's GitHub login.")
 @click.option(
+    "--mode",
+    type=click.Choice(RELEASE_MODES),
+    default="manual",
+    show_default=True,
+    help="manual when the approver started the release, automatic when they merged its change.",
+)
+@click.option(
     "--out",
     required=True,
     type=click.Path(path_type=Path),
     help="A new or empty directory, where manifest.json is written.",
 )
 @click.pass_context
-def approve(ctx: click.Context, manifest: Path, approver: str, out: Path) -> None:
+def approve(ctx: click.Context, manifest: Path, approver: str, mode: str, out: Path) -> None:
     """Name --approver, a GitHub login in lower case, as the release approver of the manifest
-    MANIFEST, written to --out in canonical JSON (JCS); a manifest already approved is refused.
+    MANIFEST, and --mode as how it was approved, written to --out in canonical JSON (JCS); a
+    manifest already approved is refused.
     Run in the release job once the release is approved, before verify --approved, which checks
     the manifest against its schema."""
     if not is_github_login(approver):
@@ -360,7 +312,7 @@ def approve(ctx: click.Context, manifest: Path, approver: str, out: Path) -> Non
 
     def produce() -> Report:
         try:
-            approved = approved_manifest(read_json_file(manifest), approver)
+            approved = approved_manifest(read_json_file(manifest), approver, mode)
         except ValueError as error:
             raise EnvironmentProblemError(str(error)) from error
         out.mkdir(exist_ok=True)

@@ -1,0 +1,135 @@
+name: Auto-merge
+
+# Merges the agent's new CVE scenarios that need no person, once policy/data/auto-merge.yaml
+# turns it on (docs/auto-merge.md). Every ten minutes, from the default branch only: its tools
+# judge each open pull request of the agent, read as data through GitHub's API. An eligible draft
+# is marked ready, which runs its checks; on a later run, still eligible on the same commit and
+# with every check passed, it is merged as that commit, by the release app. Pause: disable this
+# workflow in the Actions tab.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auto-merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    name: Judge and merge the agent's pull requests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # The release app's key is kept in the release environment, which only the default branch
+    # can deploy to: a workflow pushed on another branch never reads it.
+    environment: release
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+      statuses: read
+    steps:
+      - name: Run from the default branch only
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ -z "$DEFAULT_BRANCH" ] || [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]; then
+            echo "Auto-merge runs the default branch's tools, whose changes were reviewed."
+            exit 1
+          fi
+
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: "0.12.23"
+          enable-cache: false
+
+      - name: Install locked dependencies
+        run: uv sync --frozen --no-dev
+
+      # Read with the workflow's own token, which only reads: the release app's token is taken
+      # only when there is something to do.
+      - name: Judge the agent's open pull requests
+        id: judge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP"/verdicts
+          gh pr list --repo "$GITHUB_REPOSITORY" --author Filigran-Automation --state open --limit 500 --json number --jq '.[].number' > "$RUNNER_TEMP"/pulls
+          act=false
+          while read -r number; do
+            verdict="$RUNNER_TEMP/verdicts/${number}.json"
+            # A pull request that cannot be judged has no verdict, so it is never merged, and
+            # the others are still judged.
+            if ! uv run --frozen --no-dev scenario-tools auto-merge-check --repo . --pr "$number" --out "$verdict" < /dev/null; then
+              echo "#${number}: not judged" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            jq -r '"#\(.pull_request): \(.verdict) \([.reasons[].code] | join(" "))"' "$verdict" >> "$GITHUB_STEP_SUMMARY"
+            if jq -e '.enabled and .verdict == "eligible"' "$verdict" > /dev/null; then act=true; fi
+          done < "$RUNNER_TEMP"/pulls
+          echo "act=$act" >> "$GITHUB_OUTPUT"
+
+      - name: Take a token of the release app
+        id: app
+        if: steps.judge.outputs.act == 'true'
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      # One step a run for each pull request: ready, then merged on a later run, as the commit
+      # judged, so that nothing pushed since is merged, only into main, unless held, and once
+      # every check passed, the required ones among them. The release app's token only writes;
+      # the workflow's reads. One pull request that cannot be merged leaves the others merged.
+      # The commit's title is fixed: none of the pull request's text reaches main's history.
+      - name: Mark ready or merge each eligible pull request
+        if: steps.judge.outputs.act == 'true'
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          required='["Local pipeline (lint, types, contracts, tests, security)", "Pull request entries", "Pull request title"]'
+          for verdict in "$RUNNER_TEMP"/verdicts/*.json; do
+            jq -e '.enabled and .verdict == "eligible"' "$verdict" > /dev/null || continue
+            number=$(jq -r .pull_request "$verdict")
+            head=$(jq -r .head "$verdict")
+            if ! [[ "$number" =~ ^[1-9][0-9]{0,6}$ && "$head" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "A verdict names no pull request or no commit."
+              exit 1
+            fi
+            if [ "$(jq -r .draft "$verdict")" = true ]; then
+              if GH_TOKEN="$APP_TOKEN" gh pr ready "$number" --repo "$GITHUB_REPOSITORY"; then
+                echo "#${number}: marked ready" >> "$GITHUB_STEP_SUMMARY"
+              else
+                echo "#${number}: not marked ready" >> "$GITHUB_STEP_SUMMARY"
+              fi
+              continue
+            fi
+            now=$(gh pr view "$number" --repo "$GITHUB_REPOSITORY" --json baseRefName,headRefOid,labels --jq '"\(.baseRefName) \(.headRefOid) \([.labels[].name | ascii_downcase] | index("hold") != null)"')
+            if [ "$now" != "main $head false" ]; then
+              echo "#${number}: changed or held since it was judged" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            if ! checks=$(gh pr checks "$number" --repo "$GITHUB_REPOSITORY" --json name,bucket) || ! jq -e --argjson required "$required" '($required - [.[] | select(.bucket == "pass") | .name]) == [] and all(.[]; .bucket == "pass" or .bucket == "skipping")' <<< "$checks" > /dev/null; then
+              echo "#${number}: checks not all passed" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            if GH_TOKEN="$APP_TOKEN" gh api --method PUT "repos/${GITHUB_REPOSITORY}/pulls/${number}/merge" -f merge_method=squash -f sha="$head" -f commit_title="feat(scenarios): add the scenario of the agent (#${number})" -f commit_message="Merged by auto-merge." > /dev/null; then
+              echo "#${number}: merged" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "#${number}: not merged" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done

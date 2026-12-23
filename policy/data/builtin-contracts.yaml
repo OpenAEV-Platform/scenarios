@@ -2,10 +2,11 @@
 # injector type, whether the contract needs an executor, and its platforms. A built-in contract
 # has the same identifier on every instance; the copy an export carries is never read for these
 # facts. Recorded from the platform's own definition of each contract; recorded again when the
-# targeted version changes. A scenario that uses another built-in contract needs it added here,
-# in identifier order. copy_sha256 is the SHA-256 of the canonical form (RFC 8785) of the
-# contract's normalised copy, as the platform exports it: an instance that lacks the contract
-# builds it from the copy, so a scenario must carry this one.
+# targeted version changes. A scenario that uses another built-in contract needs it added here
+# first, in identifier order: the publish workflow reads this file on the default branch.
+# copy_sha256 is the SHA-256 of the canonical form (RFC 8785) of the contract's normalised copy,
+# as the platform exports it: an instance that lacks the contract builds it from the copy, so a
+# scenario must carry this one.
 platform_version: 3.261016.0
 contracts:
   - id: 2790bd39-37d4-4e39-be7e-53f3ca783f86

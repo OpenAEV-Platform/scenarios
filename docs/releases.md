@@ -17,25 +17,59 @@ The **Release** workflow (`.github/workflows/release.yml`) is run by hand, from 
 tab, for a channel (`edge` for now; `stable` comes with promotion). It stops unless it runs on
 the head of the default branch, whose changes were reviewed. Who starts it approves the release.
 
+It also runs on each push to the default branch, and a first job, `scenario-tools
+release-gate`, decides whether that run publishes on `edge`. It does only when:
+
+- `policy/data/release-automation.yaml` says `enabled: true`, a file changed through a
+  reviewed pull request like any policy;
+- the commit is still the head of the default branch (a later push has its own run);
+- `scenarios/` or `payloads/` changed since the commit the channel's release was built from.
+
+Otherwise the run ends green, publishing nothing, and its summary says why: `switched-off`,
+`superseded` or `no-change`. When it publishes, the release's `release_mode` is `automatic` and
+its approver is the one who merged: merging a scenario approves its publication. A merge by
+the release app while auto-merge is on is approved by the owner its switch names
+([`auto-merge.md`](auto-merge.md)). A merge by anyone else who is not a code owner, a bot
+included, fails the run (`REL-006`): what it merged is
+released by the next run a code owner starts by hand or by merging, and each new scenario still
+needs its own valid approval. A run started by hand is `manual`, approved by who started it.
+
+In both modes, `build --new-approvals-required` refuses a new scenario version without a valid
+approval (`REL-004`); in automatic mode, `build --hold-new-payloads` also leaves a new payload
+version for a release started by hand (`REL-005`). A failed automatic run opens one issue,
+labelled `release-alert` and assigned to Laurent, Romuald and Sébastien (`laugiov`,
+`RomuDeuxfois`, `Seb-MIGUEL`), or comments on the one open; a run whose commit is no longer the
+head opens none, since the run for the head releases it. Pause: disable the Release workflow in
+the Actions tab. Stop: a pull request sets `enabled: false`. Before switching it on,
+`scenario-tools approvals --pending` lists what it would hold back, as
+[`runbook.md`](runbook.md#the-automatic-release) shows. One run waits at a time, and a
+newer one replaces it: a run started by hand while a release runs can be replaced by the next
+push's run, without an alert; start it again.
+
 0. **The previous release.** The channel's pointer is read on the `channels` branch, and the
    manifest of the release it names is downloaded; `scenario-tools channel previous` checks that
    the pointer names that manifest. With no pointer, it is the first release, only while the
    repository has none; otherwise the workflow stops.
 
 1. **Approvals.** `scenario-tools approvals` finds, for each entry, the pull request merged into
-   the default branch as the last commit that changed it, and those who approved what it
-   merged: an approval of its last commit, by the repository's owner, a member of the
-   organisation or a collaborator, that no later request for changes or dismissal of theirs
-   withdrew. Neither a bot nor the pull request's author approves. The approvals name the
-   commit they were collected at. It is the only job that reads more than the code: the pull
-   requests and their reviews, read only. A role on GitHub is no proof of write access: what
-   makes an approval count for a merge is the default branch's rules, which this check stands
-   behind, never in place of. It also gives each entry its origin: it finds the pull request
-   merged as the first commit that changed the entry, and asks GitHub whether its author is a
-   member of the organisation (`filigran`) or not (`community`, with the author as the
-   `contributor`). Most members are private, and `GITHUB_TOKEN` cannot read them: it asks with a
-   token of the release app that can only read the organisation's members. Any answer but
-   "member" or "not a member" stops the run: an origin is never guessed.
+   the default branch as the last commit that changed it, and those who approved what it merged:
+   an approval of its last commit, that no later request for changes or dismissal of theirs
+   withdrew, by an active member of the code owners' team (`scenarios-maintainers`, the team
+   `CODEOWNERS` names) who wrote or committed none of the pull request's commits. Neither a bot,
+   the pull request's author nor the agent's account approves. A pull request with a commit
+   GitHub has not verified, or of an address no account holds, has no approver: who wrote it
+   cannot be told. One with 250 commits or more, the most GitHub lists, stops the run. The team
+   is asked at the release, not at the review, and a team the token cannot read stops the run.
+   The role GitHub shows a reviewer is not asked: it shows a private member of the organisation
+   as a contributor. The approvals name the commit they were collected at. It is the only job
+   that reads more than the code: the pull requests, their reviews and their commits, read only.
+   It also gives each entry its origin: it finds the pull request merged as the first commit
+   that changed the entry, and asks GitHub whether its author is a member of the organisation
+   (`filigran`) or not (`community`, with the author as the `contributor`). Most members are
+   private, and `GITHUB_TOKEN` cannot read them: it asks with a token of the release app that
+   can only read the organisation's members, and asks the code owners' team with it too. Any
+   answer but "member" or "not a member" stops the run: an origin, or an approval, is never
+   guessed.
 2. **Two builds.** `scenario-tools build` runs on two runners, each from its own checkout of the
    commit, with those approvals; it refuses approvals collected at another commit. It runs the
    checks of `validate-payloads` on the catalogue first, then lists every payload version with
@@ -55,12 +89,13 @@ the head of the default branch, whose changes were reviewed. Who starts it appro
    release is approved.
 
 5. **Publication.** The one job allowed to write approves the release with the login of who
-   started the run (`scenario-tools approve`), verifies it again as approved
+   started the run (`scenario-tools approve`, which also names the mode, `manual`), verifies it again as approved
    (`verify --approved`), writes the channel's next pointer (`scenario-tools channel pointer`,
    refused unless it moves the channel forward), publishes the release, refused when its tag
    exists, reads it back and checks it against that pointer and as its consumers will, and then
-   moves the channel to it with a token of the release app, refused if the pointer changed since
-   the run read it. The run's summary
+   moves the channel to it, refused if the pointer changed since the run read it. Both the
+   release and the move use a token of the release app: the organisation's tag rule lets that
+   app create the release's tag, which the workflow's own token cannot. The run's summary
    names the release and each scenario whose last change was merged without approval.
 
 The two builds are kept as the run's artifacts for seven days. Published releases are immutable
@@ -89,7 +124,14 @@ history.
   release is dated by the commit's time, so two builds of one commit give the same bytes.
 - Every directory two levels under `scenarios/` is an entry, and each passes `validate` and the
   archive's checks.
-- Each entry's last pull request is named with its approvers. One with no approver is said
+- With `--new-approvals-required`, an entry whose version no release holds yet and whose last
+  pull request has no valid approval stops the release (`REL-004`); an entry already released is
+  not judged again, and the list of pull requests merged before review does not exempt a new
+  version. With `--hold-new-payloads`, a payload version the previous release does not list
+  stops the release (`REL-005`) until a maintainer starts one by hand.
+- Each entry's last pull request is named with its approvers. A pull request of the agent that
+  the release app merged while auto-merge is on is approved automatically: no approver, its
+  mode `automatic`, never said and never held back. One with no approver otherwise is said
   (`REL-002`, information) and still released, with an empty list of approvers; one listed in
   `policy/data/merged-before-review.yaml` is not said. That list holds the pull requests merged
   before reviews were required, each with why; it is reviewed as any change of the rules is.

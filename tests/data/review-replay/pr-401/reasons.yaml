@@ -1,0 +1,12 @@
+pull_request: 401
+state: open
+entry: scenarios/vulnerabilities/cve-2026-86060-mikrotik-routeros-ssh-argument-injection
+first_commit: 782d2f40632d47ff01e5c936d47870468e3398f0
+reasons:
+- reviewer: laugiov
+  rule: other
+  quote: nmap cannot report the RouterOS version from the SSH service. Its probe for `SSH-2.0-ROSSSH`
+    (nmap-service-probes) only gives "MikroTik RouterOS sshd" and the protocol version.
+  source: review
+  commit: 782d2f40632d47ff01e5c936d47870468e3398f0
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/401#pullrequestreview-6339410525

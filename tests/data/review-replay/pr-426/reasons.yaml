@@ -1,0 +1,31 @@
+pull_request: 426
+state: open
+entry: scenarios/vulnerabilities/pan-os-cve-2026-0257
+first_commit: 362796e2e60933664909bfe739634dbd57f130ed
+reasons:
+- reviewer: laugiov
+  rule: target-declared
+  quote: please add a `targets` entry for the manual target `host.example.com`, so the sheet lists it
+    under "Targets to fill in".
+  source: review
+  commit: 362796e2e60933664909bfe739634dbd57f130ed
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/426#pullrequestreview-6339411197
+- reviewer: laugiov
+  rule: version-stated
+  quote: Please align the OpenAEV version in the description (">=1.11.0") with `requires.openaev` (`>=3.261016.0`).
+  source: review
+  commit: 362796e2e60933664909bfe739634dbd57f130ed
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/426#pullrequestreview-6339411197
+- reviewer: laugiov
+  rule: other
+  quote: The template is not tagged `intrusive` (tags, line 31); please fix that sentence.
+  source: review
+  commit: 362796e2e60933664909bfe739634dbd57f130ed
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/426#pullrequestreview-6339411197
+- reviewer: laugiov
+  rule: outcome-promise
+  quote: 'Please drop "DETECTION expectation" from the inject description: with a manual target, a run
+    records no expectation result (see #422).'
+  source: review
+  commit: 362796e2e60933664909bfe739634dbd57f130ed
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/426#pullrequestreview-6339411197

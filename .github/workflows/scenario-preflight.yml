@@ -1,0 +1,56 @@
+name: Scenario preflight
+
+# The check the Publisher agent runs before it opens a pull request. It pushes
+# .scenario-publish/export.zip and .scenario-publish/request.yaml to a
+# scenario-publish/* branch, waits for this run on that commit, and opens the
+# draft pull request only when it passes. This runs the same intake and validate
+# as the scenario-publish workflow, with the default branch's script and tools,
+# on the pushed staging files read as data; it holds no secret, commits nothing
+# and its token only reads. A blocking finding (a description too long, a payload
+# name that collides, an unrecorded contract) fails it, so the export is fixed
+# before a reviewer sees a pull request the publish would refuse.
+#
+# The publish's own commit, which removes the staging files, also matches the
+# paths below: the script finds no staging file and does nothing.
+on:
+  push:
+    branches: ["scenario-publish/**"]
+    paths: [".scenario-publish/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scenario-preflight-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    name: Check the staged export
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main  # the tools the publish will run, not the branch's copy of them
+          persist-credentials: false
+
+      - name: Check out the pushed staging files, as data
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pull
+          sparse-checkout: .scenario-publish
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          version: "0.12.23"
+          enable-cache: false
+
+      - name: Install the default branch's tools
+        run: uv sync --frozen --no-dev
+
+      - name: Run intake and validate on the staged export
+        run: uv run --frozen --no-dev python scripts/scenario_publish.py --check

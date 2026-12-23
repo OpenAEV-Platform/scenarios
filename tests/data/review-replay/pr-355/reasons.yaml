@@ -1,0 +1,6 @@
+pull_request: 355
+state: merged
+entry: scenarios/vulnerabilities/cve-2025-61882-oracle-ebs-concurrent-processing
+first_commit: ed36e81ecec9b16cd6ad345a333baa71cc1bab90
+merge_commit: 39e1e22198eff482ad5087a82069e163329e7336
+reasons: []

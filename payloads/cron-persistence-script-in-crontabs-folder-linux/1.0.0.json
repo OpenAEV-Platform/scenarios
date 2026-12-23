@@ -1,0 +1,67 @@
+{
+  "command_content": "echo \"#{command}\" >> /var/spool/cron/crontabs/#{cron_script_name}\n",
+  "command_executor": "bash",
+  "payload_arguments": [
+    {
+      "default_value": "echo 'Hello from Atomic Red Team' > /tmp/atomic.log",
+      "key": "command",
+      "type": "text"
+    },
+    {
+      "default_value": "persistevil",
+      "key": "cron_script_name",
+      "type": "text"
+    }
+  ],
+  "payload_attack_patterns": [
+    "T1053.003"
+  ],
+  "payload_cleanup_command": "rm -f /var/spool/cron/crontabs/#{cron_script_name}; rm -f /tmp/oaev-cron-lab.marker; if [ -f /var/spool/cron/crontabs/#{cron_script_name} ]; then echo \"OAEV-LAB cleanup residual: present\"; else echo \"OAEV-LAB cleanup residual: 0\"; fi",
+  "payload_cleanup_executor": "bash",
+  "payload_description": "Appends a benign command line to a file in the /var/spool/cron/crontabs/ folder, the way an operator plants a recurring task for persistence. The cleanup removes the file it created.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": true,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "39071136-8e33-50d7-99f1-54dbcbf002e4",
+  "payload_name": "Cron persistence: script in crontabs folder - Linux",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "(/var/spool/cron/crontabs/[A-Za-z0-9._-]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}
