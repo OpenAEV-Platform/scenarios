@@ -31,7 +31,7 @@ def _check(data: PolicyData, content: EntryContent) -> Iterator[Violation]:
 
 RULE = Rule(
     "POL-015",
-    Severity.INFO,
+    Severity.BLOCKING,
     "A scenario that scans a manual target promises no expectation result in its text.",
     _check,
 )

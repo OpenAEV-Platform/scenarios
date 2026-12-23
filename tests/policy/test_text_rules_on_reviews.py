@@ -1,8 +1,8 @@
 """The text rules (POL-013 to POL-016) replayed on what the reviewers judged: each defect they sent
 back is found on the entry as the bot first pushed it, and the content they approved, the merged
-versions and the catalogue, raises nothing but the defects of the entries listed below, which
-were merged before these reviews and wait for their fix. A rule becomes blocking only once that
-list is empty."""
+versions and the catalogue, raises nothing but the defects of the merged versions listed below,
+which came before these reviews and which a later version fixed. The rules block, so the catalogue
+raises none."""
 
 import json
 from pathlib import Path
@@ -23,10 +23,7 @@ RULES = {
     "outcome-promise": "POL-015",
     "placeholder": "POL-016",
 }
-# Approved content that breaks a rule: none since the four entries merged before the reviews
-# were fixed by a new version.
-KNOWN: dict[str, frozenset[str]] = {}
-# The merged versions of the pull requests that brought those entries.
+# The merged versions that break a rule: the four entries that came before the reviews.
 KNOWN_MERGED = {355, 357, 378, 380}
 
 
@@ -68,7 +65,7 @@ def test_each_defect_a_reviewer_sent_back_is_found_on_the_first_push(
 @pytest.mark.parametrize(
     "number", [number for number, _ in _reviewed()], ids=lambda value: str(value)
 )
-def test_a_merged_version_raises_nothing_unless_it_waits_for_its_fix(number: int) -> None:
+def test_a_merged_version_raises_nothing_unless_it_came_before_the_reviews(number: int) -> None:
     reasons = yaml.safe_load((CORPUS / f"pr-{number}" / "reasons.yaml").read_text())
     merged = CORPUS / f"pr-{number}" / "merged"
     content = _content(merged, reasons["entry"]) if merged.is_dir() else None
@@ -78,7 +75,7 @@ def test_a_merged_version_raises_nothing_unless_it_waits_for_its_fix(number: int
     assert bool(_codes(content)) == (number in KNOWN_MERGED)
 
 
-def test_the_catalogue_raises_nothing_but_the_entries_that_wait_for_their_fix() -> None:
+def test_the_catalogue_raises_nothing() -> None:
     found = {}
     for metadata in sorted(ROOT.glob("scenarios/*/*/scenario.yaml")):
         entry = metadata.parent.relative_to(ROOT).as_posix()
@@ -87,4 +84,4 @@ def test_the_catalogue_raises_nothing_but_the_entries_that_wait_for_their_fix() 
         if codes := _codes(content):
             found[entry] = codes
 
-    assert found == KNOWN
+    assert found == {}

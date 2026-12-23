@@ -83,8 +83,9 @@ The description says what the check sends and what it does on a vulnerable targe
 "runs `id` through the template parameter and reads its output". It never says the test is
 harmless, nor what it does not do to its target: no "read-only", "inert", "benign", "does not
 exploit", "runs no code", "creates nothing" or the like (`POL-017`). No check can prove such a
-claim, and every text reviewers found wrong about a test made one. The information findings on
-the text, `POL-013` to `POL-017`, are fixed like the others.
+claim, and every text reviewers found wrong about a test made one. `POL-017` informs, and is
+fixed like the findings that block. `POL-013` to `POL-016`, on the targets, the OpenAEV version,
+the promised results and the placeholders of the text, block.
 
 ## When a check refuses the pull request
 

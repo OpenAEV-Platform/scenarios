@@ -40,7 +40,7 @@ def _check(data: PolicyData, content: EntryContent) -> Iterator[Violation]:
 
 RULE = Rule(
     "POL-014",
-    Severity.INFO,
+    Severity.BLOCKING,
     "An OpenAEV version the text states is the minimum requires.openaev declares.",
     _check,
 )
