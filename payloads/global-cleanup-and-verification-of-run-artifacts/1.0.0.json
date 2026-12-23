@@ -1,0 +1,35 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $dirs=@((Join-Path $env:TEMP 'oaev-alphv-sim'),(Join-Path $env:TEMP 'oaev-scattered-sim')); $keys=@('HKCU:\\Software\\OAEV-ALPHV-SIM','HKCU:\\Software\\OAEV-SCATTERED-SIM'); Write-Output (\"[*] context: user=\" + [Security.Principal.WindowsIdentity]::GetCurrent().Name + \" temp=\" + $env:TEMP); foreach($d in $dirs){ Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }; foreach($k in $keys){ Remove-Item -LiteralPath $k -Recurse -Force -ErrorAction SilentlyContinue }; Write-Output '[*] Swept the working directories and registry keys of the emulation'; $res=@(); foreach($d in $dirs){ if(Test-Path -LiteralPath $d){ $res+=('dir:'+(Split-Path -Leaf $d)) } }; foreach($k in $keys){ if(Test-Path -LiteralPath $k){ $res+=('key:'+(Split-Path -Leaf $k)) } }; Write-Output (\"[*] residual artifacts: \" + $res.Count); if($res.Count -eq 0){ Write-Output 'CLEANUP OK'; exit 0 } else { Write-Output ('CLEANUP RESIDUE=' + ($res -join ',')); exit 1 }",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1070.004"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'; $dirs=@((Join-Path $env:TEMP 'oaev-alphv-sim'),(Join-Path $env:TEMP 'oaev-scattered-sim')); $keys=@('HKCU:\\Software\\OAEV-ALPHV-SIM','HKCU:\\Software\\OAEV-SCATTERED-SIM'); foreach($d in $dirs){ Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }; foreach($k in $keys){ Remove-Item -LiteralPath $k -Recurse -Force -ErrorAction SilentlyContinue }; Write-Output '[*] Cleanup: idempotent removal of the working directories and registry keys'; exit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "TLP:CLEAR. Final stage of the chained intrusion grounded on CISA/FBI AA23-320A (T1070.004 Indicator Removal: File Deletion). Deletes the working directories %TEMP%\\oaev-alphv-sim and %TEMP%\\oaev-scattered-sim with everything the earlier stages wrote in them, and the registry keys HKCU:\\Software\\OAEV-ALPHV-SIM and HKCU:\\Software\\OAEV-SCATTERED-SIM. It then re-reads each of those paths and keys, counts the ones still present and prints their list, exiting 0 when the list is empty and 1 otherwise so the operator can remove the rest by hand. The removals address the paths and keys this scenario itself creates, and the step can be run again as often as needed; the cleanup command repeats the same removals.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "b742f7ed-5db4-52ff-bcfc-ff0c568ce637",
+  "payload_name": "Global cleanup and verification of run artifacts",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

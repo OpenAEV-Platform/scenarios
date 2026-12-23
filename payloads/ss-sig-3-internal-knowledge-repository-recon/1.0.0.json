@@ -1,0 +1,60 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $root=Join-Path $env:TEMP 'oaev-scattered-sim'; $wd=Join-Path $root 'sig3-recon'; New-Item -ItemType Directory -Force -Path $wd | Out-Null; Write-Output '[*] T1213.002/T1552.001/T1083 SIMULATION - keyword recon over DECOY documents in the namespace folder only; no real repository, no real secret'; $docs=[ordered]@{'IT-Wiki_VPN-Onboarding_DECOY.txt'='DECOY DOCUMENT - OAEV SAFE EMULATION. Remote worker onboarding: install the corporate VPN profile DECOY-VPN-PROFILE. Contains no real data.';'Infra_vCenter-Runbook_DECOY.txt'='DECOY DOCUMENT - OAEV SAFE EMULATION. Virtualization runbook: the vCenter console placeholder is DECOY-VCENTER-NOT-A-HOST. Contains no real data.';'Ops_Backup-Policy_DECOY.txt'='DECOY DOCUMENT - OAEV SAFE EMULATION. Backup schedule and retention for DECOY-BACKUP-JOB-01. Contains no real data.';'Helpdesk_Password-Reset-Procedure_DECOY.txt'='DECOY DOCUMENT - OAEV SAFE EMULATION. Helpdesk password reset procedure outline; holds no credential, marker DECOY-NOT-A-SECRET.';'IAM_SSO-Federation-Notes_DECOY.txt'='DECOY DOCUMENT - OAEV SAFE EMULATION. SSO federation notes for DECOY-IDP-TENANT. Contains no real data.'}; foreach($n in $docs.Keys){ Set-Content -LiteralPath (Join-Path $wd $n) -Value $docs[$n] -Encoding ascii }; $kws=@('vpn','vcenter','backup','password','sso'); $hits=0; foreach($f in @(Get-ChildItem -LiteralPath $wd -File -Filter '*_DECOY.txt')){ foreach($k in $kws){ if(Select-String -LiteralPath $f.FullName -Pattern ('\\b' + $k + '\\b') -Quiet){ $hits++; Write-Output ('KNOWLEDGE_RECON_HIT:file=' + $f.Name + ' keyword=' + $k) } } }; Write-Output ('[+] DECOY_DOCS=' + $docs.Count + ' HITS=' + $hits); exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1005",
+    "T1083"
+  ],
+  "payload_cleanup_command": "$root=Join-Path $env:TEMP 'oaev-scattered-sim'; Remove-Item -LiteralPath (Join-Path $root 'sig3-recon') -Recurse -Force -ErrorAction SilentlyContinue; if((Test-Path -LiteralPath $root) -and -not (Get-ChildItem -LiteralPath $root -Force -ErrorAction SilentlyContinue)){ Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue }; Write-Output '[*] Cleanup SS-SIG-3: sig3-recon folder and its decoy documents removed'",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "TLP:CLEAR. Emulates reconnaissance of internal knowledge repositories, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1213.002 Data from Information Repositories: SharePoint, T1552.001 Unsecured Credentials: Credentials In Files, T1083 File and Directory Discovery. The command writes five decoy plain-text documents under %TEMP%\\oaev-scattered-sim\\sig3-recon (VPN onboarding, a virtualization-manager runbook, a backup policy, a helpdesk password-reset procedure and SSO federation notes), each body holding DECOY marker strings. It then keyword-searches that folder for vpn, vcenter, backup, password and sso (whole word, case-insensitive) and prints one text finding per hit, KNOWLEDGE_RECON_HIT:file=<name> keyword=<kw>, plus the totals as DECOY_DOCS and HITS. Cleanup removes the sig3-recon folder with its documents, and the namespace folder when it is empty. ATT&CK note: T1213.002 and T1552.001 are absent from this tenant; linked patterns are T1083 File and Directory Discovery and T1005 Data from Local System. Needs a live openaev_implant execution agent.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR"
+    ]
+  },
+  "payload_external_id": "4508d98a-2ada-5a4e-8fbc-b07114d1fc2a",
+  "payload_name": "SS-SIG-3 - Internal knowledge-repository recon",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "text",
+          "contract_output_element_name": "Knowledge-repository recon hit",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "text",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "KNOWLEDGE_RECON_HIT:([^\r\n]+)",
+          "contract_output_element_type": "text"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

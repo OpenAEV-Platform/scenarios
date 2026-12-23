@@ -1,0 +1,107 @@
+schema_version: 1
+external_id: 4d8e2a71-6b3f-4c95-a1e7-0f2c9d5b8e36
+version: 1.0.0
+status: VERIFIED
+name: Scattered Spider - Chained Intrusion (AA23-320A)
+description: |-
+  TLP:CLEAR.
+
+  ## Objective
+  Validate detection and prevention coverage against Scattered Spider (UNC3944 / Octo Tempest) procedures documented in CISA/FBI advisory AA23-320A (updated 2025-07-29).
+
+  ## Architecture
+  13 chained injects, each starting after its parent; three also wait on a port finding from the step before. The chain follows the advisory: valid-account foothold, Nmap port and service discovery, SMB and RDP enumeration, AD and host discovery, a credential-access decoy, a lateral-movement probe, a helpdesk pretext ending in an MFA method registration, remote-access tool inventory, knowledge-repository recon, incident-response communications monitoring, upload of a staged decoy archive, a decoy file copy with a ransom note, and a final sweep.
+
+  ## What the steps write
+  The endpoint steps write under %TEMP%\oaev-alphv-sim and %TEMP%\oaev-scattered-sim: marker, artefact and decoy files, a decoy archive with .sim-locked copies and a ransom-note file, and the registry value SimulatedMfaRegistration under HKCU:\Software\OAEV-SCATTERED-SIM. Each step's cleanup removes what it wrote; the last inject sweeps both directories and both registry keys, then prints what remains. The exfiltration step sends one HTTP(S) PUT of the decoy archive to a host listed in its exfil_allowlist argument.
+
+  ## Target
+  The Nmap inject has one manual target, host.example.com. Before running the scenario, replace it with the FQDN or IP of a host you are authorized to scan, and target the endpoint injects at your asset group of Windows endpoints running an agent.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  intrusion_sets:
+  - Scattered Spider
+  ttps:
+  - T1078.002
+  - T1046
+  - T1021.001
+  - T1021.002
+  - T1087
+  - T1018
+  - T1552.001
+  - T1656
+  - T1566.004
+  - T1556.006
+  - T1621
+  - T1219
+  - T1090
+  - T1213.002
+  - T1083
+  - T1114
+  - T1567.002
+  - T1560.001
+  - T1486
+  - T1070.004
+sources:
+- url: https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a
+  tlp: TLP:CLEAR
+  title: CISA/FBI Joint Cybersecurity Advisory AA23-320A - Scattered Spider (updated 2025-07-29)
+- url: https://attack.mitre.org/groups/G1015/
+  tlp: TLP:CLEAR
+  title: MITRE ATT&CK - Scattered Spider (G1015)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  - openaev_nmap
+  executors:
+  - openaev
+payloads:
+- id: 1a84aed2-6a70-5d01-a1ae-21f15a67c000
+  version: 1.0.0
+  sha256: 2b25cd89a0bcd6bce3abc0596f97ebe3d2ba9f3bd50017e130c5b8ca2d8447dd
+- id: 27da6fdc-3021-5d3e-aa1a-b2106b0b661d
+  version: 1.0.0
+  sha256: aa24ce4c98713d1305909423c2d11edbba244385add16d1dbe5cdf0c4491bdc1
+- id: 4508d98a-2ada-5a4e-8fbc-b07114d1fc2a
+  version: 1.0.0
+  sha256: 96f458b92a3c1ac1562656e0369bbf7375982e2241c738c7530dfb04adc94d8c
+- id: 482365a6-5307-547b-ab7d-3f388737adbe
+  version: 1.0.0
+  sha256: fb5613dffe5d40131759744ef09092efe46bed4311dbcd93ec587f169f5d7013
+- id: 6f47817c-7daa-56fa-9543-aeea24406565
+  version: 1.0.0
+  sha256: bbae525748de151ee0101d985aad4d35a75b6a8586cf50b51cb649e0316e7af3
+- id: 835c80b3-313c-5ded-b43c-a67684f2e9a9
+  version: 1.0.0
+  sha256: 21694017bc95ea81aacfc6a18d60e2d7223d1d914dc6a521fe0fb1158b43bad8
+- id: 9f578f77-271a-5e50-8406-0763fd1cb430
+  version: 1.0.0
+  sha256: 95231c5476832c39d1f4cf5484a520fd148b010571ed00be0173d3b4d76cf4fc
+- id: a3721712-20dd-5fe4-a3c7-017fae2e0ead
+  version: 1.0.0
+  sha256: 980b0aa8f2e16571d407a3252dc6072f3b4d0d2c774c8b9a75945efc8b907db1
+- id: a842214d-af77-525a-b10a-906ece68cc46
+  version: 1.0.0
+  sha256: 902c35e391fec72244763514287b35268dec6c271c2e51225f59cc7fbc92d5bd
+- id: b35c2b16-bdc0-5bdc-abc6-d2413e2e77e0
+  version: 1.0.0
+  sha256: c822ac534ef01296a1fc4777d0d7757673eaf361ec6a6715d62cfa01703f9f1d
+- id: b742f7ed-5db4-52ff-bcfc-ff0c568ce637
+  version: 1.0.0
+  sha256: 038284ea24114163d04da4dc1d83ede0ddae9557072b6e7a3444d0023883a024
+- id: c54f1b3f-26b0-5ecd-86a0-f8887d3dcb6f
+  version: 1.0.0
+  sha256: 7941fcbfc5ce0b260296313b6b787d18416fae0e086b3e5b4700048d14dfd84a
+targets:
+- placeholder: scan-target
+  description: 'Replaces the manual target host.example.com of the Nmap inject: the FQDN or IP address of a host you are authorized to scan for open ports and service versions.'
+- placeholder: windows-endpoints
+  description: The asset group of Windows endpoints running an OpenAEV agent, on which the twelve PowerShell injects of the chain run.
+generated_by: scenario-publish pipeline

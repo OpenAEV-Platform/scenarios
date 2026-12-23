@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $wd=Join-Path $env:TEMP 'oaev-alphv-sim'; New-Item -ItemType Directory -Force -Path $wd | Out-Null; $imp=Join-Path $wd 'impact'; New-Item -ItemType Directory -Force -Path $imp | Out-Null; Write-Output '[*] T1486 INERT impact - COPY only, no crypto, originals untouched'; 1..5 | ForEach-Object { $f=Join-Path $imp (\"decoy-$_.txt\"); Set-Content -LiteralPath $f -Value \"OAEV benign decoy file $_\" -Encoding ascii; Copy-Item -LiteralPath $f -Destination ($f + '.sim-locked') -Force }; $note=Join-Path $imp 'SIMULATED-RANSOM-NOTE.txt'; Set-Content -LiteralPath $note -Value 'OpenAEV SIMULATION - TLP:CLEAR - no files were encrypted - no contact address' -Encoding ascii; $locked=@(Get-ChildItem -LiteralPath $imp -Filter '*.sim-locked').Count; Write-Output ('[+] SIM_LOCKED_COPIES=' + $locked); Write-Output ('[+] RANSOM_NOTE_DROPPED=' + $note); exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1070.004"
+  ],
+  "payload_cleanup_command": "$wd=Join-Path $env:TEMP 'oaev-alphv-sim'; Remove-Item -LiteralPath (Join-Path $wd 'impact') -Recurse -Force -ErrorAction SilentlyContinue; Write-Output '[*] Cleanup: impact dir (decoys, .sim-locked copies, note) removed'",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "TLP:CLEAR. Impact stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1486 Data Encrypted for Impact). Creates the folder impact under %TEMP%\\oaev-alphv-sim, writes 5 decoy text files in it, copies each one to <name>.sim-locked, and drops SIMULATED-RANSOM-NOTE.txt whose body is a single labelled line. Prints the number of .sim-locked copies as SIM_LOCKED_COPIES and the note path as RANSOM_NOTE_DROPPED. Cleanup removes the impact folder with the decoy files, the copies and the note. ATT&CK note: T1486 is absent from this tenant; the action is linked to the closest present pattern, T1070.004 File Deletion.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "27da6fdc-3021-5d3e-aa1a-b2106b0b661d",
+  "payload_name": "SS-SIM 8 - Decoy file copy and ransom note",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
