@@ -38,7 +38,8 @@ _GENERIC = re.compile(
 # and a reference never sits inside one. The generic patterns read each line without them; a
 # reference beside one, or in any other run of hex, is still found. An identifier shaped so on
 # purpose to hide `A0` and two digits is left to the review: this check stops mistakes, not a
-# contributor set on hiding one.
+# contributor set on hiding one. The private terms are read without them too: a short one can
+# fall in a hex group by the same chance.
 _IDENTIFIER = re.compile(
     r"(?<![0-9a-f])[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
     r"(?![0-9a-f])"
@@ -79,6 +80,11 @@ def _lines_with(
         for number, line in enumerate(text.splitlines(), 1)
         if pattern.search(ignored.sub(" ", line) if ignored else line)
     ]
+
+
+def _private_files(private: re.Pattern[str], root: Path) -> dict[str, list[int]]:
+    """The files that name a private term, this one included, identifiers left aside."""
+    return _files_with(private, root, exempt=None, ignored=_IDENTIFIER)
 
 
 def _generic_lines(text: str) -> list[int]:
@@ -244,7 +250,16 @@ def test_no_repository_file_refers_to_the_planning() -> None:
 
 def test_no_repository_file_names_an_internal_document_or_tool() -> None:
     # Only where and on which line, never the term: the logs of this repository are public.
-    assert _files_with(_required_private(), ROOT, exempt=None) == {}  # this file included
+    assert _private_files(_required_private(), ROOT) == {}  # this file included
+
+
+def test_a_private_term_is_found_beside_an_identifier_and_never_inside_one(tmp_path: Path) -> None:
+    identifier = "8d993877-a012-5df3-bee6-63028383c124"
+    (tmp_path / "inside.json").write_text(f'"id": "{identifier}"\n', encoding="utf-8")
+    (tmp_path / "beside.json").write_text(f'"id": "{identifier}", 5df3\n', encoding="utf-8")
+    subprocess.run(["git", "init", "--quiet"], cwd=tmp_path, check=True)  # noqa: S607
+
+    assert _private_files(re.compile(r"\b5df3\b"), tmp_path) == {"beside.json": [1]}
 
 
 def test_this_file_is_exempt_from_the_generic_patterns_only(tmp_path: Path) -> None:
