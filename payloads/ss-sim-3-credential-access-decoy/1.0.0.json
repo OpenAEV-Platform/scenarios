@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $wd=Join-Path $env:TEMP 'oaev-alphv-sim'; New-Item -ItemType Directory -Force -Path $wd | Out-Null; Write-Output '[*] T1003.001/T1552.001 INERT decoy - metadata only, no memory read, no extraction'; $pn='ls'+'ass'; $p=Get-Process -Name $pn -ErrorAction SilentlyContinue | Select-Object -First 1; if($p){ Write-Output ('[+] AUTH_SUBSYSTEM_PID_METADATA_ONLY=' + $p.Id) } else { Write-Output '[+] AUTH_SUBSYSTEM_PID_METADATA_ONLY=unavailable' }; $art=Join-Path $wd 'sim-auth-artifact.txt'; Set-Content -LiteralPath $art -Value 'SIMULATED ARTIFACT - no process memory was read' -Encoding ascii; Write-Output ('[+] SIM_ARTIFACT_WRITTEN=' + $art); $dc=Join-Path $wd 'decoy-unattend.xml'; Set-Content -LiteralPath $dc -Value '<DecoyMarker>OAEV-DECOY-NO-SECRET</DecoyMarker>' -Encoding ascii; $hits=@(Get-ChildItem -LiteralPath $wd -File -ErrorAction SilentlyContinue | Select-String -Pattern 'OAEV-DECOY-NO-SECRET' -ErrorAction SilentlyContinue); Write-Output ('[+] DECOY_CRED_FILE_MATCHES=' + $hits.Count); exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1033"
+  ],
+  "payload_cleanup_command": "$wd=Join-Path $env:TEMP 'oaev-alphv-sim'; Remove-Item -LiteralPath (Join-Path $wd 'sim-auth-artifact.txt') -Force -ErrorAction SilentlyContinue; Remove-Item -LiteralPath (Join-Path $wd 'decoy-unattend.xml') -Force -ErrorAction SilentlyContinue; Write-Output '[*] Cleanup: sim-auth-artifact.txt and decoy-unattend.xml removed'",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "TLP:CLEAR. Credential-access stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1003.001 OS Credential Dumping: LSASS Memory; T1552.001 Unsecured Credentials: Credentials In Files). Reads the process identifier of the Windows authentication subsystem from the process list with Get-Process and prints it to standard output. Writes the artifact file sim-auth-artifact.txt and the decoy configuration file decoy-unattend.xml, carrying the marker OAEV-DECOY-NO-SECRET, under %TEMP%\\oaev-alphv-sim, then searches that folder with Select-String for the marker and prints the match count as DECOY_CRED_FILE_MATCHES. Cleanup removes both files. ATT&CK note: T1003.001 and T1552.001 are absent from this tenant; the action is linked to the closest present pattern, T1033.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "a842214d-af77-525a-b10a-906ece68cc46",
+  "payload_name": "SS-SIM 3 - Credential access decoy",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
