@@ -23,21 +23,9 @@ RULES = {
     "outcome-promise": "POL-015",
     "placeholder": "POL-016",
 }
-# Approved content that breaks a rule: merged before the reviews, fixed by a new version.
-KNOWN: dict[str, frozenset[str]] = {
-    "scenarios/vulnerabilities/cve-2024-21887-ivanti-connect-secure-command-injection": frozenset(
-        {"POL-013", "POL-014"}
-    ),
-    "scenarios/vulnerabilities/cve-2025-61882-oracle-ebs-concurrent-processing": frozenset(
-        {"POL-013", "POL-014", "POL-016"}
-    ),
-    "scenarios/vulnerabilities/cve-2026-142748-nemesiis-iis-aspnet-code-injection": frozenset(
-        {"POL-013", "POL-014", "POL-015"}
-    ),
-    "scenarios/vulnerabilities/cve-2026-3055-netscaler-saml-idp-memory-overread": frozenset(
-        {"POL-013", "POL-014", "POL-016"}
-    ),
-}
+# Approved content that breaks a rule: none since the four entries merged before the reviews
+# were fixed by a new version.
+KNOWN: dict[str, frozenset[str]] = {}
 # The merged versions of the pull requests that brought those entries.
 KNOWN_MERGED = {355, 357, 378, 380}
 
