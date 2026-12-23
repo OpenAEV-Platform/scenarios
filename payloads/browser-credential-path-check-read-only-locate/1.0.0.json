@@ -1,0 +1,28 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'\n$marker='LAB-SENTINEL-NOT-A-REAL-SECRET'\n$labDir='C:\\ProgramData\\serdia-lab-browser'\nNew-Item -ItemType Directory -Force -Path $labDir | Out-Null\n$receipt=Join-Path $labDir 'browser-cred-touch.lab.txt'\n$loginDb=Join-Path $env:LOCALAPPDATA 'Google\\Chrome\\User Data\\Default\\Login Data'\n$status='ABSENT'\nif(Test-Path -LiteralPath $loginDb){ $fi=Get-Item -LiteralPath $loginDb -Force -ErrorAction SilentlyContinue; if($fi){ $status='PRESENT_size='+$fi.Length } else { $status='PRESENT_LOCKED' } }\nSet-Content -LiteralPath $receipt -Value ($marker+' browser-cred location='+$loginDb+' status='+$status) -Encoding ascii\nWrite-Output ('SERDIA_LAB browser-cred: '+$status)\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1555.003"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'\n$labDir='C:\\ProgramData\\serdia-lab'\n$receipt=Join-Path $labDir 'browser-cred-touch.lab.txt'\nif(Test-Path -LiteralPath $receipt){ Remove-Item -LiteralPath $receipt -Force -ErrorAction SilentlyContinue }\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Safe-by-design inert emulation of T1555.003 Credentials from Web Browsers for authorized lab Windows endpoint-behaviour testing. Locates the Chrome 'Login Data' SQLite path read-only (Test-Path and file metadata only), never opens the database, never reads a secret, never decrypts DPAPI, downloads no binary. Writes one benign marker receipt under C:\\ProgramData\\serdia-lab and prints a greppable status line; cleanup removes the receipt.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_external_id": "3941f5f9-318b-5341-9f7a-b4deeac2b412",
+  "payload_name": "Browser credential path check - read-only locate",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

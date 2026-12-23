@@ -1,0 +1,73 @@
+{
+  "command_content": "$dir = Join-Path $env:ProgramData 'serdia-lab'\n$manifest = Join-Path $dir 'collection-manifest.txt'\ntry {\n  New-Item -ItemType Directory -Path $dir -Force -ErrorAction Stop | Out-Null\n  Write-Output '[*] SERDIA-LAB emulation: credential store enumeration and host discovery (entry names only, no secrets read)'\n  $raw = @(& cmdkey.exe /list 2>$null)\n  $names = @($raw | ForEach-Object { if ($_ -match '^\\s*Target:\\s*(.+?)\\s*$') { $Matches[1] } } | Where-Object { $_ } | Sort-Object -Unique)\n  $si = @(& systeminfo.exe /fo csv 2>$null | ConvertFrom-Csv)\n  $hn = $env:COMPUTERNAME; $osn = 'unknown'; $osv = 'unknown'\n  if ($si.Count -gt 0) { $v = @($si[0].PSObject.Properties | ForEach-Object { $_.Value }); if ($v.Count -ge 3) { $hn = $v[0]; $osn = $v[1]; $osv = $v[2] } }\n  $ipcfg = @(& ipconfig.exe /all 2>$null)\n  $ipv4 = @($ipcfg | Where-Object { $_ -match 'IPv4' } | ForEach-Object { if ($_ -match '(\\d{1,3}(?:\\.\\d{1,3}){3})') { $Matches[1] } } | Sort-Object -Unique)\n  $adapters = @($ipcfg | Where-Object { $_ -match '^\\S.*:\\s*$' }).Count\n  $lines = @('SERDIA-LAB-SENTINEL collection manifest (emulation artifact, entry names only, no secrets)')\n  $lines += ('host=' + $hn)\n  $lines += ('os=' + $osn + ' | version=' + $osv)\n  $lines += ('network: adapters=' + $adapters + ' ipv4=' + ($ipv4 -join ','))\n  $lines += ('credential_entries=' + $names.Count)\n  foreach ($n in $names) { $lines += ('entry=' + $n) }\n  Set-Content -LiteralPath $manifest -Value $lines -Encoding UTF8 -Force -ErrorAction Stop\n  foreach ($n in $names) { Write-Output ('[+] SERDIA-LAB-CRED-ENTRY: ' + $n) }\n  Write-Output ('[*] host=' + $hn + ' os=' + $osn + ' version=' + $osv + ' adapters=' + $adapters + ' ipv4=' + ($ipv4 -join ','))\n  Write-Output ('[+] SERDIA-LAB-SENTINEL status=COMPLETE entries=' + $names.Count)\n  exit 0\n} catch {\n  Write-Output ('[!] SERDIA-LAB-SENTINEL status=ERROR reason=' + ($_.Exception.Message -replace '[\\r\\n]+', ' '))\n  exit 1\n}",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1082"
+  ],
+  "payload_cleanup_command": "$dir = Join-Path $env:ProgramData 'serdia-lab'\nRemove-Item -LiteralPath $dir -Recurse -Force -ErrorAction Ignore\nif (Test-Path -LiteralPath $dir) { Write-Output '[!] residual artifacts: 1'; exit 1 } else { Write-Output '[*] residual artifacts: 0'; exit 0 }",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the credential-store enumeration and host discovery stage of the SerDia updater supply-chain credential stealer (T1555.004, T1082, T1016). Lists Windows Credential Manager entry names with cmdkey /list (no passwords or secret material are read), collects a host and OS summary with systeminfo and a network configuration summary with ipconfig, and writes one manifest file, C:\\ProgramData\\serdia-lab\\collection-manifest.txt, holding only the entry names and the discovery summary. No network connection, no persistence, no registry or privilege change. The cleanup deletes C:\\ProgramData\\serdia-lab.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "c81da314-df14-51d8-952b-87f57a04d36d",
+  "payload_name": "SerDia Stealer - Credential Manager and Host Discovery",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "sentinel_status",
+          "contract_output_element_name": "Emulation sentinel status",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "text",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "SERDIA-LAB-SENTINEL status=(\\S+)",
+          "contract_output_element_type": "text"
+        },
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "credential_entry",
+          "contract_output_element_name": "Credential Manager entry name",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "text",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "SERDIA-LAB-CRED-ENTRY: ([^\\r\\n]+)",
+          "contract_output_element_type": "text"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
