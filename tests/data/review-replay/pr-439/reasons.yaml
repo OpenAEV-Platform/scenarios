@@ -1,0 +1,39 @@
+pull_request: 439
+state: open
+entry: scenarios/vulnerabilities/cve-2025-8088-winrar-path-traversal-startup-folder
+first_commit: 5b01d8867ccddb44c2ae3eb4ba668c7b125d7258
+reasons:
+- reviewer: laugiov
+  rule: other
+  quote: Please list the agent executor in `requires.executors`, add a `targets` entry for the asset group
+    of Windows endpoints to bind
+  source: review
+  commit: 5b01d8867ccddb44c2ae3eb4ba668c7b125d7258
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/439#pullrequestreview-6339413127
+- reviewer: laugiov
+  rule: version-stated
+  quote: replace "OpenAEV >= 1.x" with `>=3.261016.0`.
+  source: review
+  commit: 5b01d8867ccddb44c2ae3eb4ba668c7b125d7258
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/439#pullrequestreview-6339413127
+- reviewer: laugiov
+  rule: internal-term
+  quote: '`payload_name` still carries a build note ("fix-cleanup-empty-startup-under-system e091de3c
+    2026-12-13"); please clean it.'
+  source: review
+  commit: 5b01d8867ccddb44c2ae3eb4ba668c7b125d7258
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/439#pullrequestreview-6339413127
+- reviewer: laugiov
+  rule: other
+  quote: The command writes the marker straight into the Startup folder; the relative `..\` path is only
+    computed and printed.
+  source: review
+  commit: 5b01d8867ccddb44c2ae3eb4ba668c7b125d7258
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/439#pullrequestreview-6339413127
+- reviewer: laugiov
+  rule: other
+  quote: Windows opens Startup items at logon (a .txt opens in Notepad), so "cannot auto-execute" should
+    be softened.
+  source: review
+  commit: 5b01d8867ccddb44c2ae3eb4ba668c7b125d7258
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/439#pullrequestreview-6339413127

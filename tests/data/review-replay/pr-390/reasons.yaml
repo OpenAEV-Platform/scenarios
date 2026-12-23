@@ -1,0 +1,19 @@
+pull_request: 390
+state: merged
+entry: scenarios/vulnerabilities/cve-2026-41940-cpanel-whm-auth-bypass
+first_commit: 586505d599bd342632f1b429243ac64c7b4de266
+merge_commit: ceb46a17ef50a7744f51f47ac013487bfc127206
+reasons:
+- reviewer: laugiov
+  rule: other
+  quote: The description says the probe performs no writes. On a vulnerable host, it injects root fields
+    into the server-side session file
+  source: review
+  commit: 586505d599bd342632f1b429243ac64c7b4de266
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/390#pullrequestreview-6301164845
+- reviewer: laugiov
+  rule: target-declared
+  quote: The sheet says there is no target to fill in, but the inject scans the manual target `host.example.com`.
+  source: review
+  commit: 586505d599bd342632f1b429243ac64c7b4de266
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/390#pullrequestreview-6301164845

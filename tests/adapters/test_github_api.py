@@ -1,5 +1,6 @@
 """GitHub's API, read with the standard library: what the release workflow asks of it."""
 
+import base64
 import http.client
 import http.server
 import io
@@ -214,6 +215,85 @@ def test_a_login_that_is_no_github_login_is_never_asked(login: str) -> None:
         _member_api(204).is_member(login)
 
 
+# The commits of a pull request, and the code owners' team.
+
+COMMITS_URL = f"https://api.github.com/repos/{REPOSITORY}/pulls/9/commits?per_page=100&page="
+TEAM_URL = "https://api.github.com/orgs/OpenAEV-Platform/teams/scenarios-maintainers/memberships/"
+
+
+def test_the_commits_of_a_pull_request_are_read_page_after_page() -> None:
+    first = [{"sha": n} for n in range(100)]
+    pages = {f"{COMMITS_URL}1": first, f"{COMMITS_URL}2": [{"sha": 100}]}
+
+    assert _api(pages).commits_of(9) == [*first, {"sha": 100}]
+
+
+def test_a_pull_request_with_as_many_commits_as_github_lists_is_refused() -> None:
+    """GitHub lists 250 commits of a pull request at most: the others are never guessed."""
+    pages = {f"{COMMITS_URL}{page}": [{"sha": n} for n in range(100)] for page in (1, 2)}
+    pages[f"{COMMITS_URL}3"] = [{"sha": n} for n in range(50)]
+
+    with pytest.raises(EnvironmentProblemError, match="250 commits or more"):
+        _api(pages).commits_of(9)
+
+
+def test_a_pull_request_with_fewer_commits_than_github_lists_is_read_whole() -> None:
+    pages = {f"{COMMITS_URL}{page}": [{"sha": n} for n in range(100)] for page in (1, 2)}
+    pages[f"{COMMITS_URL}3"] = [{"sha": n} for n in range(49)]
+
+    assert len(_api(pages).commits_of(9)) == 249
+
+
+def test_the_code_owners_team_is_found_or_the_run_stops() -> None:
+    team = "https://api.github.com/orgs/OpenAEV-Platform/teams/scenarios-maintainers"
+    gone = urllib.error.HTTPError("u", 404, "Not Found", None, None)  # type: ignore[arg-type]
+
+    _api({team: {"slug": "scenarios-maintainers"}}).check_team("scenarios-maintainers")
+    with pytest.raises(EnvironmentProblemError, match="cannot read the team scenarios-maintainers"):
+        _api({team: gone}).check_team("scenarios-maintainers")
+    with pytest.raises(EnvironmentProblemError, match="is not a team's name"):
+        _api({}).check_team("../x")
+
+
+@pytest.mark.parametrize(("state", "member"), [("active", True), ("pending", False)])
+def test_an_active_member_of_the_team_is_in_it(state: str, member: bool) -> None:
+    asked: list[urllib.request.Request] = []
+    pages = {f"{TEAM_URL}jdoe": {"state": state, "role": "member"}}
+
+    assert _api(pages, asked).is_in_team("scenarios-maintainers", "jdoe") is member
+    [request] = asked
+    assert request.get_header("Authorization") == f"Bearer {TOKEN}"
+
+
+def test_one_the_team_does_not_hold_is_told_by_a_404() -> None:
+    gone = urllib.error.HTTPError("u", 404, "Not Found", None, None)  # type: ignore[arg-type]
+
+    assert _api({f"{TEAM_URL}jdoe": gone}).is_in_team("scenarios-maintainers", "jdoe") is False
+
+
+@pytest.mark.parametrize(
+    ("answer", "said"),
+    [
+        (urllib.error.HTTPError("u", 403, "Forbidden", None, None), "HTTP 403"),  # type: ignore[arg-type]
+        (urllib.error.HTTPError("u", 302, "Found", None, None), "HTTP 302"),  # type: ignore[arg-type]
+        (urllib.error.URLError("down"), "cannot reach GitHub"),
+        ({"state": "unknown"}, "no known state"),
+        ([], "no known state"),
+    ],
+)
+def test_any_other_answer_on_the_team_stops_rather_than_guessing(answer: Any, said: str) -> None:
+    with pytest.raises(EnvironmentProblemError, match=said) as error:
+        _api({f"{TEAM_URL}jdoe": answer}).is_in_team("scenarios-maintainers", "jdoe")
+
+    assert TOKEN not in str(error.value)
+
+
+@pytest.mark.parametrize(("team", "login"), [("../x", "jdoe"), ("t", "JDoe"), ("t", "../x")])
+def test_a_team_or_login_out_of_their_shape_is_never_asked(team: str, login: str) -> None:
+    with pytest.raises(EnvironmentProblemError, match="is not a"):
+        _api({}).is_in_team(team, login)
+
+
 # A repository's default branch, and how a commit compares with it.
 
 UPSTREAM = "projectdiscovery/nuclei-templates"
@@ -402,3 +482,145 @@ def test_a_search_answer_without_items_is_the_environment_s_fault(answer: Any) -
 def test_a_pull_request_is_looked_for_by_a_full_commit_only() -> None:
     with pytest.raises(EnvironmentProblemError):
         _upstream({}).pull_request_with_head(HEAD[:12])
+
+
+API_REPO = f"https://api.github.com/repos/{REPOSITORY}"
+
+
+def test_a_pull_request_and_its_comparison_at_a_commit_are_read() -> None:
+    pages = {
+        f"{API_REPO}/pulls/9": {"number": 9},
+        f"{API_REPO}/compare/main...{HEAD}?per_page=100": {"files": []},
+    }
+
+    assert _api(pages).pull(9) == {"number": 9}
+    assert _api(pages).comparison("main", HEAD) == {"files": []}
+
+
+@pytest.mark.parametrize(
+    ("branch", "commit", "why"),
+    [
+        ("main/../x", HEAD, "'main/../x' is not a plain branch name"),
+        ("main", HEAD[:12], f"'{HEAD[:12]}' is not a commit ID"),
+    ],
+)
+def test_the_comparison_of_a_pull_request_is_asked_of_a_plain_branch_and_full_commit(
+    branch: str, commit: str, why: str
+) -> None:
+    with pytest.raises(EnvironmentProblemError) as error:
+        _api({}).comparison(branch, commit)
+
+    assert str(error.value) == why
+
+
+@pytest.mark.parametrize("kind", ["comments_of", "review_comments_of"])
+def test_the_comments_of_a_pull_request_are_read_page_after_page(kind: str) -> None:
+    path = "issues/9/comments" if kind == "comments_of" else "pulls/9/comments"
+    base = f"{API_REPO}/{path}?per_page=100&page="
+    first = [{"id": n} for n in range(100)]
+    pages = {f"{base}1": first, f"{base}2": [{"id": 100}]}
+
+    assert getattr(_api(pages), kind)(9) == [*first, {"id": 100}]
+
+
+def test_a_pull_request_with_too_many_comments_is_refused() -> None:
+    base = f"{API_REPO}/issues/9/comments?per_page=100&page="
+    pages = {f"{base}{page}": [{"id": n} for n in range(100)] for page in range(1, 12)}
+
+    with pytest.raises(EnvironmentProblemError) as error:
+        _api(pages).comments_of(9)
+
+    assert str(error.value) == (
+        "the comments on pull request #9 are more than 1000: they cannot be read"
+    )
+
+
+@pytest.mark.parametrize("kind", ["pull", "comments_of", "review_comments_of"])
+@pytest.mark.parametrize("number", [0, -1, True, "9"])
+def test_a_pull_request_that_is_no_number_is_never_asked_for_auto_merge(
+    kind: str, number: object
+) -> None:
+    with pytest.raises(EnvironmentProblemError) as error:
+        getattr(_api({}), kind)(number)
+
+    assert str(error.value) == f"{number!r} is not a pull request number"
+
+
+DIRECTORY = "scenarios/vulnerabilities/cve-2026-1-x"
+
+
+def test_a_directory_is_listed_at_a_commit() -> None:
+    url = f"{API_REPO}/contents/{DIRECTORY}?ref={COMMIT}"
+
+    assert _api({url: [{"name": "README.md"}]}).listing(DIRECTORY, COMMIT) == [
+        {"name": "README.md"}
+    ]
+
+
+def test_a_file_is_no_directory() -> None:
+    url = f"{API_REPO}/contents/{DIRECTORY}?ref={COMMIT}"
+
+    with pytest.raises(EnvironmentProblemError) as error:
+        _api({url: {"type": "file"}}).listing(DIRECTORY, COMMIT)
+
+    assert str(error.value) == f"GitHub's answer for {DIRECTORY} at {COMMIT} is no directory"
+
+
+def _file(data: bytes, **changes: object) -> dict[str, object]:
+    encoded = base64.b64encode(data).decode()
+    answer: dict[str, object] = {
+        "type": "file",
+        "encoding": "base64",
+        "content": "\n".join(encoded[i : i + 60] for i in range(0, len(encoded), 60)),
+        "size": len(data),
+    }
+    answer.update(changes)
+    return answer
+
+
+FILE = f"{DIRECTORY}/README.md"
+FILE_URL = f"{API_REPO}/contents/{FILE}?ref={COMMIT}"
+
+
+def test_a_file_is_read_whole_at_a_commit() -> None:
+    data = b"# A sheet\n" * 50
+
+    assert _api({FILE_URL: _file(data)}).file_at(FILE, COMMIT) == data
+
+
+@pytest.mark.parametrize(
+    ("answer", "why"),
+    [
+        ([], "gives no file's content"),
+        (_file(b"x", type="symlink"), "gives no file's content"),
+        (_file(b"x", type="dir"), "gives no file's content"),
+        (_file(b"x", encoding="none"), "gives no file's content"),
+        (_file(b"x", content=None), "gives no file's content"),
+        (_file(b"x", content="abcde"), "is not base64"),
+        (_file(b"xyz", size=2), "gives a part of the file"),
+        (_file(b"xyz", size="3"), "gives a part of the file"),
+        (_file(b"xyz", size=None), "gives a part of the file"),
+    ],
+)
+def test_an_answer_that_is_no_whole_file_is_refused(answer: object, why: str) -> None:
+    with pytest.raises(EnvironmentProblemError) as error:
+        _api({FILE_URL: answer}).file_at(FILE, COMMIT)
+
+    assert str(error.value) == f"GitHub's answer for {FILE} at {COMMIT} {why}"
+
+
+@pytest.mark.parametrize(
+    "path", ["", "/x", "x/", "a/../b", "a/./b", "..", "a b", "a?ref=x", "a%2Fb", ".github"]
+)
+def test_a_path_that_is_no_plain_path_is_never_asked(path: str) -> None:
+    with pytest.raises(EnvironmentProblemError) as error:
+        _api({}).file_at(path, COMMIT)
+
+    assert str(error.value) == f"{path!r} is not a plain path of the repository"
+
+
+def test_contents_at_what_is_no_commit_are_never_asked() -> None:
+    with pytest.raises(EnvironmentProblemError) as error:
+        _api({}).listing(DIRECTORY, "main")
+
+    assert str(error.value) == "'main' is not a commit ID"

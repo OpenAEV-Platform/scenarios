@@ -1,0 +1,20 @@
+pull_request: 397
+state: merged
+entry: scenarios/vulnerabilities/sonicwall-sma1000-cve-2026-15409
+first_commit: 0339af5f5f74e709db9a8c1da9df06af9157e1ce
+merge_commit: 7f86c52f6c814a0fa38a36ce8ce8393b4f452acd
+reasons:
+- reviewer: laugiov
+  rule: target-declared
+  quote: please add a `targets` entry for the manual target `host.example.com`, so the sheet lists it
+    under "Targets to fill in".
+  source: review
+  commit: 0339af5f5f74e709db9a8c1da9df06af9157e1ce
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/397#pullrequestreview-6328986792
+- reviewer: laugiov
+  rule: version-stated
+  quote: Please align the OpenAEV version in the description ("openaev >= 1.11") with `requires.openaev`
+    (`>=3.261016.0`).
+  source: review
+  commit: 0339af5f5f74e709db9a8c1da9df06af9157e1ce
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/397#pullrequestreview-6328986792

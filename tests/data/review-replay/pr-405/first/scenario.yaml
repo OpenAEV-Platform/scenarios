@@ -1,0 +1,49 @@
+schema_version: 1
+external_id: 3e7b9d24-6a1f-4c58-9b02-d8f4a1c6e937
+version: 1.0.0
+status: VERIFIED
+name: CVE-2026-59310 - vCenter syslog directory traversal RCE - vulnerable build detection (Nuclei)
+description: |-
+  Detects a VMware vCenter Server whose vSphere SOAP API reports a build vulnerable to CVE-2026-59310 (unauthenticated syslog directory-traversal RCE; CISA KEV added 2026-08-18, ransomware use known, CVSS 9.8, SSVC Act). Affected: vCenter 7.0 (all), 8.0 < U3k, 9.0 < 9.0.2.0100, 9.1 < 9.1.0.0300. ATT&CK: T1190 Exploit Public-Facing Application, T1595.002 Active Scanning: Vulnerability Scanning.
+
+  Check: official projectdiscovery/nuclei-templates template http/cves/2026/CVE-2026-59310.yaml pinned at commit ef47088bc7a5b10f61c068960a2ae392eccd413a. Read-only: a single unauthenticated POST /sdk/ RetrieveServiceContent SOAP request; version/build-based, no exploitation of the traversal, no state change, not intrusive, no OAST; no cleanup needed. Note: all 7.0 builds are flagged (possible false positive on a privately patched extended-support build).
+
+  Target: replace the lab placeholder with your vCenter HTTPS endpoint (FQDN/IP). Expectation: DETECTION of the version scan.
+
+  Prerequisites (requires): openaev >=1.18, edition CE, injectors [openaev_nuclei], executors [] (server-side, no agent).
+severity: critical
+category: vulnerability-exploitation
+main_focus: incident-response
+type: time-based
+platforms:
+- Generic
+threat:
+  cves:
+  - CVE-2026-59310
+  ttps:
+  - T1190
+  - T1595.002
+sources:
+- url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  tlp: TLP:CLEAR
+  title: CISA Known Exploited Vulnerabilities Catalog
+- url: https://nvd.nist.gov/vuln/detail/CVE-2026-59310
+  tlp: TLP:CLEAR
+  title: NVD - CVE-2026-59310
+- url: https://support.broadcom.com/web/ecx/support-content-notification/-/external/content/security-advisories/0/38017
+  tlp: TLP:CLEAR
+  title: Broadcom security advisory for VMware vCenter Server (CVE-2026-59310)
+- url: https://github.com/atredispartners/advisories/blob/master/2026/ATREDIS-2026-0008.md
+  tlp: TLP:CLEAR
+  title: Atredis Partners advisory ATREDIS-2026-0008
+- url: https://github.com/projectdiscovery/nuclei-templates/blob/ef47088bc7a5b10f61c068960a2ae392eccd413a/http/cves/2026/CVE-2026-59310.yaml
+  tlp: TLP:CLEAR
+  title: Nuclei template CVE-2026-59310 (projectdiscovery/nuclei-templates@ef47088b)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_nuclei
+  executors: []
+payloads: []
+generated_by: 'scenario-publish pipeline (re-run after #421)'

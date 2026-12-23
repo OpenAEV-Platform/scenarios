@@ -380,3 +380,117 @@ def test_a_released_payload_version_whose_file_changed_leaves_the_release_unbuil
     assert release is None
     assert [(f.code, f.path) for f in report.findings] == [("VER-021", "payloads/ps/1.10.0.json")]
     assert kept is not None
+
+
+# The gate of an automatic release: a new version needs its approval, a new payload a person.
+
+UNAPPROVED = {FIRST: APPROVALS[FIRST], SECOND: Approval(9, (), "filigran", None)}
+
+
+def _released(*entries: str) -> PreviousRelease:
+    archives = {
+        (IDS[entry], "1.0.0"): hashlib.sha256(f"zip of {entry}".encode()).hexdigest()
+        for entry in entries
+    }
+    return PreviousRelease("edge", "2026.10.29.1", archives)
+
+
+def test_a_new_version_without_an_approval_is_never_published_when_approvals_are_required() -> None:
+    report, release = _build(approvals=UNAPPROVED, new_approvals_required=True)
+
+    assert release is None
+    assert [(f.code, f.path, f.severity) for f in report.findings] == [
+        ("REL-004", SECOND, Severity.BLOCKING)
+    ]
+    assert "#9" in report.findings[0].message
+
+
+def test_a_released_version_without_an_approval_is_not_judged_again() -> None:
+    report, release = _build(
+        approvals=UNAPPROVED, previous=_released(FIRST, SECOND), new_approvals_required=True
+    )
+
+    assert release is not None
+    assert [(f.code, f.severity) for f in report.findings] == [("REL-002", Severity.INFO)]
+
+
+def test_being_listed_as_merged_before_review_does_not_exempt_a_new_version() -> None:
+    report, release = _build(
+        approvals=UNAPPROVED, before_review=frozenset({9}), new_approvals_required=True
+    )
+
+    assert release is None
+    assert [f.code for f in report.findings] == ["REL-004"]
+
+
+def test_a_new_version_of_a_released_scenario_without_an_approval_is_never_published() -> None:
+    def build(entry: str) -> EntryResult:
+        metadata = {**_metadata(entry), "version": "1.1.0" if entry == SECOND else "1.0.0"}
+        return EntryResult((), BuiltEntry(metadata, entry == SECOND, f"zip of {entry}".encode()))
+
+    report, release = _build(
+        approvals=UNAPPROVED,
+        previous=_released(FIRST, SECOND),
+        new_approvals_required=True,
+        build=build,
+    )
+
+    assert release is None
+    assert [(f.code, f.path) for f in report.findings] == [("REL-004", SECOND)]
+
+
+def test_only_the_new_unapproved_entry_blocks_beside_a_released_one() -> None:
+    unapproved = {
+        FIRST: Approval(8, (), "filigran", None),
+        SECOND: Approval(9, (), "filigran", None),
+    }
+
+    report, release = _build(
+        approvals=unapproved, previous=_released(FIRST), new_approvals_required=True
+    )
+
+    assert release is None
+    assert sorted((f.code, f.path, f.severity) for f in report.findings) == [
+        ("REL-002", FIRST, Severity.INFO),
+        ("REL-004", SECOND, Severity.BLOCKING),
+    ]
+
+
+def test_an_entry_the_approvals_file_leaves_out_gives_rel_001_alone() -> None:
+    report, release = _build(approvals={FIRST: APPROVALS[FIRST]}, new_approvals_required=True)
+
+    assert release is None
+    assert [(f.code, f.path) for f in report.findings] == [("REL-001", SECOND)]
+
+
+def test_a_new_version_with_an_approval_is_published_when_approvals_are_required() -> None:
+    report, release = _build(previous=_released(FIRST), new_approvals_required=True)
+
+    assert report.ok
+    assert release is not None
+
+
+def test_a_new_payload_version_waits_for_a_person_when_payloads_are_held() -> None:
+    held = {("ps", "1.10.0"): (USED.sha256, hashlib.sha256(USED.data).hexdigest())}
+    previous = PreviousRelease("edge", "2026.10.29.1", {}, payloads=held)
+
+    report, release = _build(payloads=(USED, UNUSED), previous=previous, hold_new_payloads=True)
+
+    assert release is None
+    assert [(f.code, f.path, f.severity) for f in report.findings] == [
+        ("REL-005", "payloads/unused-payload/1.0.0.json", Severity.BLOCKING)
+    ]
+
+
+def test_released_payload_versions_pass_when_payloads_are_held() -> None:
+    previous = PreviousRelease(
+        "edge",
+        "2026.10.29.1",
+        {},
+        payloads={("ps", "1.10.0"): (USED.sha256, hashlib.sha256(USED.data).hexdigest())},
+    )
+
+    report, release = _build(payloads=(USED,), previous=previous, hold_new_payloads=True)
+
+    assert report.ok
+    assert release is not None

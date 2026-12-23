@@ -1,0 +1,7 @@
+# Whether a merge into the default branch releases the catalogue on edge by itself.
+#
+# Off, a release is started by hand, as before. On, each push to the default branch that changes
+# scenarios/ or payloads/ since the channel's release publishes one, approved by the code owner
+# who merged; a new scenario without a valid approval, or a new payload version, holds it.
+# Pause: disable the Release workflow in the Actions tab. Stop: a pull request sets it off.
+enabled: true

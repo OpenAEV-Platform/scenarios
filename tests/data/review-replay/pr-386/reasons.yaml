@@ -1,0 +1,18 @@
+pull_request: 386
+state: merged
+entry: scenarios/vulnerabilities/cve-2026-102764-beyondtrust-remote-support-auth-bypass
+first_commit: 5d05d18bbdacf947a6d03b5a58855f1d0f8b7d24
+merge_commit: 8939599cf31bc37d37d330359d78eae209da1699
+reasons:
+- reviewer: laugiov
+  rule: target-declared
+  quote: The sheet says there is no target to fill in, but the inject scans the manual target `host.example.com`.
+  source: review
+  commit: 5d05d18bbdacf947a6d03b5a58855f1d0f8b7d24
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/386#pullrequestreview-6301164100
+- reviewer: laugiov
+  rule: version-stated
+  quote: The description gives OpenAEV >=1.18.0, while `requires.openaev` is >=3.261016.0.
+  source: review
+  commit: 5d05d18bbdacf947a6d03b5a58855f1d0f8b7d24
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/386#pullrequestreview-6301164100

@@ -13,6 +13,7 @@ from scenario_tools.domain.shared.workflow import (
     CONDITION_PARENT,
     CONDITIONS,
     DEPEND_ON,
+    MAPPER,
     MAX_DEPTH,
     MAX_STEPS,
     SCOPE_RULES,
@@ -150,6 +151,41 @@ def step_waits(step: Mapping[str, Any]) -> tuple[tuple[str, ...], tuple[str, ...
     return tuple(awaited), tuple(others)
 
 
+@dataclass(frozen=True, slots=True)
+class Mapper:
+    """What a mapper of a stored step fills, as a reader sees it: the key of the field, the types
+    of the values it reads, and the pool it reads them from."""
+
+    key: object
+    types: object
+    mode: object
+
+
+def step_mappers(step: Mapping[str, Any]) -> tuple[Mapper, ...]:
+    """The mappers of a stored step that are roots holding nothing, read leniently, each once;
+    another is said in the step's trees."""
+    found = step.get(CONDITIONS)
+    conditions = [
+        item for item in (found if isinstance(found, list) else []) if isinstance(item, Mapping)
+    ]
+    parents = {text_or_none(condition.get("condition_parent_id")) for condition in conditions}
+    mappers: dict[str, Mapper] = {}
+    for condition in conditions:
+        identifier = text_or_none(condition.get("condition_id"))
+        if (
+            condition.get("condition_type") == MAPPER
+            and condition.get("condition_parent_id") is None
+            and (identifier is None or identifier not in parents)
+        ):
+            mapper = Mapper(
+                condition.get("condition_key"),
+                condition.get("condition_key_types"),
+                condition.get("condition_mapping_type"),
+            )
+            mappers.setdefault(repr(mapper), mapper)  # identical copies once
+    return tuple(mappers.values())
+
+
 @dataclass(frozen=True)
 class ConditionNode:
     """A condition of a stored step as a reader sees it: its type, the key it reads, the value it
@@ -164,12 +200,12 @@ class ConditionNode:
 
 
 def step_condition_trees(step: Mapping[str, Any]) -> tuple[ConditionNode, ...]:
-    """Every condition of a stored step but a plain dependency (a root that waits for a step and
-    holds nothing), as trees, read leniently so that none is hidden: identical copies once, a
-    copy that differs as a condition of its own, the conditions under a parent in the order of the
-    file, a condition whose parent the step does not hold as a root, and a condition on a loop of
-    parents as a root where the loop is first met. Below ``MAX_DEPTH`` levels a tree is cut, and
-    says so."""
+    """Every condition of a stored step but a plain dependency or mapper (a root that waits for a
+    step, or fills a field, and holds nothing), as trees, read leniently so that none is hidden:
+    identical copies once, a copy that differs as a condition of its own, the conditions under a
+    parent in the order of the file, a condition whose parent the step does not hold as a root, and
+    a condition on a loop of parents as a root where the loop is first met. Below ``MAX_DEPTH``
+    levels a tree is cut, and says so."""
     found = step.get(CONDITIONS)
     nodes: list[Mapping[str, Any]] = []
     copies: set[str] = set()
@@ -229,10 +265,16 @@ def step_condition_trees(step: Mapping[str, Any]) -> tuple[ConditionNode, ...]:
         )
 
     def plain_dependency(index: int) -> bool:
+        """A root that waits for a step, or fills a field, and holds nothing: said apart."""
         condition = nodes[index]
         return (
-            condition.get("condition_type") == DEPEND_ON
-            and isinstance(condition.get("condition_value"), str)
+            (
+                (
+                    condition.get("condition_type") == DEPEND_ON
+                    and isinstance(condition.get("condition_value"), str)
+                )
+                or condition.get("condition_type") == MAPPER
+            )
             and condition.get("condition_parent_id") is None  # not on itself, nor orphaned
             and not below.get(index)
         )

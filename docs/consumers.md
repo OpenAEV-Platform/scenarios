@@ -18,7 +18,11 @@ A release is a `manifest.json` and, beside it, one import archive per scenario, 
 [`schemas/manifest.schema.json`](../schemas/manifest.schema.json). It names its `repository`, its
 `channel` (`edge` for every release, `stable` for those recommended to everyone), its name
 `release` (`MAJOR.YYMMDD.N`), `issued_at` (the time of the commit it is built from) and, once the
-release is approved, its `release_approver`. For each scenario it gives:
+release is approved, its `release_approver` and its `release_mode`: `manual` when a maintainer
+started the release, `automatic` when it was published on a merge: a code owner's, who is then
+its approver, or auto-merge's, whose switch names its owner as the approver: that owner
+answers for auto-merge, and did not review the scenario. Releases made before the mode was added carry none. The mode informs: never rely on
+it to accept or refuse a release. For each scenario it gives:
 
 - its `external_id`, which never changes from one version to the next, its `version` and its
   `status`;
@@ -29,7 +33,10 @@ release is approved, its `release_approver`. For each scenario it gives:
 - what a platform needs to run it, in `requires`: the OpenAEV versions (`openaev`), the edition
   (`CE` or `EE`), the injectors and the executors;
 - the facets a catalogue shows, and who approved its change, in which pull request (possibly
-  no one: the release names a pull request merged without approval with no approver);
+  no one: the release names a pull request merged without approval with no approver). A pull
+  request of the agent that auto-merge merged without a person has no approver and its
+  approvals say `"mode": "automatic"`: it met every condition of
+  [`auto-merge.md`](auto-merge.md). Releases made before auto-merge carry no mode;
 - its `origin`: `filigran` when the author of the pull request that brought its first version
   is a member of the organisation, `community` otherwise, with that author's GitHub login as its
   `contributor`. The release asks GitHub; an entry never says it of itself. A release built
@@ -146,9 +153,15 @@ A release with any finding below is not used at all.
      either: check and import from one place, on a platform that others do not change meanwhile.
 
    A consumer that lacks either of these must not import an archive whose scenario is in
-   chaining. The repository also refuses a condition that copies a step's output into the next
-   step's inject (a mapper): it would run on the platform data read from a targeted host, which
-   no review saw. Do not add that behaviour on your side.
+   chaining. A step may fill a field with values the run found on its targets (a mapper), which
+   no review saw: the repository accepts a mapper only for hosts (a domain, an address or a
+   network), into an argument or a field the step has, each with an allowlist scope rule of its
+   kind, so that the platform enters in the run only a host of strict format that the allowlist
+   allows. It also refuses, on a best effort basis only, a payload that may run the argument as
+   code (see [`intake.md`](intake.md#scenarios-in-chaining)). Before importing one, replace the
+   scope's example hosts with an allowlist of the hosts the scenario may reach: the allowlist,
+   not the payload check, is what keeps a mapped value to hosts you allowed, and with no
+   allowlist rule of a host's kind the platform accepts any host a target reports.
 
 The canonical hash of a payload, with test vectors, is described in
 [`conformance/payload-hash.json`](../conformance/payload-hash.json).

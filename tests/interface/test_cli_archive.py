@@ -461,7 +461,9 @@ def test_a_chaining_entry_is_archived_the_same_twice(tmp_path: Path) -> None:
     assert len(stored["scenario_workflow"]["workflow_steps"]) == 2
 
 
-def test_a_chaining_entry_with_a_mapper_is_kept_out_of_an_archive(tmp_path: Path) -> None:
+def test_a_chaining_entry_with_a_mapper_of_its_own_value_is_kept_out_of_an_archive(
+    tmp_path: Path,
+) -> None:
     entry = _chaining_entry(tmp_path)
 
     def mapper(document: dict[str, Any]) -> None:
@@ -477,5 +479,5 @@ def test_a_chaining_entry_with_a_mapper_is_kept_out_of_an_archive(tmp_path: Path
     assert code == 1
     (finding,) = json.loads(stdout)["findings"]
     assert finding["code"] == "IO-014"
-    assert finding["field"].endswith("/step_conditions/0")
+    assert finding["field"].endswith("/step_conditions/0/condition_value")
     assert not out.exists()

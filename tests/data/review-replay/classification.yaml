@@ -1,0 +1,421 @@
+# What a person decided for the replay corpus: the rule each maintainer reason maps to.
+# scripts/review_replay_corpus.py finds each quote in the reviews and review comments of the
+# pull request (white space aside) and takes the reviewer, the commit and the link from there.
+# Every maintainer text that is not an approval is covered by a reason or set aside with a why.
+# Rules: target-declared, version-stated, placeholder, outcome-promise, internal-term, cut-text,
+# other. Pull requests with only approvals have no reason.
+
+336:
+  reasons:
+    - rule: other
+      quote: >-
+        There is no path or header specific to CVE-2024-3400, although the descriptions say so.
+        As it is, the scenario does not test the detection of this exploit.
+    - rule: other
+      quote: Both injects have the same title
+    - rule: other
+      quote: The first inject expects `VULNERABILITY`, which this contract does not list
+
+353:
+  reasons:
+    - rule: other
+      quote: >-
+        It says the check relies on an out-of-band (interactsh) callback and needs outbound
+        access to it. The template has no interactsh request
+    - rule: other
+      quote: >-
+        It doesn't say that the probe runs a command on a vulnerable target: `echo $((a*b))`
+        through `execSync`
+    - rule: target-declared
+      quote: >-
+        `scenario.yaml` now has a `targets` entry (`react-server-components-apps`) that names the
+        manual target `host.example.com` to replace
+    - rule: placeholder
+      quote: The unwired `{{TARGET_HOST}}` placeholder is gone.
+    - rule: version-stated
+      quote: the prerequisite now reads OpenAEV >=3.261016.0, as `requires.openaev` declares
+  ignored:
+    - quote: the scenario and inject descriptions now describe the in-band check
+      why: Seb's reply to a bot thread; the same point as the review's first blocker
+
+355: {}
+357: {}
+378: {}
+380: {}
+
+386:
+  reasons:
+    - rule: target-declared
+      quote: >-
+        The sheet says there is no target to fill in, but the inject scans the manual target
+        `host.example.com`.
+    - rule: version-stated
+      quote: >-
+        The description gives OpenAEV >=1.18.0, while `requires.openaev` is >=3.261016.0.
+  ignored:
+    - quote: has a `beyondtrust-remote-support-appliances` target
+      why: reply confirming the fix of the review's first point
+    - quote: the description now gives OpenAEV >=3.261016.0, as `requires.openaev` does
+      why: reply confirming the fix of the review's second point
+
+388:
+  reasons:
+    - rule: target-declared
+      quote: >-
+        The sheet says there is no target to fill in, but the inject scans the manual target
+        `host.example.com`.
+    - rule: version-stated
+      quote: The description gives OpenAEV >= 1.x, while `requires.openaev` is >=3.261016.0.
+    - rule: outcome-promise
+      quote: >-
+        expectations are built per targeted asset, so a manual target gets none. 9ce1788 removes
+        the "Expectation: DETECTION (score 100)" claim from the description.
+
+390:
+  reasons:
+    - rule: other
+      quote: >-
+        The description says the probe performs no writes. On a vulnerable host, it injects root
+        fields into the server-side session file
+    - rule: target-declared
+      quote: >-
+        The sheet says there is no target to fill in, but the inject scans the manual target
+        `host.example.com`.
+  ignored:
+    - quote: the description no longer says the check performs no writes
+      why: reply confirming the fix of the review's first point
+    - quote: has a `cpanel-whm-hosts` target
+      why: reply confirming the fix of the review's second point
+
+392:
+  reasons:
+    - rule: target-declared
+      quote: >-
+        The sheet says there is no target to fill in, but the inject scans the manual target
+        `host.example.com`.
+    - rule: other
+      quote: >-
+        The description also now says what the check sends (a serialized Java DNS gadget to
+        `/PSEMHUB/hub`)
+  ignored:
+    - quote: has a `peoplesoft-web-servers` target
+      why: reply confirming the fix of the review's only point
+
+394:
+  reasons:
+    - rule: other
+      quote: >-
+        The description says the only side effect is reverted. It is not: the probe writes PHP
+        into `var/log/system.log`, and the cleanup rewrites the whole file
+    - rule: target-declared
+      quote: >-
+        The sheet says there is no target to fill in, but the inject scans the manual target
+        `host.example.com`.
+    - rule: version-stated
+      quote: The description gives OpenAEV >= 1.11, while `requires.openaev` is >=3.261016.0.
+    - rule: other
+      quote: >-
+        `scenario_subtitle` still says "Inert", while the check runs PHP on a vulnerable store
+        and rewrites `system.log`.
+    - rule: target-declared
+      quote: The `targets` entry is gone (the sheet says "None" again)
+    - rule: other
+      quote: >-
+        The new sentence says the template is "tagged oast and intrusive", but its tags are
+        `cve,cve2026,magento,adobe-commerce,ssti,rce,oast,kev,vkev` (line 32), with no
+        `intrusive`.
+  ignored:
+    - quote: the description no longer promises a complete reversal
+      why: reply confirming the fix of the review's first point
+    - quote: the cleanup removes every `<?...?>` span from `system.log`
+      why: reply confirming the fix of the review's first point
+
+397:
+  reasons:
+    - rule: target-declared
+      quote: >-
+        please add a `targets` entry for the manual target `host.example.com`, so the sheet lists
+        it under "Targets to fill in".
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description ("openaev >= 1.11") with
+        `requires.openaev` (`>=3.261016.0`).
+
+399:
+  reasons:
+    - rule: other
+      quote: >-
+        That is code execution, so please say it plainly instead of "detection-only /
+        not state-changing"
+    - rule: other
+      quote: The template is not tagged `intrusive` (tags, line 29); please fix that sentence.
+    - rule: target-declared
+      quote: >-
+        please add a `targets` entry for the manual target `host.example.com`, so the sheet lists
+        it under "Targets to fill in".
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description ("openaev >= community") with
+        `requires.openaev` (`>=3.261016.0`).
+
+401:
+  reasons:
+    - rule: other
+      quote: >-
+        nmap cannot report the RouterOS version from the SSH service. Its probe for
+        `SSH-2.0-ROSSSH` (nmap-service-probes) only gives "MikroTik RouterOS sshd" and the
+        protocol version.
+
+403:
+  reasons:
+    - rule: placeholder
+      quote: >-
+        The description mentions a placeholder `{{sma1000_workplace_host}}`, but the inject
+        targets `host.example.com` and no such placeholder exists.
+    - rule: target-declared
+      quote: >-
+        add a `targets` entry for the manual target `host.example.com`, so the sheet lists it
+        under "Targets to fill in".
+    - rule: version-stated
+      quote: >-
+        please align the OpenAEV version in the description ("openaev >=1.18") with
+        `requires.openaev` (`>=3.261016.0`).
+
+405:
+  reasons:
+    - rule: target-declared
+      quote: >-
+        please add a `targets` entry for the manual target `host.example.com`, so the sheet lists
+        it under "Targets to fill in".
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description ("openaev >=1.18") with
+        `requires.openaev` (`>=3.261016.0`).
+    - rule: outcome-promise
+      quote: >-
+        Please drop "Expectation: DETECTION of the version scan": with a manual target, a run
+        records no expectation result (see #422).
+
+407:
+  reasons:
+    - rule: target-declared
+      quote: >-
+        please add a `targets` entry for the manual target `host.example.com`, so the sheet lists
+        it under "Targets to fill in".
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description (">=1.0.0") with `requires.openaev`
+        (`>=3.261016.0`).
+    - rule: other
+      quote: The raw `requires = {...}` line in the prerequisites can go too.
+
+409:
+  reasons:
+    - rule: target-declared
+      quote: >-
+        please add a `targets` entry for the manual target `host.example.com`, so the sheet lists
+        it under "Targets to fill in".
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description (">= 1.11.0") with
+        `requires.openaev` (`>=3.261016.0`).
+    - rule: outcome-promise
+      quote: >-
+        Please drop "Scored on a DETECTION expectation (score 100)": with a manual target, a run
+        records no expectation result (see #422).
+
+411:
+  reasons:
+    - rule: placeholder
+      quote: Please replace the leftover `{{NETSCALER_TARGET}}` placeholder (description and inject description)
+    - rule: target-declared
+      quote: >-
+        please add a `targets` entry for the manual target `host.example.com`, so the sheet lists
+        it under "Targets to fill in".
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description (">=1.18.0") with
+        `requires.openaev` (`>=3.261016.0`).
+    - rule: outcome-promise
+      quote: >-
+        Please drop "Expectation: DETECTION (score 100)": with a manual target, a run records no
+        expectation result (see #422).
+
+413:
+  reasons:
+    - rule: target-declared
+      quote: >-
+        please add a `targets` entry for the manual target `host.example.com`, so the sheet lists
+        it under "Targets to fill in".
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description (">=1.18") with `requires.openaev`
+        (`>=3.261016.0`).
+
+415:
+  reasons:
+    - rule: target-declared
+      quote: >-
+        please add a `targets` entry for the manual target `host.example.com`, so the sheet lists
+        it under "Targets to fill in"
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description (">=1.18") with `requires.openaev`
+        (`>=3.261016.0`).
+
+417:
+  reasons:
+    - rule: other
+      quote: >-
+        `deployWebpackage.do` fetches the interactsh URL, then creates
+        `Apache/conf/ccPackages/<servicePack>/` and writes `version.txt` and `dist-cc.zip` there
+    - rule: other
+      quote: The `template_review.state_changing` mention can go too.
+    - rule: target-declared
+      quote: >-
+        please add a `targets` entry for the manual target `host.example.com`, so the sheet lists
+        it under "Targets to fill in".
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description (">= 1.11.0") with
+        `requires.openaev` (`>=3.261016.0`).
+
+419:
+  reasons:
+    - rule: other
+      quote: >-
+        So on a vulnerable host the check does run code in the server process (in memory, no
+        file written). Please describe it that way instead of "no code execution /
+        non-intrusive"
+    - rule: target-declared
+      quote: >-
+        please add a `targets` entry for the manual target `host.example.com`, so the sheet lists
+        it under "Targets to fill in".
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description (">= 3.0.0") with `requires.openaev`
+        (`>=3.261016.0`).
+    - rule: other
+      quote: >-
+        T1203 (Exploitation for Client Execution) does not fit a server-side SOAP
+        deserialization; T1190 already covers it.
+
+424:
+  reasons:
+    - rule: other
+      quote: >-
+        That is command execution, and the account name goes to the interactsh server. Please
+        say so plainly instead of "no shell / no state change"
+    - rule: target-declared
+      quote: >-
+        please add a `targets` entry for the manual target `host.example.com`, so the sheet lists
+        it under "Targets to fill in".
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description (">=1.11.0") with
+        `requires.openaev` (`>=3.261016.0`).
+    - rule: other
+      quote: The raw `requires` line can go.
+
+426:
+  reasons:
+    - rule: target-declared
+      quote: >-
+        please add a `targets` entry for the manual target `host.example.com`, so the sheet lists
+        it under "Targets to fill in".
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description (">=1.11.0") with
+        `requires.openaev` (`>=3.261016.0`).
+    - rule: other
+      quote: The template is not tagged `intrusive` (tags, line 31); please fix that sentence.
+    - rule: outcome-promise
+      quote: >-
+        Please drop "DETECTION expectation" from the inject description: with a manual target, a
+        run records no expectation result (see #422).
+
+428:
+  reasons:
+    - rule: placeholder
+      quote: Please replace the `SPLUNK_TARGET_HOST` placeholder with the manual target `host.example.com`
+    - rule: target-declared
+      quote: and add a `targets` entry for it.
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description (">= 1.18") with `requires.openaev`
+        (`>=3.261016.0`).
+    - rule: outcome-promise
+      quote: >-
+        Please drop "Expectation: DETECTION (score 100)": with a manual target, a run records no
+        expectation result (see #422).
+
+430:
+  reasons:
+    - rule: target-declared
+      quote: >-
+        please add a `targets` entry for the manual target `host.example.com`, so the sheet lists
+        it under "Targets to fill in".
+    - rule: outcome-promise
+      quote: >-
+        Please drop "DETECTION expectation, score 100" from the inject description: with a manual
+        target, a run records no expectation result (see #422).
+
+432:
+  reasons:
+    - rule: placeholder
+      quote: Please replace the leftover `{{XO_TARGET}}` placeholder (description and inject description)
+    - rule: target-declared
+      quote: with the manual target `host.example.com`, and add a `targets` entry for it.
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description (">=1.0.0") with `requires.openaev`
+        (`>=3.261016.0`).
+    - rule: outcome-promise
+      quote: >-
+        Please drop "Expectation: DETECTION (score 100)": with a manual target, a run records no
+        expectation result (see #422).
+
+434:
+  reasons:
+    - rule: other
+      quote: please list the executor in `requires.executors`
+    - rule: other
+      quote: add a `targets` entry for the asset group of Gaia hosts to bind
+    - rule: placeholder
+      quote: The description holds a placeholder `TARGET_GAIA_ASSET_GROUP` that doesn't exist
+    - rule: version-stated
+      quote: a raw `requires {...}` block with "openaev >=1.18"
+    - rule: other
+      quote: and "Human validation and CI remain required"
+
+437:
+  reasons:
+    - rule: other
+      quote: Please list the agent executor in `requires.executors`, and add a `targets` entry for the asset group of endpoints to bind.
+    - rule: version-stated
+      quote: >-
+        Please align the OpenAEV version in the description ("openaev >= 1.18") with
+        `requires.openaev` (`>=3.261016.0`).
+    - rule: other
+      quote: >-
+        The description says T1518 is the emulated action, but the entry and the payloads use
+        T1082, and the payload descriptions say "T1518 not present in tenant".
+
+439:
+  reasons:
+    - rule: other
+      quote: Please list the agent executor in `requires.executors`, add a `targets` entry for the asset group of Windows endpoints to bind
+    - rule: version-stated
+      quote: replace "OpenAEV >= 1.x" with `>=3.261016.0`.
+    - rule: internal-term
+      quote: >-
+        `payload_name` still carries a build note ("fix-cleanup-empty-startup-under-system
+        e091de3c 2026-12-13"); please clean it.
+    - rule: other
+      quote: >-
+        The command writes the marker straight into the Startup folder; the relative `..\` path
+        is only computed and printed.
+    - rule: other
+      quote: >-
+        Windows opens Startup items at logon (a .txt opens in Notepad), so "cannot auto-execute"
+        should be softened.

@@ -1,0 +1,32 @@
+pull_request: 399
+state: merged
+entry: scenarios/vulnerabilities/cve-2025-4427-ivanti-epmm-auth-bypass-rce
+first_commit: 96dfc0bec4a452a9455d8070d7a074aabb8635dd
+merge_commit: 63f791ada9b1093565fdeb2a286ae8dffcaffb08
+reasons:
+- reviewer: laugiov
+  rule: other
+  quote: That is code execution, so please say it plainly instead of "detection-only / not state-changing"
+  source: review
+  commit: 96dfc0bec4a452a9455d8070d7a074aabb8635dd
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/399#pullrequestreview-6328987042
+- reviewer: laugiov
+  rule: other
+  quote: The template is not tagged `intrusive` (tags, line 29); please fix that sentence.
+  source: review
+  commit: 96dfc0bec4a452a9455d8070d7a074aabb8635dd
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/399#pullrequestreview-6328987042
+- reviewer: laugiov
+  rule: target-declared
+  quote: please add a `targets` entry for the manual target `host.example.com`, so the sheet lists it
+    under "Targets to fill in".
+  source: review
+  commit: 96dfc0bec4a452a9455d8070d7a074aabb8635dd
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/399#pullrequestreview-6328987042
+- reviewer: laugiov
+  rule: version-stated
+  quote: Please align the OpenAEV version in the description ("openaev >= community") with `requires.openaev`
+    (`>=3.261016.0`).
+  source: review
+  commit: 96dfc0bec4a452a9455d8070d7a074aabb8635dd
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/399#pullrequestreview-6328987042

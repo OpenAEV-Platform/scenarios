@@ -1,0 +1,53 @@
+schema_version: 1
+external_id: 6f2d8b41-9c3e-4a75-b1d6-3e8f0a92c5d7
+version: 1.0.0
+status: VERIFIED
+name: D-Link DNS NAS nas_sharing.cgi Command Injection - Read-only Nuclei Detection (CVE-2024-3273)
+description: |-
+  Detects CVE-2024-3273, a command-injection flaw in the nas_sharing.cgi endpoint of end-of-life D-Link ShareCenter NAS devices (DNS-320L, DNS-325, DNS-327L, DNS-340L up to firmware 20240403). On CISA KEV since 2024-04-11 (EPSS 0.99011), mass-exploited by botnets; SSVC decision Act (E:active/A:yes/T:total). MITRE ATT&CK: T1190 (Exploit Public-Facing Application), T1078.001 (Default Accounts), T1059.004 (Unix Shell).
+
+  This scenario runs ONE inject: the official projectdiscovery/nuclei-templates template for CVE-2024-3273, pinned to commit SHA 12a61fdee2d53a14af97bf051c8bd42f4df2167d. The check sends a single HTTP GET to /cgi-bin/nas_sharing.cgi whose injected command is the read-only POSIX 'id': it prints only the uid/gid context, reads no files, writes nothing and persists nothing. It is NOT intrusive and uses NO OAST/out-of-band callback.
+
+  Target: the inject has one manual target, host.example.com. Before running the scenario, replace it with the URL of a D-Link DNS NAS (or an emulator) that you are authorized to test.
+
+  Prerequisites: OpenAEV >=3.261016.0, Community Edition, injector openaev_nuclei, no executor (the scan runs server-side, no agent on the target).
+severity: high
+category: vulnerability-exploitation
+main_focus: incident-response
+type: time-based
+platforms:
+- Generic
+threat:
+  cves:
+  - CVE-2024-3273
+  ttps:
+  - T1190
+  - T1078.001
+  - T1059.004
+sources:
+- url: https://nvd.nist.gov/vuln/detail/CVE-2024-3273
+  tlp: TLP:CLEAR
+  title: NVD - CVE-2024-3273
+- url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  tlp: TLP:CLEAR
+  title: CISA Known Exploited Vulnerabilities Catalog
+- url: https://supportannouncement.us.dlink.com/security/publication.aspx?name=SAP10383
+  tlp: TLP:CLEAR
+  title: D-Link security announcement SAP10383 (DNS-320L, DNS-325, DNS-327L, DNS-340L)
+- url: https://github.com/netsecfish/dlink
+  tlp: TLP:CLEAR
+  title: netsecfish - D-Link NAS nas_sharing.cgi command injection research
+- url: https://github.com/projectdiscovery/nuclei-templates/blob/12a61fdee2d53a14af97bf051c8bd42f4df2167d/http/cves/2024/CVE-2024-3273.yaml
+  tlp: TLP:CLEAR
+  title: projectdiscovery nuclei-templates - CVE-2024-3273 template (pinned commit)
+targets:
+- placeholder: dlink-dns-nas-hosts
+  description: "The URL of a D-Link DNS NAS (or an emulator) that you are authorized to test; it replaces the manual target host.example.com of the inject."
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_nuclei
+  executors: []
+payloads: []
+generated_by: 'scenario-publish pipeline (re-run after #421)'
