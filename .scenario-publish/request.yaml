@@ -1,0 +1,22 @@
+mode: new
+external_id: 4d8e2a71-6b3f-4c95-a1e7-0f2c9d5b8e36
+domain: intrusion-sets
+slug: scattered-spider-chained-intrusion
+issue: 440
+generated_by: "scenario-publish pipeline"
+threat:
+  intrusion_sets: [Scattered Spider]
+  ttps: [T1078.002, T1046, T1021.001, T1021.002, T1087, T1018, T1552.001, T1656, T1566.004, T1556.006, T1621, T1219, T1090, T1213.002, T1083, T1114, T1567.002, T1560.001, T1486, T1070.004]
+sources:
+  - url: https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-320a
+    tlp: "TLP:CLEAR"
+    title: "CISA/FBI Joint Cybersecurity Advisory AA23-320A - Scattered Spider (updated 2025-07-29)"
+  - url: https://attack.mitre.org/groups/G1015/
+    tlp: "TLP:CLEAR"
+    title: "MITRE ATT&CK - Scattered Spider (G1015)"
+targets:
+  - placeholder: scan-target
+    description: "Replaces the manual target host.example.com of the Nmap inject: the FQDN or IP address of a host you are authorized to scan for open ports and service versions."
+  - placeholder: windows-endpoints
+    description: "The asset group of Windows endpoints running an OpenAEV agent, on which the twelve PowerShell injects of the chain run."
+executors: [openaev]
