@@ -1,0 +1,60 @@
+{
+  "command_content": "$ErrorActionPreference = 'Stop'\n$tmp = $env:TEMP\n$proj = Join-Path $tmp 'fleet-track-update.csproj'\n$marker = Join-Path $tmp 'cargo-hijack-msbuild-marker.txt'\n$msbuild = 'C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\msbuild.exe'\nRemove-Item -LiteralPath $proj -Force -ErrorAction SilentlyContinue\nRemove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue\n$ns = 'http://' + 'schemas.microsoft.com/developer/msbuild/2003'\n$csproj = @'\n<Project ToolsVersion=\"4.0\" xmlns=\"__MSBUILD_NAMESPACE__\">\n  <Target Name=\"FleetTrackUpdate\">\n    <FleetTrackUpdateTask />\n  </Target>\n  <UsingTask TaskName=\"FleetTrackUpdateTask\" TaskFactory=\"CodeTaskFactory\" AssemblyFile=\"C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\Microsoft.Build.Tasks.v4.0.dll\">\n    <Task>\n      <Code Type=\"Class\" Language=\"cs\">\n        using System;\n        using System.IO;\n        using Microsoft.Build.Framework;\n        using Microsoft.Build.Utilities;\n        public class FleetTrackUpdateTask : Task {\n          public override bool Execute() {\n            string p = Path.Combine(Path.GetTempPath(), \"cargo-hijack-msbuild-marker.txt\");\n            File.WriteAllText(p, \"msbuild inline task executed\" + Environment.NewLine);\n            Console.WriteLine(\"[+] MSBUILD_INLINE_TASK_MARKER written\");\n            return true;\n          }\n        }\n      </Code>\n    </Task>\n  </UsingTask>\n</Project>\n'@\n$csproj = $csproj.Replace('__MSBUILD_NAMESPACE__', $ns)\nSet-Content -LiteralPath $proj -Value $csproj -Encoding ASCII\nif (-not (Test-Path -LiteralPath $msbuild)) { Write-Output '[*] MSBUILD_INLINE_TASK status=ERROR reason=msbuild_v4_not_present'; exit 1 }\n$ErrorActionPreference = 'Continue'\n& $msbuild $proj /nologo /verbosity:minimal /target:FleetTrackUpdate 2>&1 | ForEach-Object { Write-Output $_ }\n$rc = $LASTEXITCODE\nif ($rc -ne 0) { Write-Output ('[*] MSBUILD_INLINE_TASK status=ERROR reason=build_exit_' + $rc); exit 1 }\nif (-not (Test-Path -LiteralPath $marker)) { Write-Output '[*] MSBUILD_INLINE_TASK status=ERROR reason=marker_not_written'; exit 1 }\nWrite-Output ('[+] MSBUILD_INLINE_TASK_ARTIFACT ' + $proj)\nWrite-Output ('[+] MSBUILD_INLINE_TASK_ARTIFACT ' + $marker)\nWrite-Output '[+] MSBUILD_INLINE_TASK status=EXECUTED'\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1059"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$paths = @((Join-Path $env:TEMP 'fleet-track-update.csproj'), (Join-Path $env:TEMP 'cargo-hijack-msbuild-marker.txt'))\nforeach ($p in $paths) { if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force } }\n$residual = @($paths | Where-Object { Test-Path -LiteralPath $_ }).Count\nWrite-Output ('residual artifacts: ' + $residual)\nif ($residual -eq 0) { exit 0 } else { exit 1 }",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Writes an MSBuild project file named fleet-track-update.csproj into the user temporary folder and builds it with the Microsoft-signed MSBuild of the .NET Framework directory. The project declares an inline UsingTask (CodeTaskFactory, C#) that runs inside the MSBuild process, writes the text file cargo-hijack-msbuild-marker.txt into the same folder, and prints one marker line per artifact to stdout. Re-running overwrites the two files. The cleanup command deletes fleet-track-update.csproj and cargo-hijack-msbuild-marker.txt and prints the remaining artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "51469e61-e1b8-5aed-8cb8-cc033e6571a4",
+  "payload_name": "MSBuild inline task built from the user temp folder",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "\\[\\+\\] MSBUILD_INLINE_TASK_ARTIFACT ([^\r\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
