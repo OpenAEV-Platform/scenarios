@@ -1,0 +1,39 @@
+{
+  "command_content": "$pidFile = Join-Path $env:TEMP 'winos_hollow_pid.txt'; Write-Output '[*] VALLEYRAT-HOLLOW step=create-suspended (narrated, no injection)'; $p = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\\rundll32.exe') -ArgumentList '--winos-inert-noop' -PassThru -WindowStyle Hidden; Set-Content -LiteralPath $pidFile -Value $p.Id -Encoding ASCII; Write-Output \"[*] VALLEYRAT-HOLLOW step=write-and-resume (narrated) spawned benign rundll32 pid=$($p.Id)\"; Start-Sleep -Milliseconds 300; Stop-Process -Id $p.Id -Force -ErrorAction Ignore; Write-Output '[+] VALLEYRAT-HOLLOW benign process terminated, no module loaded'",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1055.012"
+  ],
+  "payload_cleanup_command": "$pidFile = Join-Path $env:TEMP 'winos_hollow_pid.txt'; if (Test-Path -LiteralPath $pidFile) { $id = Get-Content -LiteralPath $pidFile -ErrorAction Ignore; if ($id) { Stop-Process -Id ([int]$id) -Force -ErrorAction Ignore }; Remove-Item -LiteralPath $pidFile -Force -ErrorAction Ignore }; if (Test-Path -LiteralPath $pidFile) { Write-Output 'residual artifacts: 1'; exit 1 } else { Write-Output 'residual artifacts: 0' }",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Safe-by-design INERT emulation of ValleyRAT/Winos 4.0 (Silver Fox) process hollowing into rundll32.exe. Spawns a benign rundll32.exe with a harmless no-op argument (no module loaded, no shellcode, no memory unmapping, no injection), echoes the hollowing-step markers (create suspended / write / resume are only narrated, not performed), then terminates ONLY the benign process it spawned, captured by its own PID. No real code injection of any kind. Idempotent and fully reversible: cleanup kills the spawned PID if still present. Emulates T1055.012 (Process Hollowing). Source behaviour: Kaspersky Securelist \"Tracking Silver Fox in Belarus\".",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "3a39387b-9e17-5042-a0cf-41324738fa3e",
+  "payload_name": "ValleyRAT rundll32 hollowing emulation (inert)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

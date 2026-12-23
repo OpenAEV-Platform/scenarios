@@ -1,0 +1,40 @@
+{
+  "command_content": "$dir = Join-Path $env:TEMP 'WinosSideload'; New-Item -ItemType Directory -Path $dir -Force | Out-Null; $src = Join-Path $env:SystemRoot 'System32\\calc.exe'; $binCopy = Join-Path $dir 'calc.exe'; if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $binCopy -Force } ; $dll = Join-Path $dir 'version.dll'; Set-Content -LiteralPath $dll -Value 'INERT-NOT-A-REAL-DLL plain-text sideload-emulation do-not-load' -Encoding ASCII; Write-Output \"[+] VALLEYRAT-SIDELOAD inert dummy DLL dropped beside benign signed binary at $dll (binary NOT launched)\"",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1059.001",
+    "T1574.001"
+  ],
+  "payload_cleanup_command": "$dir = Join-Path $env:TEMP 'WinosSideload'; Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction Ignore; if (Test-Path -LiteralPath $dir) { Write-Output 'residual artifacts: 1'; exit 1 } else { Write-Output 'residual artifacts: 0' }",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Safe-by-design emulation of ValleyRAT/Winos 4.0 (Silver Fox) DLL sideloading. Creates an inert staging dir under %TEMP%, copies a benign signed Windows binary (calc.exe) into it, and drops a plain-text dummy DLL (NOT a real PE, no executable content) next to it to emulate the sideload layout, then echoes the sideload path marker. The signed binary is NEVER launched, so no DLL is actually loaded. No network, no download, no C2, no execution of the dropped file. Idempotent and fully reversible: cleanup removes the staging dir. Emulates T1574.001 (DLL Search Order Hijacking / sideloading); T1059.001 (PowerShell) attached as the executor technique. Source behaviour: Kaspersky Securelist \"Tracking Silver Fox in Belarus\".",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "1a1e2f09-46fd-5b21-b475-c400e45c2a4c",
+  "payload_name": "ValleyRAT DLL sideload drop (inert)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
