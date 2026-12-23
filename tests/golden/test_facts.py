@@ -81,9 +81,10 @@ def test_the_recorded_copy_of_each_contract_is_the_platform_s(name: str) -> None
     assert copy_findings(_load(name), BUILTIN, f"{name}.json") == ()
 
 
-def test_the_recorded_contracts_are_exactly_those_in_use_in_order() -> None:
-    # In use: by the references and by the catalogue entries. A maintainer records a contract in
-    # the change that adds the scenario needing it, and removes it with the last scenario using it.
+def test_every_contract_in_use_is_recorded_in_order() -> None:
+    # In use: by the references and by the catalogue entries. A contract may be recorded before the
+    # first scenario that uses it: the publish workflow writes an entry with the default branch's
+    # record, so it refuses the scenario until the contract is there.
     documents = [_load(name) for name in REFERENCES] + [
         json.loads(path.read_bytes()) for path in sorted(CATALOGUE.glob("*/*/scenario.json"))
     ]
@@ -93,5 +94,5 @@ def test_the_recorded_contracts_are_exactly_those_in_use_in_order() -> None:
         for contract in _builtin_contracts(document)
     }
 
-    assert set(BUILTIN.identifiers) == used
+    assert used <= set(BUILTIN.identifiers)
     assert list(BUILTIN.identifiers) == sorted(BUILTIN.identifiers)
