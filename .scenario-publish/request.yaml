@@ -1,0 +1,27 @@
+mode: new
+external_id: 4f1c8a62-9d35-4e07-b6a8-2c7d50e9b1f3
+domain: techniques
+slug: cargo-hijack-msbuild-proxy-execution
+issue: 591
+generated_by: "scenario-publish pipeline"
+threat:
+  ttps:
+    - T1036.003
+    - T1127.001
+    - T1204.002
+    - T1027
+sources:
+  - url: https://cyble.com/blog/cargo-hijack-attack-on-european-logistics/
+    tlp: "TLP:CLEAR"
+    title: "Cargo Hijack: Three-Pronged Attack on European Logistics (Cyble Research & Intelligence Labs)"
+  - url: https://threatlabs.netskope.com/blog/2026/11/inside-pavinloader
+    tlp: "TLP:CLEAR"
+    title: "Inside PavinLoader (Netskope Threat Labs)"
+  - url: https://haveibeensquatted.com/blog/inside-corp-mdm-android-spyware-targeting-logisitics
+    tlp: "TLP:CLEAR"
+    title: "Inside CorpMDM: Android spyware targeting logistics (Have I Been Squatted)"
+targets:
+  - placeholder: windows-endpoints
+    description: "The Windows endpoints running an OpenAEV execution agent on which both steps run; set them in place of the manual target host.example.com of each inject."
+executors:
+  - openaev
