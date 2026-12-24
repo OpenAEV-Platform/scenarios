@@ -1,0 +1,54 @@
+{
+  "command_content": "find #{file_path} -path '*/.aws/#{filename}' -type f 2>/dev/null\n",
+  "command_executor": "sh",
+  "payload_arguments": [
+    {
+      "default_value": "/",
+      "key": "file_path",
+      "type": "text"
+    },
+    {
+      "default_value": "credentials",
+      "key": "filename",
+      "type": "text"
+    }
+  ],
+  "payload_attack_patterns": [
+    "T1552.001"
+  ],
+  "payload_description": "Find local AWS credentials from file, defaults to using / as the look path.\n",
+  "payload_domains": [
+    {
+      "domain_color": "#9999CC",
+      "domain_name": "Cloud"
+    },
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "9fe9844e-6a39-5259-95bc-ba6cd79d6986",
+  "payload_name": "Find AWS credentials",
+  "payload_platforms": [
+    "Linux",
+    "MacOS"
+  ],
+  "payload_type": "Command"
+}
