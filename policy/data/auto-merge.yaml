@@ -4,5 +4,5 @@
 # workflow merges a pull request of the agent that meets every condition of auto-merge-check,
 # and the release publishes it with owner, a code owner, as its approver.
 # Pause: disable the Auto-merge workflow in the Actions tab. Stop: a pull request sets it off.
-enabled: false
+enabled: true
 owner: laugiov
