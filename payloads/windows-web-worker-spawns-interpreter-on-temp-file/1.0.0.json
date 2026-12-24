@@ -1,0 +1,61 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'\n$ProgressPreference='SilentlyContinue'\n$m='OAEV-WEBWORKER-STAGE-T1059001'\n$stage=Join-Path $env:SystemRoot 'Temp'\nif(-not (Test-Path -LiteralPath $stage)){ New-Item -ItemType Directory -Force -Path $stage | Out-Null }\n$staged=Join-Path $stage 'netsvc_update.tmp'\nSet-Content -LiteralPath $staged -Value ($m+' staged text marker for an authorized adversary emulation run; path='+$staged) -Encoding ASCII -Force\nWrite-Output ('[*] '+$m+' staged text marker written')\nWrite-Output ('STAGED_FILE='+$staged)\ntry { $out = & \"$env:SystemRoot\\System32\\cmd.exe\" /c \"echo $m child-interpreter-reads $staged\" 2>$null; if($out){ $out | ForEach-Object { Write-Output ('[+] '+$_) } } else { Write-Output ('[!] '+$m+' child interpreter produced no output: spawn BLOCKED') } } catch { Write-Output ('[!] '+$m+' child interpreter spawn BLOCKED: '+$_.Exception.Message) }\n$cnt=@(Get-ChildItem -LiteralPath $stage -Filter 'netsvc_update.tmp' -Force -ErrorAction SilentlyContinue).Count\nWrite-Output ('[+] staged artifacts present: '+$cnt)\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1036.005",
+    "T1059.001"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'\n$stage=Join-Path $env:SystemRoot 'Temp'\n$staged=Join-Path $stage 'netsvc_update.tmp'\nif(Test-Path -LiteralPath $staged){ Remove-Item -LiteralPath $staged -Force -ErrorAction SilentlyContinue }\n$residual=@(Get-ChildItem -LiteralPath $stage -Filter 'netsvc_update.tmp' -Force -ErrorAction SilentlyContinue).Count\nWrite-Output ('[*] cleanup done for '+$staged)\nWrite-Output ('[*] residual artifacts: '+$residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates post-exploitation host behaviour reported on compromised web servers: a worker process writes a text file carrying a staged-tool name into the Windows temp directory, then spawns a command interpreter child process that echoes a greppable marker referencing that path. The run is idempotent and prints the staged file path as a finding; the cleanup removes the file and prints the residual-artifact count. Emulates MITRE ATT&CK T1059.001 (Command and Scripting Interpreter: PowerShell) and T1036.005 (Masquerading: Match Legitimate Name or Location).",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "d305e905-75c8-50a8-96e5-5a73e88db61b",
+  "payload_name": "Windows - Web worker spawns interpreter on temp file",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "STAGED_FILE=([^\\r\\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
