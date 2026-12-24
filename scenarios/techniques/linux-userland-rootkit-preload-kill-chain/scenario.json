@@ -1,0 +1,1741 @@
+{
+  "export_version": 1,
+  "scenario_articles": [],
+  "scenario_challenges": [],
+  "scenario_channels": [],
+  "scenario_documents": [],
+  "scenario_information": {
+    "scenario_category": "attack-scenario",
+    "scenario_default_kill_chain": null,
+    "scenario_dependencies": null,
+    "scenario_description": "This scenario replays on Linux endpoints the detection surfaces of a userland rootkit intrusion publicly reported by Group-IB, in which an operator ran a second stage from memory, registered a shared object with the dynamic linker and cloned file timestamps from a system binary.\n\nFour steps run on the endpoint through the platform agent. Each step writes files to disk and each has its own cleanup, which reports the number of artefacts left behind:\n\n1. A one-line shell script is written to /dev/shm/aev-t1620-stage/stage.sh and run through bash with exec -a, so the running process carries the name python3. The cleanup removes the script and the directory.\n\n2. A shared object already installed on the host is copied to /tmp/aev-t1574006-ldpreload/libaevstage.so and loaded into a single run of the id binary through LD_PRELOAD. The cleanup removes the copy and the directory.\n\n3. A copy of a system shared object is written to /tmp/aev-ldsopreload/libaevstage.so and its path is appended to the system file /etc/ld.so.preload, which the dynamic linker applies to every process started while that entry is there. The previous content of the file is saved first and put back in the same run; the cleanup repeats that restore, then removes the copied object, the backup and the directory.\n\n4. A file is written to /tmp/aev-t1070006/libaevstage.so and the access and modification times of a system binary (ls or cat) are copied onto it with touch -acmr, so the file carries that binary's date. The cleanup removes the file and the directory.\n\nTarget: the four steps run on endpoints through the platform agent. Before running the scenario, select the asset group of Linux endpoints you are authorised to test.",
+    "scenario_documents": [],
+    "scenario_id": "af0561f5-5604-5943-bbf6-b7aa3cd1f3d4",
+    "scenario_lessons_anonymized": false,
+    "scenario_lessons_enabled": false,
+    "scenario_mail_from": "simulation@example.org",
+    "scenario_main_focus": "endpoint-protection",
+    "scenario_message_footer": null,
+    "scenario_message_header": null,
+    "scenario_name": "Linux userland rootkit kill-chain: in-memory stage, preload hooking and timestamp cloning",
+    "scenario_severity": "high",
+    "scenario_subtitle": "Four Linux endpoint steps: a stage run from a memory-backed file under a masqueraded process name, LD_PRELOAD and /etc/ld.so.preload registration, and timestamp cloning, each with its own cleanup",
+    "scenario_tags": []
+  },
+  "scenario_injects": [
+    {
+      "inject_all_teams": false,
+      "inject_city": null,
+      "inject_content": {
+        "expectations": [
+          {
+            "expectation_description": "The path of a shared object staged under /tmp/aev-ldsopreload was appended to /etc/ld.so.preload, registering it with the dynamic loader for processes started system-wide, and the file content was read back with the entry present.",
+            "expectation_expectation_group": false,
+            "expectation_expected_security_platform_types": [
+              "EDR",
+              "SIEM",
+              "XDR"
+            ],
+            "expectation_name": "Shared object path appended to /etc/ld.so.preload",
+            "expectation_score": 100,
+            "expectation_type": "DETECTION"
+          }
+        ],
+        "obfuscator": "plain-text"
+      },
+      "inject_country": null,
+      "inject_depends_duration": 240,
+      "inject_depends_on": [],
+      "inject_description": "Creates the directory /tmp/aev-ldsopreload, copies a shared object already installed on the host (a libm object resolved at runtime) to /tmp/aev-ldsopreload/libaevstage.so after checking it is a non-empty ELF file, records the prior state of /etc/ld.so.preload (a byte copy in ld.so.preload.bak when the file exists, a sentinel file ld.so.preload.absent when it does not), appends the copied object's path to /etc/ld.so.preload and prints the resulting content of the file. The command then restores the recorded prior state immediately, and a trap on EXIT, INT and TERM performs the same restore if the run is interrupted, so the registration does not outlive the command. Every branch prints a STATUS line and the step ends with exit 0, including when /etc or /etc/ld.so.preload cannot be written, in which case no backup and no sentinel are left. Its cleanup removes only the exact line this step appended, restores the backup or deletes the file when the sentinel records that it did not exist before, verifies the line is gone and only then removes the staged object and the directory, reporting the residual count. Technique: dynamic linker hijacking through the system-wide preload file.",
+      "inject_documents": [],
+      "inject_enabled": true,
+      "inject_id": "1b66b5ef-3f2a-552e-a64d-f15d5542b184",
+      "inject_injector_contract": {
+        "convertedContent": {
+          "config": {
+            "color_dark": "#000000",
+            "color_light": "#000000",
+            "label": {
+              "en": "OpenAEV Implant",
+              "fr": "OpenAEV Implant"
+            },
+            "type": "openaev_implant"
+          },
+          "context": {},
+          "contract_attack_patterns_external_ids": [],
+          "contract_id": "8534f948-2929-53b4-81e7-8125de4ef6e1",
+          "domains": [
+            {
+              "domain_color": "#389CFF",
+              "domain_id": "ab6ca52b-c631-536f-85e2-dce8d960f3c4",
+              "domain_name": "Endpoint"
+            }
+          ],
+          "fields": [
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "assets",
+              "label": "Source assets",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "asset_groups",
+              "label": "Source asset groups",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset-group",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": [
+                {
+                  "label": "plain-text",
+                  "value": "plain-text"
+                },
+                {
+                  "label": "base64",
+                  "value": "base64"
+                }
+              ],
+              "defaultValue": [
+                "plain-text"
+              ],
+              "key": "obfuscator",
+              "label": "Obfuscators",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "choice",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "availableExpectations": [
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "SIEM",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Detection",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "DETECTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Prevention",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "PREVENTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": false,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "expectations",
+              "label": "Expectations",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "expectation",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            }
+          ],
+          "is_atomic_testing": true,
+          "label": {
+            "en": "Linux ld.so.preload system-wide object registration",
+            "fr": "Linux ld.so.preload system-wide object registration"
+          },
+          "manual": false,
+          "needs_executor": true,
+          "outputs": [],
+          "platforms": [
+            "Linux"
+          ],
+          "variables": [
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.id",
+                  "label": "Id of the user in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.email",
+                  "label": "Email of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.firstname",
+                  "label": "First name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lastname",
+                  "label": "Last name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lang",
+                  "label": "Language of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.pgpKey",
+                  "label": "PGP key of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.phone",
+                  "label": "Phone number of the user",
+                  "type": "String"
+                }
+              ],
+              "key": "user",
+              "label": "User that will receive the injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.id",
+                  "label": "Id of the simulation in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.name",
+                  "label": "Name of the simulation",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.description",
+                  "label": "Description of the simulation",
+                  "type": "String"
+                }
+              ],
+              "key": "exercise",
+              "label": "Exercise of the current injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "n",
+              "children": [],
+              "key": "teams",
+              "label": "List of team names for the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "player_uri",
+              "label": "Player interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "challenges_uri",
+              "label": "Challenges interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "scoreboard_uri",
+              "label": "Scoreboard interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "lessons_uri",
+              "label": "Lessons learned interface platform link",
+              "type": "String"
+            }
+          ]
+        },
+        "injector_contract_arch": "ALL_ARCHITECTURES",
+        "injector_contract_atomic_testing": true,
+        "injector_contract_attack_patterns": [
+          {
+            "attack_pattern_description": "Adversaries may execute their own malicious applications by hijacking the search order used to load DLLs.",
+            "attack_pattern_external_id": "T1574.002",
+            "attack_pattern_id": "04b3314c-5d57-5273-be4d-ca2d73edef86",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "DLL Search Order Hijacking"
+          }
+        ],
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"8534f948-2929-53b4-81e7-8125de4ef6e1\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"Linux ld.so.preload system-wide object registration\",\"fr\":\"Linux ld.so.preload system-wide object registration\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Linux\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_custom": false,
+        "injector_contract_domains": [
+          "ab6ca52b-c631-536f-85e2-dce8d960f3c4"
+        ],
+        "injector_contract_execution_threshold_minutes": null,
+        "injector_contract_external_id": null,
+        "injector_contract_id": "8534f948-2929-53b4-81e7-8125de4ef6e1",
+        "injector_contract_import_available": false,
+        "injector_contract_injector_type": "openaev_implant",
+        "injector_contract_labels": {
+          "en": "Linux ld.so.preload system-wide object registration",
+          "fr": "Linux ld.so.preload system-wide object registration"
+        },
+        "injector_contract_manual": false,
+        "injector_contract_needs_executor": true,
+        "injector_contract_payload": {
+          "command_content": "D=/tmp/aev-ldsopreload\nL=\"$D/libaevstage.so\"\nP=/etc/ld.so.preload\nRESTORED=0\nrestore() {\n  if [ \"$RESTORED\" -eq 1 ]; then return 0; fi\n  RESTORED=1\n  if [ -f \"$P\" ] && grep -q -x -F \"$L\" \"$P\" 2>/dev/null; then\n    if [ -f \"$D/ld.so.preload.absent\" ]; then\n      rm -f \"$P\" 2>/dev/null\n    elif [ -f \"$D/ld.so.preload.bak\" ]; then\n      cp -p \"$D/ld.so.preload.bak\" \"$P\" 2>/dev/null\n    else\n      T=$(grep -v -x -F \"$L\" \"$P\" 2>/dev/null); printf '%s\\n' \"$T\" > \"$P\" 2>/dev/null\n    fi\n  fi\n  if [ -f \"$P\" ] && grep -q -x -F \"$L\" \"$P\" 2>/dev/null; then\n    echo \"RESTORE=FAILED entry_still_present=$L\"\n  else\n    echo \"RESTORE=OK file=$P\"\n  fi\n}\nif [ -L \"$D\" ]; then echo \"STATUS=SKIPPED reason=stage_dir_is_symlink path=$D\"; exit 0; fi\nmkdir -m 0700 -p \"$D\" 2>/dev/null || { echo \"STATUS=SKIPPED reason=stage_dir_not_created path=$D\"; exit 0; }\nif [ ! -d \"$D\" ] || [ -L \"$D\" ] || [ ! -O \"$D\" ]; then echo \"STATUS=SKIPPED reason=stage_dir_not_owned_here path=$D\"; exit 0; fi\nchmod 0700 \"$D\" 2>/dev/null || true\nif [ -e \"$L\" ] || [ -L \"$L\" ]; then echo \"STATUS=SKIPPED reason=stage_path_occupied path=$L\"; exit 0; fi\nSRC=\"\"\nfor C in /lib/x86_64-linux-gnu/libm.so.6 /lib64/libm.so.6 /usr/lib64/libm.so.6 /usr/lib/x86_64-linux-gnu/libm.so.6; do\n  if [ -f \"$C\" ] && [ ! -L \"$C\" ]; then SRC=\"$C\"; break; fi\ndone\nif [ -z \"$SRC\" ]; then SRC=$(find /lib /lib64 /usr/lib /usr/lib64 -maxdepth 4 -type f -name 'libm.so.6' -print 2>/dev/null | head -n 1); fi\nif [ -z \"$SRC\" ] || [ ! -f \"$SRC\" ]; then echo \"STATUS=SKIPPED reason=no_system_shared_object_found\"; exit 0; fi\ncp -p \"$SRC\" \"$L\" 2>/dev/null || { echo \"STATUS=SKIPPED reason=copy_failed source=$SRC\"; exit 0; }\nif [ ! -f \"$L\" ] || [ -L \"$L\" ] || [ ! -O \"$L\" ]; then echo \"STATUS=SKIPPED reason=staged_object_not_owned_here path=$L\"; exit 0; fi\nif [ ! -s \"$L\" ]; then rm -f \"$L\"; echo \"STATUS=SKIPPED reason=copied_object_empty source=$SRC\"; exit 0; fi\nMAGIC=$(head -c 4 \"$L\" 2>/dev/null | od -An -tx1 2>/dev/null | tr -d ' \\n')\nif [ \"$MAGIC\" != \"7f454c46\" ]; then rm -f \"$L\"; echo \"STATUS=SKIPPED reason=copied_object_not_elf source=$SRC\"; exit 0; fi\nchmod 0644 \"$L\" 2>/dev/null || true\necho \"STAGED path=$L\"\necho \"SOURCE_OBJECT=$SRC\"\nrm -f \"$D/ld.so.preload.bak\" \"$D/ld.so.preload.absent\" 2>/dev/null\nif [ -e \"$P\" ]; then\n  if [ -L \"$P\" ] || [ ! -f \"$P\" ]; then echo \"STATUS=SKIPPED reason=ld_so_preload_not_regular_file path=$P\"; exit 0; fi\n  if [ ! -w \"$P\" ]; then echo \"STATUS=SKIPPED reason=ld_so_preload_not_writable path=$P\"; exit 0; fi\n  cp -p \"$P\" \"$D/ld.so.preload.bak\" 2>/dev/null || { echo \"STATUS=SKIPPED reason=backup_failed path=$P\"; exit 0; }\n  echo \"PRIOR_STATE=present backup=$D/ld.so.preload.bak\"\nelse\n  if [ ! -w /etc ]; then echo \"STATUS=SKIPPED reason=etc_not_writable\"; exit 0; fi\n  : > \"$D/ld.so.preload.absent\" 2>/dev/null || { echo \"STATUS=SKIPPED reason=sentinel_not_written\"; exit 0; }\n  echo \"PRIOR_STATE=absent sentinel=$D/ld.so.preload.absent\"\nfi\nif [ ! -d \"$D\" ] || [ -L \"$D\" ] || [ ! -O \"$D\" ] || [ ! -f \"$L\" ] || [ -L \"$L\" ] || [ ! -O \"$L\" ]; then\n  echo \"STATUS=SKIPPED reason=staged_object_changed_before_registration path=$L\"\n  rm -f \"$D/ld.so.preload.absent\" 2>/dev/null\n  exit 0\nfi\ntrap restore EXIT INT TERM\nif [ -s \"$P\" ] && [ -n \"$(tail -c 1 \"$P\" 2>/dev/null)\" ]; then\n  printf '\\n' >> \"$P\" 2>/dev/null\n  echo \"PRIOR_FILE_TERMINATOR=added_newline_before_append\"\nfi\nif printf '%s\\n' \"$L\" >> \"$P\" 2>/dev/null; then\n  echo \"REGISTERED entry=$L file=$P\"\n  echo \"LD_SO_PRELOAD_CONTENT_BEGIN\"\n  cat \"$P\" 2>/dev/null\n  echo \"LD_SO_PRELOAD_CONTENT_END\"\n  echo \"STATUS=OK\"\nelse\n  echo \"STATUS=SKIPPED reason=append_failed path=$P\"\n  rm -f \"$D/ld.so.preload.absent\" 2>/dev/null\nfi\nrestore\ntrap - EXIT INT TERM\nexit 0",
+          "command_executor": "bash",
+          "payload_arguments": [],
+          "payload_cleanup_command": "D=/tmp/aev-ldsopreload\nL=\"$D/libaevstage.so\"\nP=/etc/ld.so.preload\nR=0\nif [ -f \"$P\" ] && [ ! -L \"$P\" ] && grep -q -x -F \"$L\" \"$P\" 2>/dev/null; then\n  if [ -f \"$D/ld.so.preload.absent\" ]; then\n    rm -f \"$P\" 2>/dev/null\n  elif [ -f \"$D/ld.so.preload.bak\" ]; then\n    cp -p \"$D/ld.so.preload.bak\" \"$P\" 2>/dev/null\n  else\n    T=$(grep -v -x -F \"$L\" \"$P\" 2>/dev/null)\n    printf '%s\\n' \"$T\" > \"$P\" 2>/dev/null\n  fi\nfi\nif [ -f \"$P\" ] && grep -q -x -F \"$L\" \"$P\" 2>/dev/null; then\n  echo \"cleanup incomplete file=$P reason=entry_still_present entry=$L\"\n  R=$((R+1))\n  echo \"staged object kept path=$L reason=referenced_by_ld_so_preload\"\n  echo \"residual=$R\"\n  exit 0\nfi\nfor F in \"$L\" \"$D/ld.so.preload.bak\" \"$D/ld.so.preload.absent\"; do\n  if [ -e \"$F\" ] || [ -L \"$F\" ]; then\n    if [ -f \"$F\" ] && [ ! -L \"$F\" ] && [ -O \"$F\" ]; then\n      rm -f \"$F\"\n      if [ -e \"$F\" ]; then R=$((R+1)); fi\n    else\n      echo \"cleanup skipped path=$F reason=path_not_owned_regular_file\"\n    fi\n  fi\ndone\nif [ -d \"$D\" ] && [ ! -L \"$D\" ]; then rmdir \"$D\" 2>/dev/null; fi\nif [ -d \"$D\" ]; then echo \"residual_dir_present path=$D\"; R=$((R+1)); fi\necho \"residual=$R\"\nexit 0",
+          "payload_cleanup_executor": "bash",
+          "payload_description": "Creates the directory /tmp/aev-ldsopreload, copies a shared object already installed on the host (a libm object resolved at runtime) to /tmp/aev-ldsopreload/libaevstage.so after checking it is a non-empty ELF file, records the prior state of /etc/ld.so.preload (a byte copy in ld.so.preload.bak when the file exists, a sentinel file ld.so.preload.absent when it does not), appends the copied object's path to /etc/ld.so.preload and prints the resulting content of the file. While that entry is present the dynamic linker loads the copied object into every process that starts. The same command then puts the recorded prior state back, and an EXIT, INT and TERM trap performs the same restore if the run is interrupted. Each branch prints a STATUS= line and exits 0, including when /etc or /etc/ld.so.preload cannot be written. The cleanup removes only the exact line this payload appended, restores the backup or deletes the file when the sentinel records that it did not exist before, verifies the line is gone and only then removes the staged object and the directory, reporting the residual count.",
+          "payload_detection_remediations": [],
+          "payload_elevation_required": false,
+          "payload_execution_arch": "ALL_ARCHITECTURES",
+          "payload_expectations": [
+            "DETECTION",
+            "PREVENTION"
+          ],
+          "payload_expected_security_platforms": {
+            "DETECTION": [
+              "EDR",
+              "XDR",
+              "SIEM"
+            ],
+            "PREVENTION": [
+              "EDR",
+              "XDR"
+            ]
+          },
+          "payload_external_id": "32801299-58e0-59b9-b9cf-680587a89071",
+          "payload_id": "1a7f1855-5333-551a-b585-a8f915b2450d",
+          "payload_name": "Linux ld.so.preload system-wide object registration",
+          "payload_output_parsers": [
+            {
+              "output_parser_contract_output_elements": [
+                {
+                  "contract_output_element_id": "45fada43-2970-4bd5-8241-afd20553bc31",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "file",
+                  "contract_output_element_name": "File",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "file",
+                      "regex_group_id": "a31315bb-6bbb-4658-9923-c5db7887ab37",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "REGISTERED entry=([^ \\r\\n]+)",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "file"
+                }
+              ],
+              "output_parser_id": "d78dcf42-7e98-4a27-8a63-9e16a1281232",
+              "output_parser_mode": "STDOUT",
+              "output_parser_type": "REGEX"
+            }
+          ],
+          "payload_platforms": [
+            "Linux"
+          ],
+          "payload_prerequisites": [],
+          "payload_source": "MANUAL",
+          "payload_status": "UNVERIFIED",
+          "payload_type": "Command"
+        },
+        "injector_contract_payload_status": "UNVERIFIED",
+        "injector_contract_platforms": [
+          "Linux"
+        ],
+        "injector_contract_providing": [
+          "file"
+        ],
+        "injector_contract_tags": [
+          "0bd0ae17-98cc-5cae-8508-c7569ba47088"
+        ],
+        "injector_contract_vulnerabilities": []
+      },
+      "inject_tags": [],
+      "inject_teams": [],
+      "inject_title": "3. Register a shared object system-wide in /etc/ld.so.preload"
+    },
+    {
+      "inject_all_teams": false,
+      "inject_city": null,
+      "inject_content": {
+        "expectations": [
+          {
+            "expectation_description": "A copy of a system shared object was written to /tmp/aev-t1574006-ldpreload and the local id binary was run once with LD_PRELOAD set to that copy, which the loader mapped into the command.",
+            "expectation_expectation_group": false,
+            "expectation_expected_security_platform_types": [
+              "EDR",
+              "SIEM",
+              "XDR"
+            ],
+            "expectation_name": "Command run with LD_PRELOAD pointing at a shared object copied into a staging directory",
+            "expectation_score": 100,
+            "expectation_type": "DETECTION"
+          }
+        ],
+        "obfuscator": "plain-text"
+      },
+      "inject_country": null,
+      "inject_depends_duration": 120,
+      "inject_depends_on": [],
+      "inject_description": "Creates the directory /tmp/aev-t1574006-ldpreload, resolves a shared object already installed on the host (a libnss_files or libm object under /lib, /lib64 or /usr/lib), copies it to /tmp/aev-t1574006-ldpreload/libaevstage.so after checking it is a non-empty ELF file, then runs the local id binary once with LD_PRELOAD pointing at that copy and prints the loader and command output plus the account name it returns. The preload applies to that single command. The step reports a STATUS line for every branch, including when no system object is resolved, when the staging path is occupied and when the loader rejects the copy. Its cleanup removes the copied object and the directory it created and reports the residual count. Technique: dynamic linker hijacking through LD_PRELOAD.",
+      "inject_documents": [],
+      "inject_enabled": true,
+      "inject_id": "d902fa44-2224-55dd-a095-5c179db10e14",
+      "inject_injector_contract": {
+        "convertedContent": {
+          "config": {
+            "color_dark": "#000000",
+            "color_light": "#000000",
+            "label": {
+              "en": "OpenAEV Implant",
+              "fr": "OpenAEV Implant"
+            },
+            "type": "openaev_implant"
+          },
+          "context": {},
+          "contract_attack_patterns_external_ids": [],
+          "contract_id": "20978833-f330-5c2e-8538-662d8e613b02",
+          "domains": [
+            {
+              "domain_color": "#389CFF",
+              "domain_id": "ab6ca52b-c631-536f-85e2-dce8d960f3c4",
+              "domain_name": "Endpoint"
+            }
+          ],
+          "fields": [
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "assets",
+              "label": "Source assets",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "asset_groups",
+              "label": "Source asset groups",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset-group",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": [
+                {
+                  "label": "plain-text",
+                  "value": "plain-text"
+                },
+                {
+                  "label": "base64",
+                  "value": "base64"
+                }
+              ],
+              "defaultValue": [
+                "plain-text"
+              ],
+              "key": "obfuscator",
+              "label": "Obfuscators",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "choice",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "availableExpectations": [
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "SIEM",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Detection",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "DETECTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Prevention",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "PREVENTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": false,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "expectations",
+              "label": "Expectations",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "expectation",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            }
+          ],
+          "is_atomic_testing": true,
+          "label": {
+            "en": "Linux LD_PRELOAD of a copied object for one command",
+            "fr": "Linux LD_PRELOAD of a copied object for one command"
+          },
+          "manual": false,
+          "needs_executor": true,
+          "outputs": [],
+          "platforms": [
+            "Linux"
+          ],
+          "variables": [
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.id",
+                  "label": "Id of the user in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.email",
+                  "label": "Email of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.firstname",
+                  "label": "First name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lastname",
+                  "label": "Last name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lang",
+                  "label": "Language of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.pgpKey",
+                  "label": "PGP key of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.phone",
+                  "label": "Phone number of the user",
+                  "type": "String"
+                }
+              ],
+              "key": "user",
+              "label": "User that will receive the injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.id",
+                  "label": "Id of the simulation in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.name",
+                  "label": "Name of the simulation",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.description",
+                  "label": "Description of the simulation",
+                  "type": "String"
+                }
+              ],
+              "key": "exercise",
+              "label": "Exercise of the current injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "n",
+              "children": [],
+              "key": "teams",
+              "label": "List of team names for the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "player_uri",
+              "label": "Player interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "challenges_uri",
+              "label": "Challenges interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "scoreboard_uri",
+              "label": "Scoreboard interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "lessons_uri",
+              "label": "Lessons learned interface platform link",
+              "type": "String"
+            }
+          ]
+        },
+        "injector_contract_arch": "ALL_ARCHITECTURES",
+        "injector_contract_atomic_testing": true,
+        "injector_contract_attack_patterns": [
+          {
+            "attack_pattern_description": "Adversaries may execute their own malicious applications by hijacking the search order used to load DLLs.",
+            "attack_pattern_external_id": "T1574.002",
+            "attack_pattern_id": "04b3314c-5d57-5273-be4d-ca2d73edef86",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "DLL Search Order Hijacking"
+          }
+        ],
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"20978833-f330-5c2e-8538-662d8e613b02\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"Linux LD_PRELOAD of a copied object for one command\",\"fr\":\"Linux LD_PRELOAD of a copied object for one command\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Linux\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_custom": false,
+        "injector_contract_domains": [
+          "ab6ca52b-c631-536f-85e2-dce8d960f3c4"
+        ],
+        "injector_contract_execution_threshold_minutes": null,
+        "injector_contract_external_id": null,
+        "injector_contract_id": "20978833-f330-5c2e-8538-662d8e613b02",
+        "injector_contract_import_available": false,
+        "injector_contract_injector_type": "openaev_implant",
+        "injector_contract_labels": {
+          "en": "Linux LD_PRELOAD of a copied object for one command",
+          "fr": "Linux LD_PRELOAD of a copied object for one command"
+        },
+        "injector_contract_manual": false,
+        "injector_contract_needs_executor": true,
+        "injector_contract_payload": {
+          "command_content": "D=/tmp/aev-t1574006-ldpreload\nL=\"$D/libaevstage.so\"\nif [ -L \"$D\" ]; then echo \"STATUS=SKIPPED reason=stage_dir_is_symlink path=$D\"; exit 0; fi\nmkdir -m 0700 -p \"$D\" 2>/dev/null || { echo \"STATUS=SKIPPED reason=stage_dir_not_created path=$D\"; exit 0; }\nif [ ! -d \"$D\" ] || [ -L \"$D\" ] || [ ! -O \"$D\" ]; then echo \"STATUS=SKIPPED reason=stage_dir_not_owned_here path=$D\"; exit 0; fi\nchmod 0700 \"$D\" 2>/dev/null || true\nif [ -e \"$L\" ] || [ -L \"$L\" ]; then echo \"STATUS=SKIPPED reason=stage_path_occupied path=$L\"; exit 0; fi\nSRC=\"\"\nfor C in /lib/x86_64-linux-gnu/libnss_files.so.2 /lib64/libnss_files.so.2 /usr/lib/x86_64-linux-gnu/libnss_files.so.2 /lib/x86_64-linux-gnu/libm.so.6 /lib64/libm.so.6 /usr/lib64/libm.so.6 /usr/lib/x86_64-linux-gnu/libm.so.6; do\n  if [ -f \"$C\" ] && [ ! -L \"$C\" ]; then SRC=\"$C\"; break; fi\ndone\nif [ -z \"$SRC\" ]; then SRC=$(find /lib /lib64 /usr/lib /usr/lib64 -maxdepth 4 -type f \\( -name 'libnss_files.so.2' -o -name 'libm.so.6' \\) -print 2>/dev/null | head -n 1); fi\nif [ -z \"$SRC\" ] || [ ! -f \"$SRC\" ]; then echo \"STATUS=SKIPPED reason=no_system_shared_object_found\"; exit 0; fi\ncp -p \"$SRC\" \"$L\" 2>/dev/null || { echo \"STATUS=SKIPPED reason=copy_failed source=$SRC\"; exit 0; }\nif [ ! -f \"$L\" ] || [ -L \"$L\" ] || [ ! -O \"$L\" ]; then echo \"STATUS=SKIPPED reason=staged_object_not_owned_here path=$L\"; exit 0; fi\nif [ ! -s \"$L\" ]; then rm -f \"$L\"; echo \"STATUS=SKIPPED reason=copied_object_empty source=$SRC\"; exit 0; fi\nMAGIC=$(head -c 4 \"$L\" 2>/dev/null | od -An -tx1 2>/dev/null | tr -d ' \\n')\nif [ \"$MAGIC\" != \"7f454c46\" ]; then rm -f \"$L\"; echo \"STATUS=SKIPPED reason=copied_object_not_elf source=$SRC\"; exit 0; fi\necho \"STAGED path=$L\"\necho \"SOURCE_OBJECT=$SRC\"\nID_BIN=/usr/bin/id\nif [ ! -x \"$ID_BIN\" ]; then ID_BIN=$(command -v id 2>/dev/null); fi\nif [ -z \"$ID_BIN\" ]; then echo \"STATUS=DEGRADED reason=id_binary_not_found\"; exit 0; fi\nif [ ! -f \"$L\" ] || [ -L \"$L\" ] || [ ! -O \"$L\" ]; then echo \"STATUS=SKIPPED reason=staged_object_changed_before_use path=$L\"; exit 0; fi\nOUT=$(LD_PRELOAD=\"$L\" \"$ID_BIN\" 2>&1)\necho \"PRELOAD_COMMAND=$ID_BIN\"\necho \"PRELOAD_OUTPUT=$OUT\"\ncase \"$OUT\" in\n  *\"cannot be preloaded\"*|*\"cannot open shared object\"*)\n    echo \"STATUS=DEGRADED reason=loader_rejected_object\"\n    ;;\n  *)\n    U=$(LD_PRELOAD=\"$L\" \"$ID_BIN\" -un 2>/dev/null)\n    if [ -n \"$U\" ]; then echo \"PRELOAD_ACCOUNT=$U\"; fi\n    echo \"STATUS=OK\"\n    ;;\nesac\nexit 0",
+          "command_executor": "bash",
+          "payload_arguments": [],
+          "payload_cleanup_command": "D=/tmp/aev-t1574006-ldpreload\nL=\"$D/libaevstage.so\"\nR=0\nif [ -e \"$L\" ] || [ -L \"$L\" ]; then\n  if [ -f \"$L\" ] && [ ! -L \"$L\" ] && [ -O \"$L\" ]; then\n    rm -f \"$L\"\n    if [ -e \"$L\" ]; then R=$((R+1)); fi\n  else\n    echo \"cleanup skipped path=$L reason=path_not_owned_regular_file\"\n  fi\nfi\nif [ -d \"$D\" ] && [ ! -L \"$D\" ]; then rmdir \"$D\" 2>/dev/null; fi\nif [ -d \"$D\" ]; then echo \"residual_dir_present path=$D\"; R=$((R+1)); fi\necho \"residual=$R\"\nexit 0",
+          "payload_cleanup_executor": "bash",
+          "payload_description": "Creates the directory /tmp/aev-t1574006-ldpreload, resolves a shared object already installed on the host (a libnss_files or libm object under /lib, /lib64 or /usr/lib), copies it to /tmp/aev-t1574006-ldpreload/libaevstage.so after checking it is a non-empty ELF file, then runs the local id binary once with LD_PRELOAD pointing at that copy and prints the loader and command output plus the account name it returns. The preload applies to that single run of the id binary. Each branch prints a STATUS= line and exits 0, including when no system object is resolved, when the staging path is occupied or when the loader rejects the copy. The cleanup removes the copied object and the directory it created and reports the residual count.",
+          "payload_detection_remediations": [],
+          "payload_elevation_required": false,
+          "payload_execution_arch": "ALL_ARCHITECTURES",
+          "payload_expectations": [
+            "DETECTION",
+            "PREVENTION"
+          ],
+          "payload_expected_security_platforms": {
+            "DETECTION": [
+              "EDR",
+              "XDR",
+              "SIEM"
+            ],
+            "PREVENTION": [
+              "EDR",
+              "XDR"
+            ]
+          },
+          "payload_external_id": "ac901a13-27a3-509a-9020-93d45940eccb",
+          "payload_id": "57c944a6-17a3-52b6-9f7e-0f2444558de8",
+          "payload_name": "Linux LD_PRELOAD of a copied object for one command",
+          "payload_output_parsers": [
+            {
+              "output_parser_contract_output_elements": [
+                {
+                  "contract_output_element_id": "ba955373-0669-428b-b752-55d0e1ff400f",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "file",
+                  "contract_output_element_name": "File",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "file",
+                      "regex_group_id": "0e335661-88b2-42e8-8ee2-a3af67f200c6",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "STAGED path=([^\\r\\n]+)",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "file"
+                },
+                {
+                  "contract_output_element_id": "70168b70-775c-46e1-82af-d60d70250910",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "username_2",
+                  "contract_output_element_name": "Username",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "username",
+                      "regex_group_id": "dc7f454e-9742-4891-87ea-62172180ec9a",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "PRELOAD_ACCOUNT=([^\\r\\n]+)",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "username"
+                }
+              ],
+              "output_parser_id": "b5decad3-53f1-459e-982b-45dbcf507012",
+              "output_parser_mode": "STDOUT",
+              "output_parser_type": "REGEX"
+            }
+          ],
+          "payload_platforms": [
+            "Linux"
+          ],
+          "payload_prerequisites": [],
+          "payload_source": "MANUAL",
+          "payload_status": "UNVERIFIED",
+          "payload_type": "Command"
+        },
+        "injector_contract_payload_status": "UNVERIFIED",
+        "injector_contract_platforms": [
+          "Linux"
+        ],
+        "injector_contract_providing": [
+          "file",
+          "username"
+        ],
+        "injector_contract_tags": [
+          "0bd0ae17-98cc-5cae-8508-c7569ba47088"
+        ],
+        "injector_contract_vulnerabilities": []
+      },
+      "inject_tags": [],
+      "inject_teams": [],
+      "inject_title": "2. Load a copied shared object into one command through LD_PRELOAD"
+    },
+    {
+      "inject_all_teams": false,
+      "inject_city": null,
+      "inject_content": {
+        "expectations": [
+          {
+            "expectation_description": "A file dropped under /tmp/aev-t1070006 received the access and modification timestamps of a system binary through touch -acmr, and the before and after timestamps were read back in the step output.",
+            "expectation_expectation_group": false,
+            "expectation_expected_security_platform_types": [
+              "EDR",
+              "SIEM",
+              "XDR"
+            ],
+            "expectation_name": "Timestamps of a system binary cloned onto a dropped file",
+            "expectation_score": 100,
+            "expectation_type": "DETECTION"
+          }
+        ],
+        "obfuscator": "plain-text"
+      },
+      "inject_country": null,
+      "inject_depends_duration": 360,
+      "inject_depends_on": [],
+      "inject_description": "Creates the directory /tmp/aev-t1070006, writes a marker string into /tmp/aev-t1070006/libaevstage.so, prints the access, modify and change timestamps of that file, then clones the timestamps of a long-standing system binary resolved at runtime (ls or cat) onto it with touch -acmr and prints the timestamps again so the change is visible in the output. The reference binary is only read; touch is applied to the file this step wrote, and the command stops with a STATUS line when the staging path is occupied by something it did not create. Its cleanup removes the dropped file once it has confirmed the marker this step wrote, removes the directory it created and reports the residual count. Techniques: timestamp cloning to blend a dropped file into an older installation date, name masquerading.",
+      "inject_documents": [],
+      "inject_enabled": true,
+      "inject_id": "ee81982e-cab4-59f3-b892-2c9e3762d46b",
+      "inject_injector_contract": {
+        "convertedContent": {
+          "config": {
+            "color_dark": "#000000",
+            "color_light": "#000000",
+            "label": {
+              "en": "OpenAEV Implant",
+              "fr": "OpenAEV Implant"
+            },
+            "type": "openaev_implant"
+          },
+          "context": {},
+          "contract_attack_patterns_external_ids": [],
+          "contract_id": "4a9d60cb-709d-5c7a-bce5-88285b98b84f",
+          "domains": [
+            {
+              "domain_color": "#389CFF",
+              "domain_id": "ab6ca52b-c631-536f-85e2-dce8d960f3c4",
+              "domain_name": "Endpoint"
+            }
+          ],
+          "fields": [
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "assets",
+              "label": "Source assets",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "asset_groups",
+              "label": "Source asset groups",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset-group",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": [
+                {
+                  "label": "plain-text",
+                  "value": "plain-text"
+                },
+                {
+                  "label": "base64",
+                  "value": "base64"
+                }
+              ],
+              "defaultValue": [
+                "plain-text"
+              ],
+              "key": "obfuscator",
+              "label": "Obfuscators",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "choice",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "availableExpectations": [
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "SIEM",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Detection",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "DETECTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": false,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "VULNERABILITY"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": false,
+                  "expectation_name": "Prevention",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "PREVENTION"
+                }
+              ],
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "expectations",
+              "label": "Expectations",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "expectation",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            }
+          ],
+          "is_atomic_testing": true,
+          "label": {
+            "en": "Linux timestamp cloning onto a dropped file",
+            "fr": "Linux timestamp cloning onto a dropped file"
+          },
+          "manual": false,
+          "needs_executor": true,
+          "outputs": [],
+          "platforms": [
+            "Linux"
+          ],
+          "variables": [
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.id",
+                  "label": "Id of the user in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.email",
+                  "label": "Email of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.firstname",
+                  "label": "First name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lastname",
+                  "label": "Last name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lang",
+                  "label": "Language of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.pgpKey",
+                  "label": "PGP key of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.phone",
+                  "label": "Phone number of the user",
+                  "type": "String"
+                }
+              ],
+              "key": "user",
+              "label": "User that will receive the injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.id",
+                  "label": "Id of the simulation in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.name",
+                  "label": "Name of the simulation",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.description",
+                  "label": "Description of the simulation",
+                  "type": "String"
+                }
+              ],
+              "key": "exercise",
+              "label": "Exercise of the current injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "n",
+              "children": [],
+              "key": "teams",
+              "label": "List of team names for the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "player_uri",
+              "label": "Player interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "challenges_uri",
+              "label": "Challenges interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "scoreboard_uri",
+              "label": "Scoreboard interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "lessons_uri",
+              "label": "Lessons learned interface platform link",
+              "type": "String"
+            }
+          ]
+        },
+        "injector_contract_arch": "ALL_ARCHITECTURES",
+        "injector_contract_atomic_testing": true,
+        "injector_contract_attack_patterns": [
+          {
+            "attack_pattern_description": "Adversaries may delete files left behind by the actions of their intrusion activity. Malware, tools, or other non-native files dropped or created on a system by an adversary (ex: [Ingress Tool Transfer](https://attack.mitre.org/techniques/T1105)) may leave traces to indicate to what was done within a network and how. Removal of these files can occur during an intrusion, or as part of a post-intrusion process to minimize the adversary's footprint.\n\nThere are tools available from the host operating system to perform cleanup, but adversaries may use other tools as well.(Citation: Microsoft SDelete July 2016) Examples of built-in [Command and Scripting Interpreter](https://attack.mitre.org/techniques/T1059) functions include <code>del</code> on Windows, <code>rm</code> or <code>unlink</code> on Linux and macOS, and `rm` on ESXi.",
+            "attack_pattern_external_id": "T1070.004",
+            "attack_pattern_id": "29aec3b3-e34b-588b-a354-796f7e37159b",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "File Deletion"
+          },
+          {
+            "attack_pattern_description": null,
+            "attack_pattern_external_id": "T1036.005",
+            "attack_pattern_id": "959083ca-08cb-5733-ade8-557d0dc2d432",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "Masquerading: Match Legitimate Name or Location"
+          }
+        ],
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"4a9d60cb-709d-5c7a-bce5-88285b98b84f\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"Linux timestamp cloning onto a dropped file\",\"fr\":\"Linux timestamp cloning onto a dropped file\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Linux\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_custom": false,
+        "injector_contract_domains": [
+          "ab6ca52b-c631-536f-85e2-dce8d960f3c4"
+        ],
+        "injector_contract_execution_threshold_minutes": null,
+        "injector_contract_external_id": null,
+        "injector_contract_id": "4a9d60cb-709d-5c7a-bce5-88285b98b84f",
+        "injector_contract_import_available": false,
+        "injector_contract_injector_type": "openaev_implant",
+        "injector_contract_labels": {
+          "en": "Linux timestamp cloning onto a dropped file",
+          "fr": "Linux timestamp cloning onto a dropped file"
+        },
+        "injector_contract_manual": false,
+        "injector_contract_needs_executor": true,
+        "injector_contract_payload": {
+          "command_content": "D=/tmp/aev-t1070006\nF=\"$D/libaevstage.so\"\nMARK=\"AEV-TIMESTAMP-MARKER-$$\"\nts() { stat -c 'atime=%x | mtime=%y | ctime=%z' \"$1\" 2>/dev/null || ls -l --time-style=full-iso \"$1\" 2>/dev/null; }\nif [ -L \"$D\" ]; then echo \"STATUS=SKIPPED reason=stage_dir_is_symlink path=$D\"; exit 0; fi\nmkdir -m 0700 -p \"$D\" 2>/dev/null || { echo \"STATUS=SKIPPED reason=stage_dir_not_created path=$D\"; exit 0; }\nif [ ! -d \"$D\" ] || [ -L \"$D\" ] || [ ! -O \"$D\" ]; then echo \"STATUS=SKIPPED reason=stage_dir_not_owned_here path=$D\"; exit 0; fi\nchmod 0700 \"$D\" 2>/dev/null || true\nif [ -e \"$F\" ] || [ -L \"$F\" ]; then\n  if [ -f \"$F\" ] && [ ! -L \"$F\" ] && [ -O \"$F\" ] && grep -q 'AEV-TIMESTAMP-MARKER-' \"$F\" 2>/dev/null; then\n    rm -f \"$F\"\n  else\n    echo \"STATUS=SKIPPED reason=stage_path_occupied path=$F\"; exit 0\n  fi\nfi\n( set -C; printf '%s\\n' \"$MARK\" > \"$F\" ) 2>/dev/null || { echo \"STATUS=SKIPPED reason=stage_file_not_written path=$F\"; exit 0; }\nif [ ! -f \"$F\" ] || [ -L \"$F\" ] || [ ! -O \"$F\" ]; then echo \"STATUS=SKIPPED reason=stage_path_not_owned_regular_file path=$F\"; exit 0; fi\necho \"DROPPED path=$F\"\necho \"TIMESTAMPS_BEFORE $(ts \"$F\")\"\nREF=\"\"\nfor C in /bin/ls /usr/bin/ls /bin/cat /usr/bin/cat; do\n  if [ -f \"$C\" ] && [ -r \"$C\" ]; then REF=\"$C\"; break; fi\ndone\nif [ -z \"$REF\" ]; then echo \"STATUS=DEGRADED reason=no_reference_binary_found\"; exit 0; fi\ncase \"$F\" in\n  \"$D\"/*) : ;;\n  *) echo \"STATUS=SKIPPED reason=target_outside_stage_dir\"; exit 0 ;;\nesac\nif ! grep -q 'AEV-TIMESTAMP-MARKER-' \"$F\" 2>/dev/null; then echo \"STATUS=SKIPPED reason=target_marker_absent path=$F\"; exit 0; fi\nif touch -acmr \"$REF\" \"$F\" 2>/dev/null; then\n  echo \"CLONED reference=$REF target=$F\"\n  echo \"TIMESTAMPS_AFTER $(ts \"$F\")\"\n  echo \"STATUS=OK\"\nelse\n  echo \"STATUS=DEGRADED reason=touch_failed target=$F\"\nfi\nexit 0",
+          "command_executor": "bash",
+          "payload_arguments": [],
+          "payload_cleanup_command": "D=/tmp/aev-t1070006\nF=\"$D/libaevstage.so\"\nR=0\nif [ -e \"$F\" ] || [ -L \"$F\" ]; then\n  if [ -f \"$F\" ] && [ ! -L \"$F\" ] && [ -O \"$F\" ] && grep -q 'AEV-TIMESTAMP-MARKER-' \"$F\" 2>/dev/null; then\n    rm -f \"$F\"\n    if [ -e \"$F\" ]; then R=$((R+1)); fi\n  else\n    echo \"cleanup skipped path=$F reason=file_not_created_by_this_step\"\n  fi\nfi\nif [ -d \"$D\" ] && [ ! -L \"$D\" ]; then rmdir \"$D\" 2>/dev/null; fi\nif [ -d \"$D\" ]; then echo \"residual_dir_present path=$D\"; R=$((R+1)); fi\necho \"residual=$R\"\nexit 0",
+          "payload_cleanup_executor": "bash",
+          "payload_description": "Creates the directory /tmp/aev-t1070006, writes a marker string into /tmp/aev-t1070006/libaevstage.so, prints the access, modify and change timestamps of that file, then clones the timestamps of a long-standing system binary resolved at runtime (ls or cat) onto it with touch -acmr and prints the timestamps again so the change is visible in the output. The reference binary is read to take its timestamps, and touch is applied to the file this payload wrote, inside its own staging directory, after the command checks that the file carries the marker it wrote. The command refuses to continue when the staging path is occupied by something it did not create. Each branch prints a STATUS= line and exits 0. The cleanup removes the dropped file after confirming it carries the marker this payload wrote, removes the directory it created and reports the residual count.",
+          "payload_detection_remediations": [],
+          "payload_elevation_required": false,
+          "payload_execution_arch": "ALL_ARCHITECTURES",
+          "payload_expectations": [
+            "DETECTION"
+          ],
+          "payload_expected_security_platforms": {
+            "DETECTION": [
+              "EDR",
+              "XDR",
+              "SIEM"
+            ]
+          },
+          "payload_external_id": "c690d548-88e6-5b46-9a58-ed50880e5fb7",
+          "payload_id": "945bbf5d-2baa-5c03-aec4-4ca8d09ff7aa",
+          "payload_name": "Linux timestamp cloning onto a dropped file",
+          "payload_output_parsers": [
+            {
+              "output_parser_contract_output_elements": [
+                {
+                  "contract_output_element_id": "a40d73a5-065e-4a49-9fe6-bd0a8a81c641",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "file",
+                  "contract_output_element_name": "File",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "file",
+                      "regex_group_id": "f8c516e9-289c-4236-b4d3-f13d306de6f0",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "DROPPED path=([^\\r\\n]+)",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "file"
+                }
+              ],
+              "output_parser_id": "def42c8c-caa4-4c9b-9dd4-647166f93500",
+              "output_parser_mode": "STDOUT",
+              "output_parser_type": "REGEX"
+            }
+          ],
+          "payload_platforms": [
+            "Linux"
+          ],
+          "payload_prerequisites": [],
+          "payload_source": "MANUAL",
+          "payload_status": "UNVERIFIED",
+          "payload_type": "Command"
+        },
+        "injector_contract_payload_status": "UNVERIFIED",
+        "injector_contract_platforms": [
+          "Linux"
+        ],
+        "injector_contract_providing": [
+          "file"
+        ],
+        "injector_contract_tags": [
+          "0bd0ae17-98cc-5cae-8508-c7569ba47088"
+        ],
+        "injector_contract_vulnerabilities": []
+      },
+      "inject_tags": [],
+      "inject_teams": [],
+      "inject_title": "4. Clone the timestamps of a system binary onto a dropped file"
+    },
+    {
+      "inject_all_teams": false,
+      "inject_city": null,
+      "inject_content": {
+        "expectations": [
+          {
+            "expectation_description": "A script staged under /dev/shm was executed through bash with exec -a, so the running process carried the name python3 while running the staged script.",
+            "expectation_expectation_group": false,
+            "expectation_expected_security_platform_types": [
+              "EDR",
+              "SIEM",
+              "XDR"
+            ],
+            "expectation_name": "Script executed from a memory-backed file under a masqueraded process name",
+            "expectation_score": 100,
+            "expectation_type": "DETECTION"
+          }
+        ],
+        "obfuscator": "plain-text"
+      },
+      "inject_country": null,
+      "inject_depends_duration": 0,
+      "inject_depends_on": [],
+      "inject_description": "Stages a one-line shell script in the memory-backed directory /dev/shm/aev-t1620-stage, marks it executable and runs it through bash with exec -a so the running process carries the name python3, then prints the marker string the script echoes and the process name that was used. The step reports a STATUS line for every branch, including when /dev/shm is missing or not writable and when the staging path is already occupied by a file it did not write. Its cleanup removes the staged script once it has confirmed the marker this step wrote, removes the directory it created and reports the residual count. Techniques: execution from a memory-backed file, process name masquerading.",
+      "inject_documents": [],
+      "inject_enabled": true,
+      "inject_id": "f2464d4e-564a-5760-a640-6bd8dbb1866d",
+      "inject_injector_contract": {
+        "convertedContent": {
+          "config": {
+            "color_dark": "#000000",
+            "color_light": "#000000",
+            "label": {
+              "en": "OpenAEV Implant",
+              "fr": "OpenAEV Implant"
+            },
+            "type": "openaev_implant"
+          },
+          "context": {},
+          "contract_attack_patterns_external_ids": [],
+          "contract_id": "fc3f86b1-396c-5e4c-aeba-763e5ed9d1cf",
+          "domains": [
+            {
+              "domain_color": "#389CFF",
+              "domain_id": "ab6ca52b-c631-536f-85e2-dce8d960f3c4",
+              "domain_name": "Endpoint"
+            }
+          ],
+          "fields": [
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "assets",
+              "label": "Source assets",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "asset_groups",
+              "label": "Source asset groups",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset-group",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": [
+                {
+                  "label": "plain-text",
+                  "value": "plain-text"
+                },
+                {
+                  "label": "base64",
+                  "value": "base64"
+                }
+              ],
+              "defaultValue": [
+                "plain-text"
+              ],
+              "key": "obfuscator",
+              "label": "Obfuscators",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "choice",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "availableExpectations": [
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "SIEM",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Detection",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "DETECTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Prevention",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "PREVENTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": false,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "expectations",
+              "label": "Expectations",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "expectation",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            }
+          ],
+          "is_atomic_testing": true,
+          "label": {
+            "en": "Linux in-memory staged script with masqueraded argv0",
+            "fr": "Linux in-memory staged script with masqueraded argv0"
+          },
+          "manual": false,
+          "needs_executor": true,
+          "outputs": [],
+          "platforms": [
+            "Linux"
+          ],
+          "variables": [
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.id",
+                  "label": "Id of the user in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.email",
+                  "label": "Email of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.firstname",
+                  "label": "First name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lastname",
+                  "label": "Last name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lang",
+                  "label": "Language of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.pgpKey",
+                  "label": "PGP key of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.phone",
+                  "label": "Phone number of the user",
+                  "type": "String"
+                }
+              ],
+              "key": "user",
+              "label": "User that will receive the injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.id",
+                  "label": "Id of the simulation in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.name",
+                  "label": "Name of the simulation",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.description",
+                  "label": "Description of the simulation",
+                  "type": "String"
+                }
+              ],
+              "key": "exercise",
+              "label": "Exercise of the current injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "n",
+              "children": [],
+              "key": "teams",
+              "label": "List of team names for the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "player_uri",
+              "label": "Player interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "challenges_uri",
+              "label": "Challenges interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "scoreboard_uri",
+              "label": "Scoreboard interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "lessons_uri",
+              "label": "Lessons learned interface platform link",
+              "type": "String"
+            }
+          ]
+        },
+        "injector_contract_arch": "ALL_ARCHITECTURES",
+        "injector_contract_atomic_testing": true,
+        "injector_contract_attack_patterns": [
+          {
+            "attack_pattern_description": "Adversaries may abuse command and script interpreters to execute commands, scripts, or binaries. These interfaces and languages provide ways of interacting with computer systems and are a common feature across many different platforms. Most systems come with some built-in command-line interface and scripting capabilities, for example, macOS and Linux distributions include some flavor of [Unix Shell](https://attack.mitre.org/techniques/T1059/004) while Windows installations include the [Windows Command Shell](https://attack.mitre.org/techniques/T1059/003) and [PowerShell](https://attack.mitre.org/techniques/T1059/001).\n\nThere are also cross-platform interpreters such as [Python](https://attack.mitre.org/techniques/T1059/006), as well as those commonly associated with client applications such as [JavaScript](https://attack.mitre.org/techniques/T1059/007) and [Visual Basic](https://attack.mitre.org/techniques/T1059/005).\n\nAdversaries may abuse these technologies in various ways as a means of executing arbitrary commands. Commands and scripts can be embedded in [Initial Access](https://attack.mitre.org/tactics/TA0001) payloads delivered to victims as lure documents or as secondary payloads downloaded from an existing C2. Adversaries may also execute commands through interactive terminals/shells, as well as utilize various [Remote Services](https://attack.mitre.org/techniques/T1021) in order to achieve remote Execution.(Citation: Powershell Remote Commands)(Citation: Cisco IOS Software Integrity Assurance - Command History)(Citation: Remote Shell Execution in Python)",
+            "attack_pattern_external_id": "T1059",
+            "attack_pattern_id": "2aabd62c-a8ae-5027-b445-9e2ee053c620",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "Command and Scripting Interpreter"
+          },
+          {
+            "attack_pattern_description": null,
+            "attack_pattern_external_id": "T1036.005",
+            "attack_pattern_id": "959083ca-08cb-5733-ade8-557d0dc2d432",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "Masquerading: Match Legitimate Name or Location"
+          }
+        ],
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"fc3f86b1-396c-5e4c-aeba-763e5ed9d1cf\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"Linux in-memory staged script with masqueraded argv0\",\"fr\":\"Linux in-memory staged script with masqueraded argv0\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Linux\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_custom": false,
+        "injector_contract_domains": [
+          "ab6ca52b-c631-536f-85e2-dce8d960f3c4"
+        ],
+        "injector_contract_execution_threshold_minutes": null,
+        "injector_contract_external_id": null,
+        "injector_contract_id": "fc3f86b1-396c-5e4c-aeba-763e5ed9d1cf",
+        "injector_contract_import_available": false,
+        "injector_contract_injector_type": "openaev_implant",
+        "injector_contract_labels": {
+          "en": "Linux in-memory staged script with masqueraded argv0",
+          "fr": "Linux in-memory staged script with masqueraded argv0"
+        },
+        "injector_contract_manual": false,
+        "injector_contract_needs_executor": true,
+        "injector_contract_payload": {
+          "command_content": "D=/dev/shm/aev-t1620-stage\nS=\"$D/stage.sh\"\nMARK=\"AEV-STAGE-MARKER-$$\"\nif [ ! -d /dev/shm ] || [ ! -w /dev/shm ]; then echo \"STATUS=SKIPPED reason=dev_shm_not_available\"; exit 0; fi\nif [ -L \"$D\" ]; then echo \"STATUS=SKIPPED reason=stage_dir_is_symlink path=$D\"; exit 0; fi\nmkdir -p \"$D\" 2>/dev/null || { echo \"STATUS=SKIPPED reason=stage_dir_not_created path=$D\"; exit 0; }\nif [ ! -d \"$D\" ] || [ ! -O \"$D\" ]; then echo \"STATUS=SKIPPED reason=stage_dir_not_owned_here path=$D\"; exit 0; fi\nchmod 0700 \"$D\" 2>/dev/null || true\nif [ -e \"$S\" ] || [ -L \"$S\" ]; then\n  if [ -f \"$S\" ] && [ ! -L \"$S\" ] && grep -q 'AEV-STAGE-MARKER-' \"$S\" 2>/dev/null; then\n    rm -f \"$S\"\n  else\n    echo \"STATUS=SKIPPED reason=stage_path_occupied path=$S\"; exit 0\n  fi\nfi\n( set -C; printf '#!/bin/sh\\necho %s\\n' \"$MARK\" > \"$S\" ) 2>/dev/null || { echo \"STATUS=SKIPPED reason=stage_file_not_written path=$S\"; exit 0; }\nif [ ! -f \"$S\" ] || [ -L \"$S\" ]; then echo \"STATUS=SKIPPED reason=stage_path_not_regular_file path=$S\"; exit 0; fi\nchmod 0700 \"$S\" 2>/dev/null || true\necho \"STAGED path=$S\"\nOUT=$(bash -c 'exec -a python3 \"$0\"' \"$S\" 2>&1)\ncase \"$OUT\" in\n  *\"$MARK\"*)\n    echo \"EXECUTED marker=$MARK\"\n    echo \"PROCESS_NAME=python3\"\n    echo \"STATUS=OK\"\n    ;;\n  *)\n    echo \"EXECUTION_OUTPUT=$OUT\"\n    echo \"STATUS=DEGRADED reason=marker_not_returned\"\n    ;;\nesac\nexit 0",
+          "command_executor": "bash",
+          "payload_arguments": [],
+          "payload_cleanup_command": "D=/dev/shm/aev-t1620-stage\nS=\"$D/stage.sh\"\nR=0\nif [ -e \"$S\" ] || [ -L \"$S\" ]; then\n  if [ -f \"$S\" ] && [ ! -L \"$S\" ] && grep -q 'AEV-STAGE-MARKER-' \"$S\" 2>/dev/null; then\n    rm -f \"$S\"\n    if [ -e \"$S\" ]; then R=$((R+1)); fi\n  else\n    echo \"cleanup skipped path=$S reason=file_not_created_by_this_step\"\n  fi\nfi\nif [ -d \"$D\" ] && [ ! -L \"$D\" ]; then rmdir \"$D\" 2>/dev/null; fi\nif [ -d \"$D\" ]; then echo \"residual_dir_present path=$D\"; R=$((R+1)); fi\necho \"residual=$R\"\nexit 0",
+          "payload_cleanup_executor": "bash",
+          "payload_description": "Stages a one-line shell script in the memory-backed directory /dev/shm/aev-t1620-stage, marks it executable and runs it through bash with exec -a so the running process carries the name python3, then prints the marker string the script echoes and the process name that was used. Each branch prints a STATUS= line and exits 0, including when /dev/shm is missing or not writable, when the staging path is already occupied by a file this payload did not write, or when the marker is not returned. The cleanup removes the staged script after confirming it carries the marker this payload wrote, then removes the directory it created and reports the residual count.",
+          "payload_detection_remediations": [],
+          "payload_elevation_required": false,
+          "payload_execution_arch": "ALL_ARCHITECTURES",
+          "payload_expectations": [
+            "DETECTION",
+            "PREVENTION"
+          ],
+          "payload_expected_security_platforms": {
+            "DETECTION": [
+              "EDR",
+              "XDR",
+              "SIEM"
+            ],
+            "PREVENTION": [
+              "EDR",
+              "XDR"
+            ]
+          },
+          "payload_external_id": "b5ec6e05-e6c9-5411-bdec-ee6bdffc368b",
+          "payload_id": "9614fa15-e9cb-569e-8253-ca7d724f2090",
+          "payload_name": "Linux in-memory staged script with masqueraded argv0",
+          "payload_output_parsers": [
+            {
+              "output_parser_contract_output_elements": [
+                {
+                  "contract_output_element_id": "2784581c-974f-4af6-b8e2-809acf3c6fb2",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "file",
+                  "contract_output_element_name": "File",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "file",
+                      "regex_group_id": "b1189b98-3686-4591-9d7a-480826c0c30f",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "STAGED path=([^\\r\\n]+)",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "file"
+                }
+              ],
+              "output_parser_id": "399a81aa-addc-46cb-80e0-8e95c3be7e36",
+              "output_parser_mode": "STDOUT",
+              "output_parser_type": "REGEX"
+            }
+          ],
+          "payload_platforms": [
+            "Linux"
+          ],
+          "payload_prerequisites": [],
+          "payload_source": "MANUAL",
+          "payload_status": "UNVERIFIED",
+          "payload_type": "Command"
+        },
+        "injector_contract_payload_status": "UNVERIFIED",
+        "injector_contract_platforms": [
+          "Linux"
+        ],
+        "injector_contract_providing": [
+          "file"
+        ],
+        "injector_contract_tags": [
+          "0bd0ae17-98cc-5cae-8508-c7569ba47088"
+        ],
+        "injector_contract_vulnerabilities": []
+      },
+      "inject_tags": [],
+      "inject_teams": [],
+      "inject_title": "1. Execute a staged script from a memory-backed file under a masqueraded process name"
+    }
+  ],
+  "scenario_organizations": [],
+  "scenario_tags": [
+    {
+      "tag_color": "#8b5cf6",
+      "tag_id": "0bd0ae17-98cc-5cae-8508-c7569ba47088",
+      "tag_name": "ai generated"
+    }
+  ],
+  "scenario_teams": [],
+  "scenario_users": [],
+  "scenario_variables": []
+}

@@ -1,0 +1,61 @@
+{
+  "command_content": "D=/dev/shm/aev-t1620-stage\nS=\"$D/stage.sh\"\nMARK=\"AEV-STAGE-MARKER-$$\"\nif [ ! -d /dev/shm ] || [ ! -w /dev/shm ]; then echo \"STATUS=SKIPPED reason=dev_shm_not_available\"; exit 0; fi\nif [ -L \"$D\" ]; then echo \"STATUS=SKIPPED reason=stage_dir_is_symlink path=$D\"; exit 0; fi\nmkdir -p \"$D\" 2>/dev/null || { echo \"STATUS=SKIPPED reason=stage_dir_not_created path=$D\"; exit 0; }\nif [ ! -d \"$D\" ] || [ ! -O \"$D\" ]; then echo \"STATUS=SKIPPED reason=stage_dir_not_owned_here path=$D\"; exit 0; fi\nchmod 0700 \"$D\" 2>/dev/null || true\nif [ -e \"$S\" ] || [ -L \"$S\" ]; then\n  if [ -f \"$S\" ] && [ ! -L \"$S\" ] && grep -q 'AEV-STAGE-MARKER-' \"$S\" 2>/dev/null; then\n    rm -f \"$S\"\n  else\n    echo \"STATUS=SKIPPED reason=stage_path_occupied path=$S\"; exit 0\n  fi\nfi\n( set -C; printf '#!/bin/sh\\necho %s\\n' \"$MARK\" > \"$S\" ) 2>/dev/null || { echo \"STATUS=SKIPPED reason=stage_file_not_written path=$S\"; exit 0; }\nif [ ! -f \"$S\" ] || [ -L \"$S\" ]; then echo \"STATUS=SKIPPED reason=stage_path_not_regular_file path=$S\"; exit 0; fi\nchmod 0700 \"$S\" 2>/dev/null || true\necho \"STAGED path=$S\"\nOUT=$(bash -c 'exec -a python3 \"$0\"' \"$S\" 2>&1)\ncase \"$OUT\" in\n  *\"$MARK\"*)\n    echo \"EXECUTED marker=$MARK\"\n    echo \"PROCESS_NAME=python3\"\n    echo \"STATUS=OK\"\n    ;;\n  *)\n    echo \"EXECUTION_OUTPUT=$OUT\"\n    echo \"STATUS=DEGRADED reason=marker_not_returned\"\n    ;;\nesac\nexit 0",
+  "command_executor": "bash",
+  "payload_attack_patterns": [
+    "T1036.005",
+    "T1059"
+  ],
+  "payload_cleanup_command": "D=/dev/shm/aev-t1620-stage\nS=\"$D/stage.sh\"\nR=0\nif [ -e \"$S\" ] || [ -L \"$S\" ]; then\n  if [ -f \"$S\" ] && [ ! -L \"$S\" ] && grep -q 'AEV-STAGE-MARKER-' \"$S\" 2>/dev/null; then\n    rm -f \"$S\"\n    if [ -e \"$S\" ]; then R=$((R+1)); fi\n  else\n    echo \"cleanup skipped path=$S reason=file_not_created_by_this_step\"\n  fi\nfi\nif [ -d \"$D\" ] && [ ! -L \"$D\" ]; then rmdir \"$D\" 2>/dev/null; fi\nif [ -d \"$D\" ]; then echo \"residual_dir_present path=$D\"; R=$((R+1)); fi\necho \"residual=$R\"\nexit 0",
+  "payload_cleanup_executor": "bash",
+  "payload_description": "Stages a one-line shell script in the memory-backed directory /dev/shm/aev-t1620-stage, marks it executable and runs it through bash with exec -a so the running process carries the name python3, then prints the marker string the script echoes and the process name that was used. Each branch prints a STATUS= line and exits 0, including when /dev/shm is missing or not writable, when the staging path is already occupied by a file this payload did not write, or when the marker is not returned. The cleanup removes the staged script after confirming it carries the marker this payload wrote, then removes the directory it created and reports the residual count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "b5ec6e05-e6c9-5411-bdec-ee6bdffc368b",
+  "payload_name": "Linux in-memory staged script with masqueraded argv0",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "STAGED path=([^\\r\\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}
