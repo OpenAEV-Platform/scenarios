@@ -1,0 +1,46 @@
+{
+  "command_content": "$ErrorActionPreference = 'SilentlyContinue'\n$root = '#{search_root}'\n$maxFiles = [int]'#{max_files}'\n$maxSeconds = [int]'#{max_seconds}'\n\nif (-not (Test-Path -LiteralPath $root)) {\n  Write-Output (\"HUNT_STATUS=NO_ROOT root=\" + $root)\n  exit 0\n}\nWrite-Output (\"HUNT_STATUS=running root=\" + $root + \" max_files=\" + $maxFiles + \" max_seconds=\" + $maxSeconds)\n\n$sw = [System.Diagnostics.Stopwatch]::StartNew()\n$files = @(Get-ChildItem -LiteralPath $root -Recurse -Depth 3 -File -Include *.xml,*.txt,*.doc,*.docx,*.xls,*.xlsx,*.ini,*.cfg,*.conf -ErrorAction SilentlyContinue | Select-Object -First $maxFiles)\nWrite-Output (\"HUNT_FILES_SCANNED=\" + $files.Count)\n\n$hits = 0\nforeach ($f in $files) {\n  if ($sw.Elapsed.TotalSeconds -gt $maxSeconds) {\n    Write-Output 'HUNT_STATUS=TIME_LIMIT_REACHED'\n    break\n  }\n  $m = $null\n  $m = Select-String -LiteralPath $f.FullName -Pattern 'password' -SimpleMatch -List -ErrorAction SilentlyContinue\n  if ($m) {\n    $hits++\n    Write-Output (\"HUNT_MATCH path=\" + $f.FullName)\n  }\n}\n$sw.Stop()\nWrite-Output (\"HUNT_STATUS=done scanned=\" + $files.Count + \" files_with_match=\" + $hits + \" elapsed_s=\" + [int]$sw.Elapsed.TotalSeconds)\nexit 0\n",
+  "command_executor": "psh",
+  "payload_arguments": [
+    {
+      "default_value": "C:\\Users",
+      "description": "Directory tree the hunt walks, depth limited",
+      "key": "search_root",
+      "type": "text"
+    },
+    {
+      "default_value": "300",
+      "description": "Upper bound on files inspected",
+      "key": "max_files",
+      "type": "text"
+    },
+    {
+      "default_value": "120",
+      "description": "Elapsed-time guard so the scan always terminates",
+      "key": "max_seconds",
+      "type": "text"
+    }
+  ],
+  "payload_attack_patterns": [
+    "T1552.001"
+  ],
+  "payload_description": "On a Windows endpoint, searches a bounded set of user document folders for the string \"password\" in text and office-document file types, using findstr and Select-String with a depth limit, a file-count cap and an elapsed-time guard so the scan always terminates. Prints the matching file paths and a summary to the inject output.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_external_id": "6da45925-b3e8-54b9-8993-fe1577a810b8",
+  "payload_name": "Hunt passwords in files on Windows",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

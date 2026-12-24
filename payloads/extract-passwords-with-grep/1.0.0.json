@@ -1,0 +1,45 @@
+{
+  "command_content": "grep -ri password #{file_path}\nexit 0\n",
+  "command_executor": "sh",
+  "payload_arguments": [
+    {
+      "default_value": "/",
+      "key": "file_path",
+      "type": "text"
+    }
+  ],
+  "payload_attack_patterns": [
+    "T1552.001"
+  ],
+  "payload_description": "Extracting credentials from files\n",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "49525a90-a6b6-58ae-af2c-2cc8887a0583",
+  "payload_name": "Extract passwords with grep",
+  "payload_platforms": [
+    "Linux",
+    "MacOS"
+  ],
+  "payload_type": "Command"
+}
