@@ -1,0 +1,60 @@
+{
+  "command_content": "D=/tmp/aev-ldsopreload\nL=\"$D/libaevstage.so\"\nP=/etc/ld.so.preload\nRESTORED=0\nrestore() {\n  if [ \"$RESTORED\" -eq 1 ]; then return 0; fi\n  RESTORED=1\n  if [ -f \"$P\" ] && grep -q -x -F \"$L\" \"$P\" 2>/dev/null; then\n    if [ -f \"$D/ld.so.preload.absent\" ]; then\n      rm -f \"$P\" 2>/dev/null\n    elif [ -f \"$D/ld.so.preload.bak\" ]; then\n      cp -p \"$D/ld.so.preload.bak\" \"$P\" 2>/dev/null\n    else\n      T=$(grep -v -x -F \"$L\" \"$P\" 2>/dev/null); printf '%s\\n' \"$T\" > \"$P\" 2>/dev/null\n    fi\n  fi\n  if [ -f \"$P\" ] && grep -q -x -F \"$L\" \"$P\" 2>/dev/null; then\n    echo \"RESTORE=FAILED entry_still_present=$L\"\n  else\n    echo \"RESTORE=OK file=$P\"\n  fi\n}\nif [ -L \"$D\" ]; then echo \"STATUS=SKIPPED reason=stage_dir_is_symlink path=$D\"; exit 0; fi\nmkdir -m 0700 -p \"$D\" 2>/dev/null || { echo \"STATUS=SKIPPED reason=stage_dir_not_created path=$D\"; exit 0; }\nif [ ! -d \"$D\" ] || [ -L \"$D\" ] || [ ! -O \"$D\" ]; then echo \"STATUS=SKIPPED reason=stage_dir_not_owned_here path=$D\"; exit 0; fi\nchmod 0700 \"$D\" 2>/dev/null || true\nif [ -e \"$L\" ] || [ -L \"$L\" ]; then echo \"STATUS=SKIPPED reason=stage_path_occupied path=$L\"; exit 0; fi\nSRC=\"\"\nfor C in /lib/x86_64-linux-gnu/libm.so.6 /lib64/libm.so.6 /usr/lib64/libm.so.6 /usr/lib/x86_64-linux-gnu/libm.so.6; do\n  if [ -f \"$C\" ] && [ ! -L \"$C\" ]; then SRC=\"$C\"; break; fi\ndone\nif [ -z \"$SRC\" ]; then SRC=$(find /lib /lib64 /usr/lib /usr/lib64 -maxdepth 4 -type f -name 'libm.so.6' -print 2>/dev/null | head -n 1); fi\nif [ -z \"$SRC\" ] || [ ! -f \"$SRC\" ]; then echo \"STATUS=SKIPPED reason=no_system_shared_object_found\"; exit 0; fi\ncp -p \"$SRC\" \"$L\" 2>/dev/null || { echo \"STATUS=SKIPPED reason=copy_failed source=$SRC\"; exit 0; }\nif [ ! -f \"$L\" ] || [ -L \"$L\" ] || [ ! -O \"$L\" ]; then echo \"STATUS=SKIPPED reason=staged_object_not_owned_here path=$L\"; exit 0; fi\nif [ ! -s \"$L\" ]; then rm -f \"$L\"; echo \"STATUS=SKIPPED reason=copied_object_empty source=$SRC\"; exit 0; fi\nMAGIC=$(head -c 4 \"$L\" 2>/dev/null | od -An -tx1 2>/dev/null | tr -d ' \\n')\nif [ \"$MAGIC\" != \"7f454c46\" ]; then rm -f \"$L\"; echo \"STATUS=SKIPPED reason=copied_object_not_elf source=$SRC\"; exit 0; fi\nchmod 0644 \"$L\" 2>/dev/null || true\necho \"STAGED path=$L\"\necho \"SOURCE_OBJECT=$SRC\"\nrm -f \"$D/ld.so.preload.bak\" \"$D/ld.so.preload.absent\" 2>/dev/null\nif [ -e \"$P\" ]; then\n  if [ -L \"$P\" ] || [ ! -f \"$P\" ]; then echo \"STATUS=SKIPPED reason=ld_so_preload_not_regular_file path=$P\"; exit 0; fi\n  if [ ! -w \"$P\" ]; then echo \"STATUS=SKIPPED reason=ld_so_preload_not_writable path=$P\"; exit 0; fi\n  cp -p \"$P\" \"$D/ld.so.preload.bak\" 2>/dev/null || { echo \"STATUS=SKIPPED reason=backup_failed path=$P\"; exit 0; }\n  echo \"PRIOR_STATE=present backup=$D/ld.so.preload.bak\"\nelse\n  if [ ! -w /etc ]; then echo \"STATUS=SKIPPED reason=etc_not_writable\"; exit 0; fi\n  : > \"$D/ld.so.preload.absent\" 2>/dev/null || { echo \"STATUS=SKIPPED reason=sentinel_not_written\"; exit 0; }\n  echo \"PRIOR_STATE=absent sentinel=$D/ld.so.preload.absent\"\nfi\nif [ ! -d \"$D\" ] || [ -L \"$D\" ] || [ ! -O \"$D\" ] || [ ! -f \"$L\" ] || [ -L \"$L\" ] || [ ! -O \"$L\" ]; then\n  echo \"STATUS=SKIPPED reason=staged_object_changed_before_registration path=$L\"\n  rm -f \"$D/ld.so.preload.absent\" 2>/dev/null\n  exit 0\nfi\ntrap restore EXIT INT TERM\nif [ -s \"$P\" ] && [ -n \"$(tail -c 1 \"$P\" 2>/dev/null)\" ]; then\n  printf '\\n' >> \"$P\" 2>/dev/null\n  echo \"PRIOR_FILE_TERMINATOR=added_newline_before_append\"\nfi\nif printf '%s\\n' \"$L\" >> \"$P\" 2>/dev/null; then\n  echo \"REGISTERED entry=$L file=$P\"\n  echo \"LD_SO_PRELOAD_CONTENT_BEGIN\"\n  cat \"$P\" 2>/dev/null\n  echo \"LD_SO_PRELOAD_CONTENT_END\"\n  echo \"STATUS=OK\"\nelse\n  echo \"STATUS=SKIPPED reason=append_failed path=$P\"\n  rm -f \"$D/ld.so.preload.absent\" 2>/dev/null\nfi\nrestore\ntrap - EXIT INT TERM\nexit 0",
+  "command_executor": "bash",
+  "payload_attack_patterns": [
+    "T1574.002"
+  ],
+  "payload_cleanup_command": "D=/tmp/aev-ldsopreload\nL=\"$D/libaevstage.so\"\nP=/etc/ld.so.preload\nR=0\nif [ -f \"$P\" ] && [ ! -L \"$P\" ] && grep -q -x -F \"$L\" \"$P\" 2>/dev/null; then\n  if [ -f \"$D/ld.so.preload.absent\" ]; then\n    rm -f \"$P\" 2>/dev/null\n  elif [ -f \"$D/ld.so.preload.bak\" ]; then\n    cp -p \"$D/ld.so.preload.bak\" \"$P\" 2>/dev/null\n  else\n    T=$(grep -v -x -F \"$L\" \"$P\" 2>/dev/null)\n    printf '%s\\n' \"$T\" > \"$P\" 2>/dev/null\n  fi\nfi\nif [ -f \"$P\" ] && grep -q -x -F \"$L\" \"$P\" 2>/dev/null; then\n  echo \"cleanup incomplete file=$P reason=entry_still_present entry=$L\"\n  R=$((R+1))\n  echo \"staged object kept path=$L reason=referenced_by_ld_so_preload\"\n  echo \"residual=$R\"\n  exit 0\nfi\nfor F in \"$L\" \"$D/ld.so.preload.bak\" \"$D/ld.so.preload.absent\"; do\n  if [ -e \"$F\" ] || [ -L \"$F\" ]; then\n    if [ -f \"$F\" ] && [ ! -L \"$F\" ] && [ -O \"$F\" ]; then\n      rm -f \"$F\"\n      if [ -e \"$F\" ]; then R=$((R+1)); fi\n    else\n      echo \"cleanup skipped path=$F reason=path_not_owned_regular_file\"\n    fi\n  fi\ndone\nif [ -d \"$D\" ] && [ ! -L \"$D\" ]; then rmdir \"$D\" 2>/dev/null; fi\nif [ -d \"$D\" ]; then echo \"residual_dir_present path=$D\"; R=$((R+1)); fi\necho \"residual=$R\"\nexit 0",
+  "payload_cleanup_executor": "bash",
+  "payload_description": "Creates the directory /tmp/aev-ldsopreload, copies a shared object already installed on the host (a libm object resolved at runtime) to /tmp/aev-ldsopreload/libaevstage.so after checking it is a non-empty ELF file, records the prior state of /etc/ld.so.preload (a byte copy in ld.so.preload.bak when the file exists, a sentinel file ld.so.preload.absent when it does not), appends the copied object's path to /etc/ld.so.preload and prints the resulting content of the file. While that entry is present the dynamic linker loads the copied object into every process that starts. The same command then puts the recorded prior state back, and an EXIT, INT and TERM trap performs the same restore if the run is interrupted. Each branch prints a STATUS= line and exits 0, including when /etc or /etc/ld.so.preload cannot be written. The cleanup removes only the exact line this payload appended, restores the backup or deletes the file when the sentinel records that it did not exist before, verifies the line is gone and only then removes the staged object and the directory, reporting the residual count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "32801299-58e0-59b9-b9cf-680587a89071",
+  "payload_name": "Linux ld.so.preload system-wide object registration",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "REGISTERED entry=([^ \\r\\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}

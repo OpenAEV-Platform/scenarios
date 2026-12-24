@@ -1,0 +1,66 @@
+schema_version: 1
+external_id: 3f6c9a1d-85b2-4e07-9c4a-7d1e6b2f0a38
+version: 1.0.0
+status: VERIFIED
+name: 'Linux userland rootkit kill-chain: in-memory stage, preload hooking and timestamp cloning'
+description: |-
+  This scenario replays on Linux endpoints the detection surfaces of a userland rootkit intrusion publicly reported by Group-IB, in which an operator ran a second stage from memory, registered a shared object with the dynamic linker and cloned file timestamps from a system binary.
+
+  Four steps run on the endpoint through the platform agent. Each step writes files to disk and each has its own cleanup, which reports the number of artefacts left behind:
+
+  1. A one-line shell script is written to /dev/shm/aev-t1620-stage/stage.sh and run through bash with exec -a, so the running process carries the name python3. The cleanup removes the script and the directory.
+
+  2. A shared object already installed on the host is copied to /tmp/aev-t1574006-ldpreload/libaevstage.so and loaded into a single run of the id binary through LD_PRELOAD. The cleanup removes the copy and the directory.
+
+  3. A copy of a system shared object is written to /tmp/aev-ldsopreload/libaevstage.so and its path is appended to the system file /etc/ld.so.preload, which the dynamic linker applies to every process started while that entry is there. The previous content of the file is saved first and put back in the same run; the cleanup repeats that restore, then removes the copied object, the backup and the directory.
+
+  4. A file is written to /tmp/aev-t1070006/libaevstage.so and the access and modification times of a system binary (ls or cat) are copied onto it with touch -acmr, so the file carries that binary's date. The cleanup removes the file and the directory.
+
+  Target: the four steps run on endpoints through the platform agent. Before running the scenario, select the asset group of Linux endpoints you are authorised to test.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Linux
+threat:
+  ttps:
+  - T1059
+  - T1036.005
+  - T1620
+  - T1574.002
+  - T1574.006
+  - T1070.004
+  - T1070.006
+  - T1014
+sources:
+- url: https://www.group-ib.com/blog/linux-kill-chain-phantom-dropper-rootkit/
+  tlp: TLP:CLEAR
+  title: 'Anatomy of a Linux Kill-Chain: Phantom Droppers, Rootkits, and the Criticality of Ecosystem-Wide Incident Response (Group-IB)'
+- url: https://www.group-ib.com/blog/xmrig-covert-linux-pam-abuse
+  tlp: TLP:CLEAR
+  title: Covert Linux PAM abuse and XMRig mining, the earlier stage of the same intrusion (Group-IB)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 32801299-58e0-59b9-b9cf-680587a89071
+  version: 1.0.0
+  sha256: 8abc2e514fa1bf09284460e1db98d040b28278248f9411e508f35200b1a0409f
+- id: ac901a13-27a3-509a-9020-93d45940eccb
+  version: 1.0.0
+  sha256: 0148682b5066f7b7c3a92f89051188efef1342d04310ca8fb730e5589d05ba37
+- id: b5ec6e05-e6c9-5411-bdec-ee6bdffc368b
+  version: 1.0.0
+  sha256: 9bd62da47fc1714d4221b45c4746b1c9ba06cb77bcc11232c446f2dc64c6287a
+- id: c690d548-88e6-5b46-9a58-ed50880e5fb7
+  version: 1.0.0
+  sha256: 5a368053cc608823cba6a8fd98600315de9964e2f2d23f727cdfcf45cc025c1e
+targets:
+- placeholder: linux-endpoints
+  description: The asset group of Linux endpoints carrying a platform agent on which the four steps run. Select the Linux hosts you are authorised to test.
+generated_by: scenario-publish pipeline
