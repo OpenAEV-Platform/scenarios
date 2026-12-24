@@ -1,0 +1,28 @@
+mode: new
+external_id: 3f6c9a1d-85b2-4e07-9c4a-7d1e6b2f0a38
+domain: techniques
+slug: linux-userland-rootkit-preload-kill-chain
+issue: 601
+generated_by: "scenario-publish pipeline"
+threat:
+  ttps:
+    - T1059
+    - T1036.005
+    - T1620
+    - T1574.002
+    - T1574.006
+    - T1070.004
+    - T1070.006
+    - T1014
+sources:
+  - url: https://www.group-ib.com/blog/linux-kill-chain-phantom-dropper-rootkit/
+    tlp: "TLP:CLEAR"
+    title: "Anatomy of a Linux Kill-Chain: Phantom Droppers, Rootkits, and the Criticality of Ecosystem-Wide Incident Response (Group-IB)"
+  - url: https://www.group-ib.com/blog/xmrig-covert-linux-pam-abuse
+    tlp: "TLP:CLEAR"
+    title: "Covert Linux PAM abuse and XMRig mining, the earlier stage of the same intrusion (Group-IB)"
+targets:
+  - placeholder: linux-endpoints
+    description: "The asset group of Linux endpoints carrying a platform agent on which the four steps run. Select the Linux hosts you are authorised to test."
+executors:
+  - openaev
