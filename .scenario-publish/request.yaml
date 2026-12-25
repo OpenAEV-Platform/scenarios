@@ -1,0 +1,30 @@
+mode: new
+external_id: 7b2e4d19-3c6a-4f85-ad02-0f1e6c9b4a73
+domain: vulnerabilities
+slug: cve-2025-5086-delmia-apriso-deserialization-rce
+issue: 418
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2025-5086
+  ttps:
+    - T1190
+sources:
+  - url: https://www.hacktron.ai/blog/posts/dassault-delmia-apriso-rce/
+    tlp: "TLP:CLEAR"
+    title: "Hacktron AI - Dassault DELMIA Apriso RCE (CVE-2025-5086) technical analysis"
+  - url: https://www.3ds.com/vulnerability/advisories
+    tlp: "TLP:CLEAR"
+    title: "Dassault Systemes Security Advisories"
+  - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2025-5086
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2025-5086"
+  - url: https://github.com/projectdiscovery/nuclei-templates/blob/c277e456737590c4a5f81c51f208a027c78ab521/http/cves/2025/CVE-2025-5086.yaml
+    tlp: "TLP:CLEAR"
+    title: "ProjectDiscovery Nuclei template for CVE-2025-5086 (pinned commit)"
+targets:
+  - placeholder: delmia-apriso-hosts
+    description: "The URL of a DELMIA Apriso test instance that you are authorized to use; it replaces the manual target host.example.com of the inject."
