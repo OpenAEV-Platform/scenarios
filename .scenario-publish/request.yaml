@@ -1,0 +1,40 @@
+mode: new
+external_id: 7c1f4a93-2e6b-4d85-9a07-5f3b8c2d61ae
+domain: techniques
+slug: shai-hulud-2-0-npm-preinstall-credential-harvesting
+issue: 605
+generated_by: "scenario-publish pipeline"
+threat:
+  ttps:
+    - T1195.002
+    - T1059.007
+    - T1033
+    - T1083
+    - T1552.001
+    - T1552.005
+    - T1074.001
+    - T1005
+sources:
+  - url: https://www.wiz.io/blog/shai-hulud-2-0-ongoing-supply-chain-attack
+    tlp: "TLP:CLEAR"
+    title: "Wiz Research - Shai-Hulud 2.0 ongoing supply chain attack"
+  - url: https://www.wiz.io/blog/shai-hulud-npm-supply-chain-attack
+    tlp: "TLP:CLEAR"
+    title: "Wiz - Shai-Hulud npm supply chain attack"
+  - url: https://www.aikido.dev/blog/shai-hulud-strikes-again-hitting-zapier-ensdomains
+    tlp: "TLP:CLEAR"
+    title: "Aikido - Shai-Hulud strikes again, hitting Zapier and ENS Domains"
+  - url: https://www.stepsecurity.io/blog/sha1-hulud-the-second-coming-zapier-ens-domains-and-other-prominent-npm-packages-compromised
+    tlp: "TLP:CLEAR"
+    title: "StepSecurity - Sha1-Hulud: the second coming"
+  - url: https://github.com/wiz-sec-public/wiz-research-iocs/blob/main/reports/shai-hulud-2-packages.csv
+    tlp: "TLP:CLEAR"
+    title: "Wiz public IOC repository - impacted package list"
+  - url: https://blog.postman.com/engineering/root-cause-analysis-shai-halud-2-0/
+    tlp: "TLP:CLEAR"
+    title: "Postman - root cause analysis"
+  - url: https://posthog.com/blog/nov-24-shai-hulud-attack-post-mortem
+    tlp: "TLP:CLEAR"
+    title: "PostHog - Nov 24 Shai-Hulud attack post-mortem"
+executors:
+  - openaev
