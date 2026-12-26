@@ -276,3 +276,29 @@ def changed_entries(root: Path, base: str) -> tuple[str, ...]:
             if len(parts) >= 3:
                 found.add("/".join(parts[:3]))  # scenarios/<domain>/<slug>, there or removed
     return tuple(sorted(found))
+
+
+def changed_since(root: Path, commit: str) -> bool:
+    """Whether the checkout at ``root``, the top of a checkout, changes ``scenarios`` or
+    ``payloads`` since ``commit``, a full commit ID, as the release of a channel was built from."""
+    if not is_commit_id(commit):  # never read by git as an option, nor as a range
+        raise EnvironmentProblemError(f"cannot read the changes since {commit!r}: not a commit")
+    head_commit(root)  # the top of a checkout, with a commit
+    told = _git(
+        root,
+        "diff",
+        "--name-only",
+        "-z",
+        "--no-ext-diff",
+        "--no-textconv",
+        f"{commit}^{{commit}}",
+        "HEAD",
+        "--",
+        "scenarios",
+        "payloads",
+    )
+    if told is None:
+        raise EnvironmentProblemError(
+            f"cannot read the changes since {commit}: the checkout does not hold it"
+        )
+    return bool(told)

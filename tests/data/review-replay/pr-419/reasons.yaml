@@ -1,0 +1,32 @@
+pull_request: 419
+state: open
+entry: scenarios/vulnerabilities/cve-2025-5086-delmia-apriso-deserialization-rce
+first_commit: 44b2a6a0f8ce18e09b4b1fc852a2827e8456a86c
+reasons:
+- reviewer: laugiov
+  rule: other
+  quote: So on a vulnerable host the check does run code in the server process (in memory, no file written).
+    Please describe it that way instead of "no code execution / non-intrusive"
+  source: review
+  commit: 44b2a6a0f8ce18e09b4b1fc852a2827e8456a86c
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/419#pullrequestreview-6328989984
+- reviewer: laugiov
+  rule: target-declared
+  quote: please add a `targets` entry for the manual target `host.example.com`, so the sheet lists it
+    under "Targets to fill in".
+  source: review
+  commit: 44b2a6a0f8ce18e09b4b1fc852a2827e8456a86c
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/419#pullrequestreview-6328989984
+- reviewer: laugiov
+  rule: version-stated
+  quote: Please align the OpenAEV version in the description (">= 3.0.0") with `requires.openaev` (`>=3.261016.0`).
+  source: review
+  commit: 44b2a6a0f8ce18e09b4b1fc852a2827e8456a86c
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/419#pullrequestreview-6328989984
+- reviewer: laugiov
+  rule: other
+  quote: T1203 (Exploitation for Client Execution) does not fit a server-side SOAP deserialization; T1190
+    already covers it.
+  source: review
+  commit: 8d8cf8116661c5ac47a107f06b4e96fe064ab60d
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/419#pullrequestreview-6346791540

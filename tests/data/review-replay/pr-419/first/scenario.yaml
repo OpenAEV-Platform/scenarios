@@ -1,0 +1,49 @@
+schema_version: 1
+external_id: 7b2e4d19-3c6a-4f85-ad02-0f1e6c9b4a73
+version: 1.0.0
+status: VERIFIED
+name: DELMIA Apriso Unauthenticated .NET Deserialization RCE Detection (CVE-2025-5086) - FlexNetOperationsService SOAP probe
+description: |-
+  Detection-only probe for CVE-2025-5086, an unauthenticated .NET deserialization remote-code-execution flaw in Dassault Systemes DELMIA Apriso (Release 2020 through Release 2025), reachable on the SOAP endpoint FlexNetOperationsService.svc/Invoke. Maps to MITRE ATT&CK T1190 (Exploit Public-Facing Application) and T1203 (Exploitation for Client Execution — insecure deserialization). CISA KEV (added 2025-09-11), SSVC Act, EPSS ~0.97, CVSS v3.1 9.0 Critical; active exploitation reported.
+
+  The check runs an upstream Nuclei template (projectdiscovery/nuclei-templates, pinned to commit c277e456737590c4a5f81c51f208a027c78ab521) that sends a single POST SOAP Invoke request carrying a crafted deserialization gadget and matches on response content-type text/xml, HTTP status 500, and a ProjectDiscovery marker. This is a detection-only probe: the embedded gadget triggers a server error rather than code execution — it is non-intrusive, non-state-changing, and performs no out-of-band (OAST) interaction.
+
+  Prerequisites: requires the openaev_nuclei injector (CE). requires.openaev >= 3.0.0.
+
+  Target: replace the placeholder target with the FQDN or IP of your own authorized DELMIA Apriso host before running.
+severity: high
+category: vulnerability-exploitation
+main_focus: incident-response
+type: time-based
+platforms:
+- Generic
+threat:
+  cves:
+  - CVE-2025-5086
+  ttps:
+  - T1190
+  - T1203
+sources:
+- url: https://www.hacktron.ai/blog/posts/dassault-delmia-apriso-rce/
+  tlp: TLP:CLEAR
+  title: Hacktron AI - Dassault DELMIA Apriso RCE (CVE-2025-5086) technical analysis
+- url: https://www.3ds.com/vulnerability/advisories
+  tlp: TLP:CLEAR
+  title: Dassault Systemes Security Advisories
+- url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  tlp: TLP:CLEAR
+  title: CISA Known Exploited Vulnerabilities Catalog
+- url: https://nvd.nist.gov/vuln/detail/CVE-2025-5086
+  tlp: TLP:CLEAR
+  title: NVD - CVE-2025-5086
+- url: https://github.com/projectdiscovery/nuclei-templates/blob/c277e456737590c4a5f81c51f208a027c78ab521/http/cves/2025/CVE-2025-5086.yaml
+  tlp: TLP:CLEAR
+  title: ProjectDiscovery Nuclei template for CVE-2025-5086 (pinned commit)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_nuclei
+  executors: []
+payloads: []
+generated_by: 'scenario-publish pipeline (re-run after #421)'

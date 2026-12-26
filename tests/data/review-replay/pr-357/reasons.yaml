@@ -1,0 +1,6 @@
+pull_request: 357
+state: merged
+entry: scenarios/vulnerabilities/cve-2026-3055-netscaler-saml-idp-memory-overread
+first_commit: f7d04b0e296e96f1d0f4b1791fb9cfaba4430fb4
+merge_commit: ce2d333e4c1751df43709c57b9c18b69bc7767b8
+reasons: []

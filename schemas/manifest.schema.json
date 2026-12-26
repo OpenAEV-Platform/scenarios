@@ -5,6 +5,9 @@
   "description": "List of the items of one release on one channel, with the hash of every archive. Serialised in RFC 8785 canonical form.",
   "type": "object",
   "additionalProperties": false,
+  "dependentRequired": {
+    "release_mode": ["release_approver"]
+  },
   "required": [
     "schema_version",
     "repository",
@@ -59,6 +62,10 @@
     "release_approver": {
       "$ref": "#/$defs/github_login",
       "description": "Added by the release job after the release approval. Absent from the build output; required by the verifier in an approved manifest."
+    },
+    "release_mode": {
+      "enum": ["manual", "automatic"],
+      "description": "Added with release_approver: manual when a maintainer started the release, who is its approver; automatic when it was published on a code owner's merge, who is its approver. Absent from releases made before it. It informs: a reader never relies on it to accept or refuse a release."
     }
   },
   "$defs": {
@@ -412,6 +419,22 @@
               "uniqueItems": true,
               "items": {
                 "$ref": "#/$defs/github_login"
+              }
+            },
+            "mode": {
+              "description": "automatic when auto-merge merged the pull request, a new scenario of the agent that met every condition of docs/auto-merge.md, with no person: it then names no approver, and the release's approver is auto-merge's owner. Absent when people reviewed it.",
+              "const": "automatic"
+            }
+          },
+          "if": {
+            "required": [
+              "mode"
+            ]
+          },
+          "then": {
+            "properties": {
+              "approvers": {
+                "maxItems": 0
               }
             }
           }

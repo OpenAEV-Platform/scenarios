@@ -1,0 +1,26 @@
+pull_request: 409
+state: merged
+entry: scenarios/vulnerabilities/cve-2024-3273-dlink-dns-nas-command-injection
+first_commit: 1226fbf326e003114d713d761a11df21e765a8c1
+merge_commit: 5cd0bfadd88321990493daa325cf67e4473bb207
+reasons:
+- reviewer: laugiov
+  rule: target-declared
+  quote: please add a `targets` entry for the manual target `host.example.com`, so the sheet lists it
+    under "Targets to fill in".
+  source: review
+  commit: 1226fbf326e003114d713d761a11df21e765a8c1
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/409#pullrequestreview-6328988439
+- reviewer: laugiov
+  rule: version-stated
+  quote: Please align the OpenAEV version in the description (">= 1.11.0") with `requires.openaev` (`>=3.261016.0`).
+  source: review
+  commit: 1226fbf326e003114d713d761a11df21e765a8c1
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/409#pullrequestreview-6328988439
+- reviewer: laugiov
+  rule: outcome-promise
+  quote: 'Please drop "Scored on a DETECTION expectation (score 100)": with a manual target, a run records
+    no expectation result (see #422).'
+  source: review
+  commit: 1226fbf326e003114d713d761a11df21e765a8c1
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/409#pullrequestreview-6328988439

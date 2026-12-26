@@ -2,10 +2,11 @@
 # injector type, whether the contract needs an executor, and its platforms. A built-in contract
 # has the same identifier on every instance; the copy an export carries is never read for these
 # facts. Recorded from the platform's own definition of each contract; recorded again when the
-# targeted version changes. A scenario that uses another built-in contract needs it added here,
-# in identifier order. copy_sha256 is the SHA-256 of the canonical form (RFC 8785) of the
-# contract's normalised copy, as the platform exports it: an instance that lacks the contract
-# builds it from the copy, so a scenario must carry this one.
+# targeted version changes. A scenario that uses another built-in contract needs it added here
+# first, in identifier order: the publish workflow reads this file on the default branch.
+# copy_sha256 is the SHA-256 of the canonical form (RFC 8785) of the contract's normalised copy,
+# as the platform exports it: an instance that lacks the contract builds it from the copy, so a
+# scenario must carry this one.
 platform_version: 3.261016.0
 contracts:
   - id: 2790bd39-37d4-4e39-be7e-53f3ca783f86
@@ -62,6 +63,12 @@ contracts:
     needs_executor: false
     platforms: []
     copy_sha256: 6dc0d7741d219891665ad2ec6d3f15edc8a1ff5e7f0530cfc1376863760471d7
+  - id: c3a1f5d2-7e4b-4a8c-9f61-2d5b8e0a7c34
+    name: Nmap - SYN Scan with service/version detection
+    injector_type: openaev_nmap
+    needs_executor: false
+    platforms: []
+    copy_sha256: 348e1c0c325231a10bbb8f8ab946baa30cc027e601c91ff3db6c848512514f18
   - id: faf73809-1128-4192-aa90-a08828f8ace5
     name: Shodan - Domain discovery
     injector_type: openaev_shodan

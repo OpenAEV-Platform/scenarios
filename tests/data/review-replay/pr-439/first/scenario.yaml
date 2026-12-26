@@ -1,0 +1,53 @@
+schema_version: 1
+external_id: 4f2a9c71-8e3d-4b6a-9f15-2d7c0e8b3a64
+version: 1.0.0
+status: VERIFIED
+name: WinRAR Archive Path-Traversal to Startup Folder - Inert Marker Emulation (CVE-2025-8088)
+description: |-
+  CVE-2025-8088 is a path-traversal flaw in WinRAR for Windows (7.12 and earlier) listed in the CISA Known Exploited Vulnerabilities catalog and linked to ransomware campaigns: a crafted archive, delivered as a spearphishing attachment (T1566.001) and opened by the user (T1204.002), writes a file outside the chosen extraction folder, typically into the Startup folder (T1547.001) so it runs at the next logon.
+
+  This scenario emulates that outcome safely on a Windows endpoint running an OpenAEV execution agent: it writes an inert plain-text marker into the Startup folder through a relative path that climbs out of a temporary extraction folder, then a mandatory cleanup deletes the marker and the temporary folder. No executable, script or shortcut is written, no registry key is changed, and no network connection is made. The expected outcome is that endpoint security detects (and ideally blocks) the unexpected write into the Startup folder.
+
+  Target: replace the placeholder target with an asset group of your own authorized Windows endpoints that run an OpenAEV execution agent.
+
+  Prerequisites: OpenAEV >= 1.x (Community Edition), injector openaev_implant, executor openaev_agent on Windows (PowerShell).
+severity: high
+category: vulnerability-exploitation
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  cves:
+  - CVE-2025-8088
+  ttps:
+  - T1566.001
+  - T1204.002
+  - T1547.001
+sources:
+- url: https://nvd.nist.gov/vuln/detail/CVE-2025-8088
+  tlp: TLP:CLEAR
+  title: NVD - CVE-2025-8088
+- url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  tlp: TLP:CLEAR
+  title: CISA Known Exploited Vulnerabilities Catalog
+- url: https://www.welivesecurity.com/en/eset-research/update-winrar-tools-now-romcom-and-others-exploiting-zero-day-vulnerability/
+  tlp: TLP:CLEAR
+  title: ESET Research - RomCom and others exploiting WinRAR zero-day vulnerability CVE-2025-8088
+- url: https://github.com/cisagov/vulnrichment/blob/develop/2025/8xxx/CVE-2025-8088.json
+  tlp: TLP:CLEAR
+  title: CISA Vulnrichment - CVE-2025-8088 SSVC record
+- url: https://api.first.org/data/v1/epss?cve=CVE-2025-8088
+  tlp: TLP:CLEAR
+  title: FIRST EPSS - CVE-2025-8088
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors: []
+payloads:
+- id: 7139c8aa-b459-58cd-83bb-76adc0036769
+  version: 1.0.0
+  sha256: 9ff130b37e86d264f5ee1a77ebc33904de184bf558c4c9c4261003d1c8fce416
+generated_by: scenario-publish pipeline

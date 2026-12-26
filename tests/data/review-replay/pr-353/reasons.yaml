@@ -1,0 +1,39 @@
+pull_request: 353
+state: merged
+entry: scenarios/vulnerabilities/cve-2025-55182-react-server-components-rce
+first_commit: 488541ac1c82bff554932f3d6fd4cfd904e4fa09
+merge_commit: 06e1f0d8545d9444cf917dd6c643528b102905f0
+reasons:
+- reviewer: laugiov
+  rule: other
+  quote: It says the check relies on an out-of-band (interactsh) callback and needs outbound access to
+    it. The template has no interactsh request
+  source: review
+  commit: c6837af7fc325c3969b2d016bf5eb90e3b72ca99
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/353#pullrequestreview-6284515825
+- reviewer: laugiov
+  rule: other
+  quote: 'It doesn''t say that the probe runs a command on a vulnerable target: `echo $((a*b))` through
+    `execSync`'
+  source: review
+  commit: c6837af7fc325c3969b2d016bf5eb90e3b72ca99
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/353#pullrequestreview-6284515825
+- reviewer: Seb-MIGUEL
+  rule: target-declared
+  quote: '`scenario.yaml` now has a `targets` entry (`react-server-components-apps`) that names the manual
+    target `host.example.com` to replace'
+  source: review_comment
+  commit: c6837af7fc325c3969b2d016bf5eb90e3b72ca99
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/353#discussion_r4888542838
+- reviewer: Seb-MIGUEL
+  rule: placeholder
+  quote: The unwired `{{TARGET_HOST}}` placeholder is gone.
+  source: review_comment
+  commit: c6837af7fc325c3969b2d016bf5eb90e3b72ca99
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/353#discussion_r4888542838
+- reviewer: Seb-MIGUEL
+  rule: version-stated
+  quote: the prerequisite now reads OpenAEV >=3.261016.0, as `requires.openaev` declares
+  source: review_comment
+  commit: c6837af7fc325c3969b2d016bf5eb90e3b72ca99
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/353#discussion_r4888543410

@@ -15,9 +15,11 @@ the publication.
   name, the latest the workflow published, and restore its pointer from it with
   `scenario-tools channel pointer` before releasing again. Never delete or replace a release.
 - **Approvals.** The job names the entry and its pull request.
-  - An entry whose last change was not approved is said (`REL-002`) and does not stop the
-    release. Never list a pull request in `policy/data/merged-before-review.yaml` to silence it:
-    that list holds only the pull requests merged before reviews were required.
+  - A released version whose last change was not approved is said (`REL-002`) and does not
+    stop the release. A new version without a valid approval stops it (`REL-004`): see
+    [A scenario is blocked](#a-scenario-is-blocked). Never list a pull request in
+    `policy/data/merged-before-review.yaml` to silence either: that list holds only the pull
+    requests merged before reviews were required.
   - An entry last changed by a commit pushed straight to the default branch, or merged otherwise
     than squashed, or a pull request or review whose account was deleted: change the entry again
     through a reviewed pull request.
@@ -47,6 +49,77 @@ the publication.
   A publication stopped while its files were uploaded can leave a draft release: delete the
   draft, which no one could read, before releasing again. The pointer changed while the run
   ran: someone wrote on `channels`; find who, then release again.
+
+## The automatic release
+
+Once `policy/data/release-automation.yaml` says `enabled: true`, a code owner's merge that
+changes `scenarios/` or `payloads/` publishes on `edge` within minutes (see
+[`releases.md`](releases.md#how-a-release-is-built)).
+
+- **Pause,** at once, by any owner: disable the **Release** workflow in the Actions tab. Merges
+  go on; nothing is published, and no run can be started by hand. Enable it again to resume:
+  the next merge of a code owner publishes everything merged meanwhile, or start a run by hand.
+- **Stop,** for good: a pull request sets `enabled: false`. A run started by hand still
+  publishes.
+- **Before switching it on,** or to see what the next release will hold back, list the new
+  versions without a valid approval, against the channel's last release:
+
+  ```bash
+  git switch main && git pull --ff-only
+  work=$(mktemp -d)
+  release=$(gh api "repos/OpenAEV-Platform/scenarios/contents/edge.json?ref=channels" \
+    --jq .content | base64 -d | jq -r .release)
+  gh release download "$release" --repo OpenAEV-Platform/scenarios \
+    --pattern manifest.json --dir "$work"
+  GITHUB_TOKEN=$(gh auth token) MEMBERS_TOKEN=$(gh auth token) \
+    uv run --frozen scenario-tools approvals --repo . --out "$work/approvals.json" \
+    --pending "$work/manifest.json"
+  ```
+
+  Run it with a token that reads the organisation's members (`read:org`); it refuses a
+  checkout with changes that are not committed. It lists each such version (`REL-004`), and
+  exits 1 when there is one: switch on only when it lists none. It checks the approvals only: a
+  new payload version (`REL-005`) or an entry that fails its checks is found by the first run,
+  which alerts.
+
+### A release alert
+
+A failed automatic run opens an issue labelled `release-alert`, or comments on the one open,
+assigned to the three owners. Open the run it links: the failed job and its findings say why,
+as [A release build fails](#a-release-build-fails) explains. Fix it, then publish with a run
+started by hand, or with the next merge. Close the issue once a release is out.
+
+A run whose commit is no longer the head of the default branch raises no alert: the run of
+the head publishes it.
+
+- **`REL-006`:** the merge was made by one who is not a code owner, a bot included, nor the
+  release app while auto-merge is on. Nothing is wrong with what was merged: a code owner starts a run by hand, or the next merge of a code
+  owner publishes it.
+- **`REL-005`:** a new payload version waits for a release started by hand, which publishes it.
+
+### A scenario is blocked
+
+`REL-004`: a new version of a scenario has no valid approval, so no release publishes it, and
+every other scenario waits with it. Its pull request was merged without a valid approval: one
+by a code owner, on its last commit, who wrote or committed none of its commits.
+
+1. Review the scenario as merged.
+2. Open a pull request that changes it, even by its changelog only, with a new version.
+3. Another code owner approves it on its last commit; merge it. The release publishes it.
+
+If it must not be published, revert its pull request through a reviewed one: no release holds
+that version, so nothing needs withdrawing.
+
+### Withdrawing a scenario fast
+
+A withdrawal (see [A scenario must be withdrawn](#a-scenario-must-be-withdrawn)) is a new
+version: a code owner who wrote none of it approves its pull request on its last commit, then
+it is merged. The
+automatic release publishes it within minutes; with it stopped, start a run by hand at once;
+with it paused, enable it first. A version blocked elsewhere (`REL-004`) holds the withdrawal
+back too: approve it, or withdraw it in the same pull request. A platform learns it at its
+collector's next read: within the hour for a platform that reads `edge` hourly, never for one
+whose collector does not run.
 
 ## A pull request is refused by mistake
 

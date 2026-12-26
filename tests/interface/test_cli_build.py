@@ -67,12 +67,17 @@ def _approvals(tmp_path: Path, approvers: list[str] | None = None) -> Path:
 
 
 def _build(
-    root: Path, approvals: Path, out: Path, previous: str = "none", channel: str = "edge"
+    root: Path,
+    approvals: Path,
+    out: Path,
+    previous: str = "none",
+    channel: str = "edge",
+    *flags: str,
 ) -> Any:
     return CliRunner().invoke(
         main,
         ["--format", "json", "build", "--repo", str(root), "--previous-release", previous,
-         "--channel", channel, "--approvals", str(approvals), "--out", str(out)],
+         "--channel", channel, "--approvals", str(approvals), "--out", str(out), *flags],
     )  # fmt: skip
 
 
@@ -163,6 +168,34 @@ def test_an_entry_without_an_approver_is_said_and_built(
     findings = json.loads(result.output)["findings"]
     assert [(f["code"], f["severity"]) for f in findings] == [("REL-002", "info")]
     assert (out / "manifest.json").is_file()
+
+
+def test_a_new_entry_without_an_approver_is_not_built_when_approvals_are_required(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _repository(tmp_path, monkeypatch)
+    out = tmp_path / "release"
+
+    result = _build(root, _approvals(tmp_path, []), out, "none", "edge", "--new-approvals-required")
+
+    assert result.exit_code == 1, result.output
+    findings = json.loads(result.output)["findings"]
+    assert [(f["code"], f["severity"]) for f in findings] == [("REL-004", "blocking")]
+    assert not out.exists()
+
+
+def test_a_first_release_holds_its_payloads_when_payloads_are_held(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _repository(tmp_path, monkeypatch, "payloads")
+    out = tmp_path / "release"
+
+    result = _build(root, _approvals(tmp_path), out, "none", "edge", "--hold-new-payloads")
+
+    codes = {f["code"] for f in json.loads(result.output)["findings"]}
+    assert result.exit_code == 1, result.output
+    assert codes == {"REL-005"}
+    assert not out.exists()
 
 
 def test_a_pull_request_listed_as_merged_before_review_needs_no_approver(

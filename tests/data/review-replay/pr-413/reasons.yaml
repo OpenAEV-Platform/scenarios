@@ -1,0 +1,19 @@
+pull_request: 413
+state: merged
+entry: scenarios/vulnerabilities/cve-2026-63030-wordpress-core-rest-batch-route-confusion
+first_commit: b9676614616a1c9dcd6b1ee14c33d063b5f71942
+merge_commit: af6fd64a863d042fa25e7722145b313322b0f99b
+reasons:
+- reviewer: laugiov
+  rule: target-declared
+  quote: please add a `targets` entry for the manual target `host.example.com`, so the sheet lists it
+    under "Targets to fill in".
+  source: review
+  commit: b9676614616a1c9dcd6b1ee14c33d063b5f71942
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/413#pullrequestreview-6328989028
+- reviewer: laugiov
+  rule: version-stated
+  quote: Please align the OpenAEV version in the description (">=1.18") with `requires.openaev` (`>=3.261016.0`).
+  source: review
+  commit: b9676614616a1c9dcd6b1ee14c33d063b5f71942
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/413#pullrequestreview-6328989028

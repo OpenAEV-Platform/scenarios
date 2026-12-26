@@ -1,0 +1,24 @@
+pull_request: 336
+state: closed
+entry: scenarios/vulnerabilities/cve-2024-3400-exploitation-attempt
+first_commit: 6d1f7362497089dd65ff1283813cd8f6a5b1d002
+reasons:
+- reviewer: laugiov
+  rule: other
+  quote: There is no path or header specific to CVE-2024-3400, although the descriptions say so. As it
+    is, the scenario does not test the detection of this exploit.
+  source: review
+  commit: cb952272b213f9babb2538cecc0b07ec7666626a
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/336#pullrequestreview-5737049902
+- reviewer: laugiov
+  rule: other
+  quote: Both injects have the same title
+  source: review
+  commit: cb952272b213f9babb2538cecc0b07ec7666626a
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/336#pullrequestreview-5737049902
+- reviewer: laugiov
+  rule: other
+  quote: The first inject expects `VULNERABILITY`, which this contract does not list
+  source: review
+  commit: cb952272b213f9babb2538cecc0b07ec7666626a
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/336#pullrequestreview-5737049902

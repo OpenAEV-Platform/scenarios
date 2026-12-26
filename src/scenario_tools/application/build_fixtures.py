@@ -96,7 +96,9 @@ class FixtureBuilder:
         ]
         files = {
             MANIFEST: fixture_manifest(
-                [item for item, _ in items], release_approver="fixture-release-approver"
+                [item for item, _ in items],
+                release_approver="fixture-release-approver",
+                release_mode="manual",
             ),
             **{str(item["archive"]["name"]): archive for item, archive in items},
             **fixture_carried(),

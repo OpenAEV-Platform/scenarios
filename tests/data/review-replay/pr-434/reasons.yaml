@@ -1,0 +1,35 @@
+pull_request: 434
+state: open
+entry: scenarios/vulnerabilities/cve-2026-123039-check-point-gaia-dynamiccli-root-socket-exposure
+first_commit: 9bcc04373e163ab590996719ec9c06b996884ebe
+reasons:
+- reviewer: laugiov
+  rule: other
+  quote: please list the executor in `requires.executors`
+  source: review
+  commit: 9bcc04373e163ab590996719ec9c06b996884ebe
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/434#pullrequestreview-6339412502
+- reviewer: laugiov
+  rule: other
+  quote: add a `targets` entry for the asset group of Gaia hosts to bind
+  source: review
+  commit: 9bcc04373e163ab590996719ec9c06b996884ebe
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/434#pullrequestreview-6339412502
+- reviewer: laugiov
+  rule: placeholder
+  quote: The description holds a placeholder `TARGET_GAIA_ASSET_GROUP` that doesn't exist
+  source: review
+  commit: 9bcc04373e163ab590996719ec9c06b996884ebe
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/434#pullrequestreview-6339412502
+- reviewer: laugiov
+  rule: version-stated
+  quote: a raw `requires {...}` block with "openaev >=1.18"
+  source: review
+  commit: 9bcc04373e163ab590996719ec9c06b996884ebe
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/434#pullrequestreview-6339412502
+- reviewer: laugiov
+  rule: other
+  quote: and "Human validation and CI remain required"
+  source: review
+  commit: 9bcc04373e163ab590996719ec9c06b996884ebe
+  url: https://github.com/OpenAEV-Platform/scenarios/pull/434#pullrequestreview-6339412502
