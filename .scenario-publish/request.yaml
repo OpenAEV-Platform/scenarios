@@ -1,0 +1,36 @@
+mode: new
+external_id: 6b2d8e41-5c73-4a19-9f8e-7d104a3c62b5
+domain: vulnerabilities
+slug: cve-2026-159651-anacron-supply-chain-backdoor
+issue: 608
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-159651
+  ttps:
+    - T1195.002
+    - T1027
+sources:
+  - url: https://www.bleepingcomputer.com/news/security/google-finds-year-old-anacron-backdoor-affecting-debian-ubuntu-kali-linux/
+    tlp: "TLP:CLEAR"
+    title: "Google finds year-old Anacron backdoor affecting Debian, Ubuntu, Kali Linux"
+  - url: https://salsa.debian.org/debian/anacron/-/commit/2ae4c0027845700e4ac8a9031c1804a0b318c8eb
+    tlp: "TLP:CLEAR"
+    title: "Debian Salsa: the anacron commit that introduced the backdoored code"
+  - url: https://salsa.debian.org/debian/anacron/-/commit/1a02eb9a1b1adfa23c789dfcfadab5324d498ad7
+    tlp: "TLP:CLEAR"
+    title: "Debian Salsa: the commit reverting the backdoor in anacron 2.3-53.1"
+  - url: https://metadata.ftp-master.debian.org/changelogs//main/a/anacron/anacron_2.3-53.1_changelog
+    tlp: "TLP:CLEAR"
+    title: "Debian changelog for anacron 2.3-53.1"
+  - url: https://pkg.kali.org/news/733449/anacron-23-531-imported-into-kali-rolling/
+    tlp: "TLP:CLEAR"
+    title: "Kali package news: anacron 2.3-53.1 imported into kali-rolling"
+  - url: https://www.cve.org/CVERecord?id=CVE-2026-159651
+    tlp: "TLP:CLEAR"
+    title: "CVE record for CVE-2026-159651"
+targets:
+  - placeholder: linux-endpoints
+    description: "The Linux endpoints the two checks run on: select the asset group of machines you are authorized to run them on, in place of the example target."
+executors:
+  - openaev
