@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference = 'Continue'\n$marker = Join-Path $env:TEMP 'service-desk-staged-script.ps1.marker'\n$stamp = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')\ntry {\n    Set-Content -LiteralPath $marker -Value ('staged-script-execution marker ' + $stamp) -Encoding ASCII -Force -ErrorAction Stop\n} catch {\n    Write-Output ('[*] status=BLOCKED stage=write path=' + $marker + ' reason=' + $_.Exception.GetType().Name)\n    exit 0\n}\nif (-not (Test-Path -LiteralPath $marker)) {\n    Write-Output ('[*] status=BLOCKED stage=write path=' + $marker)\n    exit 0\n}\ntry {\n    $line = Get-Content -LiteralPath $marker -TotalCount 1 -ErrorAction Stop\n} catch {\n    Write-Output ('[*] status=BLOCKED stage=read path=' + $marker + ' reason=' + $_.Exception.GetType().Name)\n    exit 0\n}\nif ([string]::IsNullOrEmpty($line)) {\n    Write-Output ('[*] status=BLOCKED stage=read path=' + $marker)\n    exit 0\n}\nWrite-Output ('[*] staged-script-marker written: ' + $marker)\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1059.001"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'Continue'\n$marker = Join-Path $env:TEMP 'service-desk-staged-script.ps1.marker'\nif (Test-Path -LiteralPath $marker) {\n    Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue\n}\n$residual = 0\nif (Test-Path -LiteralPath $marker) { $residual = 1 }\nWrite-Output ('[*] residual artifacts: ' + $residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates a staged PowerShell script run on a Windows endpoint after a web application process spawns a command shell. The script writes a short plain-text marker file at %TEMP%\\service-desk-staged-script.ps1.marker, reads its first line back and prints one status line carrying the full path. Covers ATT&CK T1059.001. The marker file it creates is removed by the cleanup command.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "6aafaa46-9d25-5f18-ab50-1cd6493a9375",
+  "payload_name": "Staged PowerShell script run from a web app folder",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
