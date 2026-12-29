@@ -1,0 +1,24 @@
+mode: new
+external_id: 5d2a7f14-8c63-4b9e-a0f7-2e1b6c9d3845
+domain: intrusion-sets
+slug: caravancrawler-perimeter-exposure-sweep
+issue: 612
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2024-24919
+    - CVE-2021-34473
+  intrusion_sets:
+    - CaravanCrawler
+  ttps:
+    - T1595.002
+    - T1596.005
+    - T1190
+    - T1046
+sources:
+  - url: https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/
+    tlp: "TLP:CLEAR"
+    title: "CaravanCrawler: AI Agents Break Into Systems Across Uzbekistan in 16 Hours"
+targets:
+  - placeholder: perimeter-host
+    description: "The FQDN or IP address of the perimeter host you are authorized to check - the remote-access gateway for inject 1, the mail server for inject 2 - in place of the manual target host.example.com carried by each inject."
