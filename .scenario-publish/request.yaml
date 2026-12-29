@@ -1,0 +1,29 @@
+mode: new
+external_id: 6b2f4d91-7c38-4a5e-9f02-3d8c1a6e5b74
+domain: techniques
+slug: service-desk-renderer-spawned-powershell-and-self-cleanup
+issue: 613
+generated_by: "scenario-publish pipeline"
+threat:
+  ttps:
+    - T1190
+    - T1059.001
+    - T1070.004
+sources:
+  - url: https://www.huntress.com/blog/halo2shell-halopsa
+    tlp: "TLP:CLEAR"
+    title: "Public Halo2Shell exploit gives unauthenticated attackers SYSTEM access on HaloPSA servers (Huntress)"
+  - url: https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306
+    tlp: "TLP:CLEAR"
+    title: "Halo Service Solutions incident notice: /api/tickets zero-day and WAF rules"
+  - url: https://status.haloservicesolutions.com/
+    tlp: "TLP:CLEAR"
+    title: "Halo Service Solutions status page: hosted clients taken offline"
+  - url: https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains
+    tlp: "TLP:CLEAR"
+    title: "N-able disables cloud services following disclosure of Able2Shell exploit chains (Huntress)"
+targets:
+  - placeholder: windows-endpoints
+    description: "The Windows endpoints, each running an agent, that both injects run on. Attach them to the scenario as an asset group before you run it; the entry ships with no target of its own."
+executors:
+  - openaev
