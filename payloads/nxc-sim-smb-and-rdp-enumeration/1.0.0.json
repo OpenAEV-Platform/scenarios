@@ -1,0 +1,118 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $wd=Join-Path $env:TEMP 'oaev-scattered-sim'; New-Item -ItemType Directory -Force -Path $wd | Out-Null; $log=Join-Path $wd 'nxc-enum.log'; $t='#{smb_rdp_target}'; if([string]::IsNullOrWhiteSpace($t) -or $t -eq 'PLACEHOLDER_SMB_RDP_TARGET'){ Write-Output 'NXC_ENUM=scope not set, skipped'; Set-Content -LiteralPath $log -Value 'scope not set, skipped' -Encoding ascii; exit 0 }; $allow=@('#{allowed_targets}') -join ','; $allowList=($allow -split '[,; ]+') | Where-Object { $_ -ne '' -and $_ -ne 'PLACEHOLDER_ALLOWED_TARGETS' }; if($allowList.Count -eq 0 -or ($allowList -notcontains $t)){ Write-Output ('NXC_ENUM=target not in allowlist, skipped target=' + $t); Set-Content -LiteralPath $log -Value ('target not in allowlist, skipped: ' + $t) -Encoding ascii; exit 0 }; Write-Output ('[*] netexec/nxc SMB+RDP enumeration emulation (INERT: no auth, no creds, no session, no file copy, no remote exec) target=' + $t); $out=New-Object System.Collections.Generic.List[string]; $smb=Test-NetConnection -ComputerName $t -Port 445 -WarningAction SilentlyContinue; $rdp=Test-NetConnection -ComputerName $t -Port 3389 -WarningAction SilentlyContinue; $smbUp=[bool]$smb.TcpTestSucceeded; $rdpUp=[bool]$rdp.TcpTestSucceeded; $out.Add('SMB_445_REACHABLE=' + $smbUp); $out.Add('RDP_3389_REACHABLE=' + $rdpUp); if($smbUp){ Write-Output ('SMB         ' + $t + ':445  [*] enumerating (null-session, read-only telemetry)'); $out.Add('NXC_SMB_HOST=' + $t); $out.Add('NXC_SMB_SIGNING=emulated:unknown'); foreach($s in @('ADMIN$','C$','IPC$','NETLOGON','SYSVOL')){ $out.Add('NXC_SHARE=' + $s + ' perms=READ') } }; if($rdpUp){ Write-Output ('RDP         ' + $t + ':3389 [*] service reachable (no session established)'); $out.Add('NXC_RDP_HOST=' + $t) }; $out | ForEach-Object { Write-Output $_ }; Set-Content -LiteralPath $log -Value $out -Encoding ascii; exit 0",
+  "command_executor": "psh",
+  "payload_arguments": [
+    {
+      "default_value": "PLACEHOLDER_SMB_RDP_TARGET",
+      "description": "SMB/RDP target host handed in by the preceding nmap port finding (SMB 445 / RDP 3389 open). Must also appear in allowed_targets or the step skips.",
+      "key": "smb_rdp_target",
+      "type": "text"
+    },
+    {
+      "default_value": "PLACEHOLDER_ALLOWED_TARGETS",
+      "description": "Comma/space-separated allowlist of lab targets this step may touch. Until set, the step logs 'scope not set, skipped' and makes no connection.",
+      "key": "allowed_targets",
+      "type": "text"
+    }
+  ],
+  "payload_attack_patterns": [
+    "T1021.002"
+  ],
+  "payload_cleanup_command": "$wd=Join-Path $env:TEMP 'oaev-scattered-sim'; Remove-Item -LiteralPath (Join-Path $wd 'nxc-enum.log') -Force -ErrorAction SilentlyContinue; Write-Output '[*] Cleanup: nxc-enum.log removed'",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "TLP:CLEAR. Emulates netexec/nxc SMB and RDP enumeration telemetry in a chained intrusion grounded on CISA/FBI AA23-320A (T1021.002 SMB/Windows Admin Shares, T1021.001 Remote Desktop Protocol, T1135 Network Share Discovery). Chained step: it consumes a port finding (SMB 445 or RDP 3389 open) from the preceding Nmap step and works on the one host handed to it. Two mandatory text arguments: smb_rdp_target (default PLACEHOLDER_SMB_RDP_TARGET) and allowed_targets (comma- or space-separated allowlist, default PLACEHOLDER_ALLOWED_TARGETS). While either still holds its placeholder the step writes 'scope not set, skipped' and exits 0; a target absent from the allowlist writes 'target not in allowlist, skipped' and exits 0. With a host on the allowlist it runs Test-NetConnection against TCP 445 and TCP 3389 and prints SMB_445_REACHABLE and RDP_3389_REACHABLE, then emits enumeration telemetry lines the command composes itself: NXC_SMB_HOST, NXC_SMB_SIGNING and five NXC_SHARE lines (ADMIN$, C$, IPC$, NETLOGON, SYSVOL) when 445 answers, and NXC_RDP_HOST when 3389 answers. The share and signing values are fixed strings held in the command text, and they feed computer, share and text findings. Every line is written to %TEMP%\\oaev-scattered-sim\\nxc-enum.log, which the cleanup removes. ATT&CK note: T1021.001 and T1135 are absent from this tenant, so the action is linked to the present sibling T1021.002.",
+  "payload_domains": [
+    {
+      "domain_color": "#009933",
+      "domain_name": "Network"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "NDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "482365a6-5307-547b-ab7d-3f388737adbe",
+  "payload_name": "NXC-SIM - SMB and RDP enumeration",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "text_4",
+          "contract_output_element_name": "Text",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "text",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "((?:RDP_3389|SMB_445)_REACHABLE=\\w+)",
+          "contract_output_element_type": "text"
+        },
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "computer_3",
+          "contract_output_element_name": "Computer",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "hostname",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "NXC_RDP_HOST=([^\r\n]+)",
+          "contract_output_element_type": "computer"
+        },
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "share",
+          "contract_output_element_name": "Share",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "permissions",
+              "regex_group_index_values": "$2$"
+            },
+            {
+              "regex_group_field": "share_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "NXC_SHARE=(\\S+) perms=(\\w+)",
+          "contract_output_element_type": "share"
+        },
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "computer_2",
+          "contract_output_element_name": "Computer",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "hostname",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "NXC_SMB_HOST=([^\r\n]+)",
+          "contract_output_element_type": "computer"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
