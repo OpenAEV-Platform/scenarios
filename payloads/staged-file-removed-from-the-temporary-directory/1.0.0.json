@@ -1,0 +1,27 @@
+{
+  "command_content": "$ErrorActionPreference = 'Continue'\n$staged = Join-Path $env:TEMP 'service-desk-staged-artifact.tmp'\n$stamp = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')\ntry {\n    Set-Content -LiteralPath $staged -Value ('staged artifact ' + $stamp) -Encoding ASCII -Force -ErrorAction Stop\n} catch {\n    Write-Output ('[*] status=BLOCKED stage=stage path=' + $staged + ' reason=' + $_.Exception.GetType().Name)\n    exit 0\n}\nif (-not (Test-Path -LiteralPath $staged)) {\n    Write-Output ('[*] status=BLOCKED stage=stage path=' + $staged)\n    exit 0\n}\nRemove-Item -LiteralPath $staged -Force -ErrorAction SilentlyContinue\nif (Test-Path -LiteralPath $staged) {\n    Write-Output ('[*] status=BLOCKED stage=delete path=' + $staged)\n    exit 0\n}\nWrite-Output ('[*] staged-artifact deleted: ' + $staged)\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1070.004"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'Continue'\n$staged = Join-Path $env:TEMP 'service-desk-staged-artifact.tmp'\nif (Test-Path -LiteralPath $staged) {\n    Remove-Item -LiteralPath $staged -Force -ErrorAction SilentlyContinue\n}\n$residual = 0\nif (Test-Path -LiteralPath $staged) { $residual = 1 }\nWrite-Output ('[*] residual artifacts: ' + $residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the stage in which an intrusion removes the files it staged on a Windows server. The command places a short plain-text file at %TEMP%\\service-desk-staged-artifact.tmp, removes it with Remove-Item and prints one status line carrying the full path. Covers ATT&CK T1070.004. The path is built on the endpoint with Join-Path over the temporary directory of the account the agent runs as.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION"
+  ],
+  "payload_external_id": "28594f08-3005-5907-8902-632938dfa34f",
+  "payload_name": "Staged file removed from the temporary directory",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

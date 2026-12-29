@@ -1,0 +1,59 @@
+schema_version: 1
+external_id: 6b2f4d91-7c38-4a5e-9f02-3d8c1a6e5b74
+version: 1.0.0
+status: VERIFIED
+name: Service-Desk Server Exploitation Aftermath - Renderer-Spawned PowerShell and Self-Cleanup (Windows)
+description: |-
+  Public reporting of December 2026 describes an exploit chain against self-hosted service-desk servers in which an anonymous web request ends in code execution on the server: the application's bundled HTML-to-image renderer is driven to spawn a command shell, that shell runs a PowerShell script staged on disk, and the intrusion then deletes the files it staged. The observed process tree is the web worker process, then the renderer, then the command shell, then PowerShell.
+
+  This scenario covers the two endpoint stages of that chain, in order, on a Windows host running an agent:
+
+  1. Staged PowerShell script execution (T1059.001). The script writes a short plain-text marker file under the temporary directory, reads its first line back and prints one status line carrying the full path.
+
+  2. File deletion from PowerShell (T1070.004). The step places a file under the temporary directory, then removes it with Remove-Item, as the intrusion removes its staged files.
+
+  Side effects and cleanup: each step creates one file under the temporary directory of the account the agent runs as, named service-desk-staged-script.ps1.marker for step 1 and service-desk-staged-artifact.tmp for step 2. Step 1's file is removed by its cleanup command; step 2 removes its own file as part of the behaviour it replays, and its cleanup command re-checks the path and prints the residual count. Both steps print a status line to standard output.
+
+  Target: both steps run through the agent on Windows endpoints. Before running the scenario, attach the asset group of Windows endpoints with an agent that you want the checks to run on.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  ttps:
+  - T1190
+  - T1059.001
+  - T1070.004
+sources:
+- url: https://www.huntress.com/blog/halo2shell-halopsa
+  tlp: TLP:CLEAR
+  title: Public Halo2Shell exploit gives unauthenticated attackers SYSTEM access on HaloPSA servers (Huntress)
+- url: https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306
+  tlp: TLP:CLEAR
+  title: 'Halo Service Solutions incident notice: /api/tickets zero-day and WAF rules'
+- url: https://status.haloservicesolutions.com/
+  tlp: TLP:CLEAR
+  title: 'Halo Service Solutions status page: hosted clients taken offline'
+- url: https://www.huntress.com/blog/n-able-disables-cloud-services-following-disclosure-of-able2shell-exploit-chains
+  tlp: TLP:CLEAR
+  title: N-able disables cloud services following disclosure of Able2Shell exploit chains (Huntress)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 28594f08-3005-5907-8902-632938dfa34f
+  version: 1.0.0
+  sha256: 0b1900c5a592423370f0ca65b46b721fcf8dd1b5d7b36442891fcb3c1076d414
+- id: 6aafaa46-9d25-5f18-ab50-1cd6493a9375
+  version: 1.0.0
+  sha256: 9562271a0659a9c71d9d4f1aecd56ed01e29de726ade52d04b6a09c29b9f6894
+targets:
+- placeholder: windows-endpoints
+  description: The Windows endpoints, each running an agent, that both injects run on. Attach them to the scenario as an asset group before you run it; the entry ships with no target of its own.
+generated_by: scenario-publish pipeline
