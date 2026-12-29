@@ -4,11 +4,11 @@
   "payload_attack_patterns": [
     "T1012",
     "T1057",
-    "T1204.002"
+    "T1219"
   ],
   "payload_cleanup_command": "$root=Join-Path $env:TEMP 'oaev-scattered-sim'; Remove-Item -LiteralPath (Join-Path $root 'sig2-rmm') -Recurse -Force -ErrorAction SilentlyContinue; if((Test-Path -LiteralPath $root) -and -not (Get-ChildItem -LiteralPath $root -Force -ErrorAction SilentlyContinue)){ Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue }; Write-Output '[*] Cleanup SS-SIG-2: sig2-rmm folder and its .oaevsim markers removed'",
   "payload_cleanup_executor": "psh",
-  "payload_description": "TLP:CLEAR. Emulates the discovery and staging phase of remote-access software and tunnelling abuse, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1219 Remote Access Tools, T1204 User Execution, T1090 Proxy. The command takes an inventory of 11 remote-access and tunnel tools named in the advisory, from three sources: the process list via Get-Process, the DisplayName values of the Uninstall keys under HKLM and HKCU, and the top-level folder names under Program Files, Program Files (x86), ProgramData and LocalAppData. It prints one text finding per tool, RMM_INVENTORY:<Tool>=FOUND via process+uninstall-key+install-path or RMM_INVENTORY:<Tool>=NOT_FOUND, and the total as RMM_TOOLS_FOUND. It then writes five plain-text marker files with the .oaevsim extension (anydesk-portable, screenconnect-client-setup, splashtop-streamer-portable, ngrok-tunnel-config, tailscale-portable) under %TEMP%\\oaev-scattered-sim\\sig2-rmm, each holding one label line. Cleanup removes the sig2-rmm folder with its markers, and the namespace folder when it is empty. ATT&CK note: T1219, T1204 (parent) and T1090 are absent from this tenant; linked patterns are T1204.002, T1057 Process Discovery and T1012 Query Registry, the behaviours the inventory performs. Needs a live openaev_implant execution agent.",
+  "payload_description": "TLP:CLEAR. Emulates the discovery and staging phase of remote-access software and tunnelling abuse, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1219 Remote Access Tools, T1057 Process Discovery, T1012 Query Registry. The command takes an inventory of 11 remote-access and tunnel tools named in the advisory, from three sources: the process list via Get-Process, the DisplayName values of the Uninstall keys under HKLM and HKCU, and the top-level folder names under Program Files, Program Files (x86), ProgramData and LocalAppData. It prints one text finding per tool, RMM_INVENTORY:<Tool>=FOUND via process+uninstall-key+install-path or RMM_INVENTORY:<Tool>=NOT_FOUND, and the total as RMM_TOOLS_FOUND. It then writes five plain-text marker files with the .oaevsim extension (anydesk-portable, screenconnect-client-setup, splashtop-streamer-portable, ngrok-tunnel-config, tailscale-portable) under %TEMP%\\oaev-scattered-sim\\sig2-rmm, each holding one label line. Cleanup removes the sig2-rmm folder with its markers, and the namespace folder when it is empty. Needs a live openaev_implant execution agent.",
   "payload_domains": [
     {
       "domain_color": "#389CFF",
@@ -31,7 +31,7 @@
       "EDR"
     ]
   },
-  "payload_external_id": "835c80b3-313c-5ded-b43c-a67684f2e9a9",
+  "payload_external_id": "804400c9-2f22-5c70-adaa-ac9aec10af79",
   "payload_name": "SS-SIG-2 - Remote-access and tunnel tool inventory",
   "payload_output_parsers": [
     {

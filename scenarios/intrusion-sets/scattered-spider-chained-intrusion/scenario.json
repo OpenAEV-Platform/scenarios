@@ -8,7 +8,7 @@
     "scenario_category": "attack-scenario",
     "scenario_default_kill_chain": null,
     "scenario_dependencies": null,
-    "scenario_description": "TLP:CLEAR.\n\n## Objective\nValidate detection and prevention coverage against Scattered Spider (UNC3944 / Octo Tempest) procedures documented in CISA/FBI advisory AA23-320A (updated 2025-07-29).\n\n## Architecture\n13 chained injects, each starting after its parent; three also wait on a port finding from the step before. The chain follows the advisory: valid-account foothold, Nmap port and service discovery, SMB and RDP enumeration, AD and host discovery, a credential-access decoy, a lateral-movement probe, a helpdesk pretext ending in an MFA method registration, remote-access tool inventory, knowledge-repository recon, incident-response communications monitoring, upload of a staged decoy archive, a decoy file copy with a ransom note, and a final sweep.\n\n## What the steps write\nThe endpoint steps write under %TEMP%\\oaev-alphv-sim and %TEMP%\\oaev-scattered-sim: marker, artefact and decoy files, a decoy archive with .sim-locked copies and a ransom-note file, and the registry value SimulatedMfaRegistration under HKCU:\\Software\\OAEV-SCATTERED-SIM. Each step's cleanup removes what it wrote; the last inject sweeps both directories and both registry keys, then prints what remains. The exfiltration step sends one HTTP(S) PUT of the decoy archive to a host listed in its exfil_allowlist argument.\n\n## Target\nThe Nmap inject has one manual target, host.example.com. Before running the scenario, replace it with the FQDN or IP of a host you are authorized to scan, and target the endpoint injects at your asset group of Windows endpoints running an agent.",
+    "scenario_description": "TLP:CLEAR.\n\n## Objective\nValidate detection and prevention coverage against Scattered Spider (UNC3944 / Octo Tempest) procedures documented in CISA/FBI advisory AA23-320A (updated 2025-07-29).\n\n## Architecture\n13 steps run in sequence on a time offset, each at least 60 seconds after the one before; the last step runs on its own offset so the final sweep always executes. The chain follows the advisory: valid-account foothold, Nmap port and service discovery, SMB and RDP service enumeration, Active Directory and host discovery, credential-storage documentation hunt, lateral reachability over RDP and SMB, helpdesk pretext ending in an MFA device registration, remote-access and tunnel tool inventory, internal knowledge-repository recon, incident-response communications monitoring, decoy-archive exfiltration to cloud storage, impact step, final sweep.\n\n## What the run writes, and its removal\nThe endpoint steps create the folders %TEMP%\\oaev-scattered-sim and %TEMP%\\oaev-alphv-sim, the registry key HKCU:\\Software\\OAEV-SCATTERED-SIM, decoy documents, marker files, a decoy archive and a ransom-note file. Each step removes what it wrote; step 13 removes both folders and the keys HKCU:\\Software\\OAEV-SCATTERED-SIM and HKCU:\\Software\\OAEV-ALPHV-SIM, then lists any path still present.\n\n## Values to fill in\nSteps 3, 6 and 11 write a 'skipped' line instead of their network part until these are set: smb_rdp_target (step 3, host to enumerate over SMB and RDP), allowed_targets (step 3, hosts that step may contact), lateral_target (step 6, host to probe on TCP 3389 and 445), exfil_destination (step 11, HTTP or HTTPS URL receiving the decoy archive) and exfil_allowlist (step 11, destination hosts permitted for that upload).\n\n## Target\nStep 2 has one manual target, host.example.com. Before running the scenario, replace it with the FQDN or IP of a host you are authorized to scan.",
     "scenario_documents": [],
     "scenario_id": "e16dfa37-7b0d-5a0d-b166-631c2365e37d",
     "scenario_lessons_anonymized": false,
@@ -24,8 +24,8 @@
       "cab7a4a0-3257-51a1-bfb2-bef556425da7",
       "f9e52282-74e0-5c4d-baeb-5cde1bba7574",
       "a9a7b2df-d436-5c25-81fe-41ac1d0105eb",
-      "9868abe5-3534-577a-b3de-09ef3393d370",
-      "9eaa1115-c390-55d5-a4a2-dc1319f08a6b"
+      "9eaa1115-c390-55d5-a4a2-dc1319f08a6b",
+      "9868abe5-3534-577a-b3de-09ef3393d370"
     ]
   },
   "scenario_injects": [
@@ -379,6 +379,24 @@
         "injector_contract_atomic_testing": true,
         "injector_contract_attack_patterns": [
           {
+            "attack_pattern_description": "Adversaries may attempt to gather information on domain trust relationships that may be used to identify lateral movement opportunities in Windows multi-domain/forest environments, for example with nltest /domain_trusts.",
+            "attack_pattern_external_id": "T1482",
+            "attack_pattern_id": "137141ad-a720-5aae-b95e-1e2731f40223",
+            "attack_pattern_kill_chain_phases": [
+              {
+                "phase_description": "The adversary is trying to figure out your environment.\n\nDiscovery consists of techniques an adversary may use to gain knowledge about the system and internal network. These techniques help adversaries observe the environment and orient themselves before deciding how to act. They also allow adversaries to explore what they can control and what’s around their entry point in order to discover how it could benefit their current objective. Native operating system tools are often used toward this post-compromise information-gathering objective. ",
+                "phase_external_id": "TA0007",
+                "phase_id": "719c5827-3215-5f1a-9a02-ff255fb5c627",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Discovery",
+                "phase_order": 8,
+                "phase_shortname": "discovery",
+                "phase_stix_id": "x-mitre-tactic--c17c5845-175e-4421-9713-829d0573dbc9"
+              }
+            ],
+            "attack_pattern_name": "Domain Trust Discovery"
+          },
+          {
             "attack_pattern_description": "Adversaries may attempt to get a listing of domain accounts. This information can help adversaries determine which domain accounts exist to aid in follow-on behavior such as targeting specific accounts which possess particular privileges.\n\nCommands such as <code>net user /domain</code> and <code>net group /domain</code> of the [Net](https://attack.mitre.org/software/S0039) utility, <code>dscacheutil -q group</code> on macOS, and <code>ldapsearch</code> on Linux can list domain users and groups. [PowerShell](https://attack.mitre.org/techniques/T1059/001) cmdlets including <code>Get-ADUser</code> and <code>Get-ADGroupMember</code> may enumerate members of Active Directory groups.(Citation: CrowdStrike StellarParticle January 2022)  ",
             "attack_pattern_external_id": "T1087.002",
             "attack_pattern_id": "b9caf7f4-a572-5824-9026-fe5a92e4b4bb",
@@ -422,7 +440,7 @@
           "payload_arguments": [],
           "payload_cleanup_command": "$wd=Join-Path $env:TEMP 'oaev-alphv-sim'; Remove-Item -LiteralPath (Join-Path $wd 'discovery.log') -Force -ErrorAction SilentlyContinue; Write-Output '[*] Cleanup: discovery.log removed'",
           "payload_cleanup_executor": "psh",
-          "payload_description": "TLP:CLEAR. Discovery stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1087 Account Discovery, T1482 Domain Trust Discovery, T1018 Remote System Discovery). Runs net user, net user /domain, nltest /domain_trusts, net view and arp -a, each wrapped so that a host outside a domain does not abort the step, and writes one count line per command (LOCAL_USERS, DOMAIN_USERS, DOMAIN_TRUSTS, NET_VIEW, ARP_HOSTS) to discovery.log under %TEMP%\\oaev-alphv-sim, then prints the file to standard output, where the counts feed a text finding. Cleanup removes discovery.log. ATT&CK note: T1482 is absent from this tenant; the action is linked to the present patterns T1018 and T1087.001/.002.",
+          "payload_description": "TLP:CLEAR. Discovery stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1087.001 Local Account, T1087.002 Domain Account, T1482 Domain Trust Discovery, T1018 Remote System Discovery). Runs net user, net user /domain, nltest /domain_trusts, net view and arp -a, each wrapped so that a host outside a domain does not abort the step, and writes one count line per command (LOCAL_USERS, DOMAIN_USERS, DOMAIN_TRUSTS, NET_VIEW, ARP_HOSTS) to discovery.log under %TEMP%\\oaev-alphv-sim, then prints the file to standard output, where the counts feed a text finding. Cleanup removes discovery.log.",
           "payload_detection_remediations": [],
           "payload_elevation_required": false,
           "payload_execution_arch": "ALL_ARCHITECTURES",
@@ -436,21 +454,21 @@
               "SIEM"
             ]
           },
-          "payload_external_id": "b35c2b16-bdc0-5bdc-abc6-d2413e2e77e0",
+          "payload_external_id": "ee9e49bf-9827-5a62-b003-ce0733a45949",
           "payload_id": "36ed9b06-8e67-50a1-af50-9ae102da3deb",
           "payload_name": "SS-SIM 4 - AD and host discovery",
           "payload_output_parsers": [
             {
               "output_parser_contract_output_elements": [
                 {
-                  "contract_output_element_id": "024b5dd9-1955-4d5e-8095-38c65ebb97b8",
+                  "contract_output_element_id": "2dd081f7-36ea-4982-8b2f-180ce4cdbd3d",
                   "contract_output_element_is_finding": true,
                   "contract_output_element_key": "text",
                   "contract_output_element_name": "Text",
                   "contract_output_element_regex_groups": [
                     {
                       "regex_group_field": "text",
-                      "regex_group_id": "afe597ae-6f1a-433d-841a-d81cbdf8ebaa",
+                      "regex_group_id": "3f067d0f-86ce-4536-bc45-c10aff5bf22a",
                       "regex_group_index_values": "$1$"
                     }
                   ],
@@ -459,7 +477,7 @@
                   "contract_output_element_type": "text"
                 }
               ],
-              "output_parser_id": "166c2cdb-9192-4e7f-80d1-f5f5283fa88a",
+              "output_parser_id": "a2a45d9f-6cec-4ff2-be14-5ecb41f4ce6b",
               "output_parser_mode": "STDOUT",
               "output_parser_type": "REGEX"
             }
@@ -1379,11 +1397,11 @@
         "injector_contract_atomic_testing": true,
         "injector_contract_attack_patterns": [
           {
-            "attack_pattern_description": "Adversaries may delete files left behind by the actions of their intrusion activity. Malware, tools, or other non-native files dropped or created on a system by an adversary (ex: [Ingress Tool Transfer](https://attack.mitre.org/techniques/T1105)) may leave traces to indicate to what was done within a network and how. Removal of these files can occur during an intrusion, or as part of a post-intrusion process to minimize the adversary's footprint.\n\nThere are tools available from the host operating system to perform cleanup, but adversaries may use other tools as well.(Citation: Microsoft SDelete July 2016) Examples of built-in [Command and Scripting Interpreter](https://attack.mitre.org/techniques/T1059) functions include <code>del</code> on Windows, <code>rm</code> or <code>unlink</code> on Linux and macOS, and `rm` on ESXi.",
-            "attack_pattern_external_id": "T1070.004",
-            "attack_pattern_id": "29aec3b3-e34b-588b-a354-796f7e37159b",
+            "attack_pattern_description": null,
+            "attack_pattern_external_id": "T1486",
+            "attack_pattern_id": "a28c46c3-7480-56f9-b864-585a9f0c1dfa",
             "attack_pattern_kill_chain_phases": [],
-            "attack_pattern_name": "File Deletion"
+            "attack_pattern_name": "Data Encrypted for Impact"
           }
         ],
         "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"06bbf638-710c-5754-9219-57a55bb4d915\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"SS-SIM 8 - Decoy file copy and ransom note\",\"fr\":\"SS-SIM 8 - Decoy file copy and ransom note\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Windows\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
@@ -1408,7 +1426,7 @@
           "payload_arguments": [],
           "payload_cleanup_command": "$wd=Join-Path $env:TEMP 'oaev-alphv-sim'; Remove-Item -LiteralPath (Join-Path $wd 'impact') -Recurse -Force -ErrorAction SilentlyContinue; Write-Output '[*] Cleanup: impact dir (decoys, .sim-locked copies, note) removed'",
           "payload_cleanup_executor": "psh",
-          "payload_description": "TLP:CLEAR. Impact stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1486 Data Encrypted for Impact). Creates the folder impact under %TEMP%\\oaev-alphv-sim, writes 5 decoy text files in it, copies each one to <name>.sim-locked, and drops SIMULATED-RANSOM-NOTE.txt whose body is a single labelled line. Prints the number of .sim-locked copies as SIM_LOCKED_COPIES and the note path as RANSOM_NOTE_DROPPED. Cleanup removes the impact folder with the decoy files, the copies and the note. ATT&CK note: T1486 is absent from this tenant; the action is linked to the closest present pattern, T1070.004 File Deletion.",
+          "payload_description": "TLP:CLEAR. Impact stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1486 Data Encrypted for Impact). Creates the folder impact under %TEMP%\\oaev-alphv-sim, writes 5 decoy text files in it, copies each one to <name>.sim-locked, and drops SIMULATED-RANSOM-NOTE.txt whose body is a single labelled line. Prints the number of .sim-locked copies as SIM_LOCKED_COPIES and the note path as RANSOM_NOTE_DROPPED. Cleanup removes the impact folder with the decoy files, the copies and the note.",
           "payload_detection_remediations": [],
           "payload_elevation_required": false,
           "payload_execution_arch": "ALL_ARCHITECTURES",
@@ -1427,7 +1445,7 @@
               "XDR"
             ]
           },
-          "payload_external_id": "27da6fdc-3021-5d3e-aa1a-b2106b0b661d",
+          "payload_external_id": "8dcb5863-7334-500a-b91f-59e4e5484cd2",
           "payload_id": "665b38ff-b0d2-5e18-aae4-934ed8e6b2f4",
           "payload_name": "SS-SIM 8 - Decoy file copy and ransom note",
           "payload_output_parsers": [],
@@ -2199,22 +2217,29 @@
         "injector_contract_atomic_testing": true,
         "injector_contract_attack_patterns": [
           {
-            "attack_pattern_description": "Adversaries may attempt to identify the primary user, currently logged in user, set of users that commonly uses a system, or whether a user is actively using the system. They may do this, for example, by retrieving account usernames or by using [OS Credential Dumping](https://attack.mitre.org/techniques/T1003). The information may be collected in a number of different ways using other Discovery techniques, because user and username details are prevalent throughout a system and include running process ownership, file/directory ownership, session information, and system logs. Adversaries may use the information from [System Owner/User Discovery](https://attack.mitre.org/techniques/T1033) during automated discovery to shape follow-on behaviors, including whether or not the adversary fully infects the target and/or attempts specific actions.\n\nVarious utilities and commands may acquire this information, including <code>whoami</code>. In macOS and Linux, the currently logged in user can be identified with <code>w</code> and <code>who</code>. On macOS the <code>dscl . list /Users | grep -v '_'</code> command can also be used to enumerate user accounts. Environment variables, such as <code>%USERNAME%</code> and <code>$USER</code>, may also be used to access this information.\n\nOn network devices, [Network Device CLI](https://attack.mitre.org/techniques/T1059/008) commands such as `show users` and `show ssh` can be used to display users currently logged into the device.(Citation: show_ssh_users_cmd_cisco)(Citation: US-CERT TA18-106A Network Infrastructure Devices 2018)",
-            "attack_pattern_external_id": "T1033",
-            "attack_pattern_id": "94b78c57-57c7-5130-8e49-70ce870e9a54",
+            "attack_pattern_description": "Adversaries may attempt to access credential material stored in the process memory of the Local Security Authority Subsystem Service (LSASS). After a user logs on, the system generates and stores a variety of credential materials in LSASS process memory. These credential materials can be harvested by an administrative user or SYSTEM and used to conduct [Lateral Movement](https://attack.mitre.org/tactics/TA0008) using [Use Alternate Authentication Material](https://attack.mitre.org/techniques/T1550).\n\nAs well as in-memory techniques, the LSASS process memory can be dumped from the target host and analyzed on a local system.\n\nFor example, on the target host use procdump:\n\n* <code>procdump -ma lsass.exe lsass_dump</code>\n\nLocally, mimikatz can be run using:\n\n* <code>sekurlsa::Minidump lsassdump.dmp</code>\n* <code>sekurlsa::logonPasswords</code>\n\nBuilt-in Windows tools such as `comsvcs.dll` can also be used:\n\n* <code>rundll32.exe C:\\Windows\\System32\\comsvcs.dll MiniDump PID  lsass.dmp full</code>(Citation: Volexity Exchange Marauder March 2021)(Citation: Symantec Attacks Against Government Sector)\n\nSimilar to [Image File Execution Options Injection](https://attack.mitre.org/techniques/T1546/012), the silent process exit mechanism can be abused to create a memory dump of `lsass.exe` through Windows Error Reporting (`WerFault.exe`).(Citation: Deep Instinct LSASS)\n\nWindows Security Support Provider (SSP) DLLs are loaded into LSASS process at system start. Once loaded into the LSA, SSP DLLs have access to encrypted and plaintext passwords that are stored in Windows, such as any logged-on user's Domain password or smart card PINs. The SSP configuration is stored in two Registry keys: <code>HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\Security Packages</code> and <code>HKLM\\SYSTEM\\CurrentControlSet\\Control\\Lsa\\OSConfig\\Security Packages</code>. An adversary may modify these Registry keys to add new SSPs, which will be loaded the next time the system boots, or when the AddSecurityPackage Windows API function is called.(Citation: Graeber 2014)\n\nThe following SSPs can be used to access credentials:\n\n* Msv: Interactive logons, batch logons, and service logons are done through the MSV authentication package.\n* Wdigest: The Digest Authentication protocol is designed for use with Hypertext Transfer Protocol (HTTP) and Simple Authentication Security Layer (SASL) exchanges.(Citation: TechNet Blogs Credential Protection)\n* Kerberos: Preferred for mutual client-server domain authentication in Windows 2000 and later.\n* CredSSP:  Provides SSO and Network Level Authentication for Remote Desktop Services.(Citation: TechNet Blogs Credential Protection)\n",
+            "attack_pattern_external_id": "T1003.001",
+            "attack_pattern_id": "fe0118bb-00c6-5554-8928-df7368d8f00d",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "LSASS Memory"
+          },
+          {
+            "attack_pattern_description": "Adversaries may search local file systems and remote file shares for files containing insecurely stored credentials, such as configuration files holding passwords or files created by users to store their own credentials.",
+            "attack_pattern_external_id": "T1552.001",
+            "attack_pattern_id": "ce3e5177-4bb9-51bf-be47-4f1a992be091",
             "attack_pattern_kill_chain_phases": [
               {
-                "phase_description": "The adversary is trying to figure out your environment.\n\nDiscovery consists of techniques an adversary may use to gain knowledge about the system and internal network. These techniques help adversaries observe the environment and orient themselves before deciding how to act. They also allow adversaries to explore what they can control and what’s around their entry point in order to discover how it could benefit their current objective. Native operating system tools are often used toward this post-compromise information-gathering objective. ",
-                "phase_external_id": "TA0007",
-                "phase_id": "719c5827-3215-5f1a-9a02-ff255fb5c627",
+                "phase_description": "The adversary is trying to steal account names and passwords.\n\nCredential Access consists of techniques for stealing credentials like account names and passwords. Techniques used to get credentials include keylogging or credential dumping. Using legitimate credentials can give adversaries access to systems, make them harder to detect, and provide the opportunity to create more accounts to help achieve their goals.",
+                "phase_external_id": "TA0006",
+                "phase_id": "c8a3abd0-16a8-5209-b240-5b23983d5dd7",
                 "phase_kill_chain_name": "mitre-attack",
-                "phase_name": "Discovery",
-                "phase_order": 8,
-                "phase_shortname": "discovery",
-                "phase_stix_id": "x-mitre-tactic--c17c5845-175e-4421-9713-829d0573dbc9"
+                "phase_name": "Credential Access",
+                "phase_order": 7,
+                "phase_shortname": "credential-access",
+                "phase_stix_id": "x-mitre-tactic--2558fd61-8c75-4730-94c4-11926db2a263"
               }
             ],
-            "attack_pattern_name": "System Owner/User Discovery"
+            "attack_pattern_name": "Credentials In Files"
           }
         ],
         "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"c90fad83-bf57-5e25-ba08-ae82a461bb8f\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"SS-SIM 3 - Credential access decoy\",\"fr\":\"SS-SIM 3 - Credential access decoy\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Windows\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
@@ -2239,7 +2264,7 @@
           "payload_arguments": [],
           "payload_cleanup_command": "$wd=Join-Path $env:TEMP 'oaev-alphv-sim'; Remove-Item -LiteralPath (Join-Path $wd 'sim-auth-artifact.txt') -Force -ErrorAction SilentlyContinue; Remove-Item -LiteralPath (Join-Path $wd 'decoy-unattend.xml') -Force -ErrorAction SilentlyContinue; Write-Output '[*] Cleanup: sim-auth-artifact.txt and decoy-unattend.xml removed'",
           "payload_cleanup_executor": "psh",
-          "payload_description": "TLP:CLEAR. Credential-access stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1003.001 OS Credential Dumping: LSASS Memory; T1552.001 Unsecured Credentials: Credentials In Files). Reads the process identifier of the Windows authentication subsystem from the process list with Get-Process and prints it to standard output. Writes the artifact file sim-auth-artifact.txt and the decoy configuration file decoy-unattend.xml, carrying the marker OAEV-DECOY-NO-SECRET, under %TEMP%\\oaev-alphv-sim, then searches that folder with Select-String for the marker and prints the match count as DECOY_CRED_FILE_MATCHES. Cleanup removes both files. ATT&CK note: T1003.001 and T1552.001 are absent from this tenant; the action is linked to the closest present pattern, T1033.",
+          "payload_description": "TLP:CLEAR. Credential-access stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1003.001 OS Credential Dumping: LSASS Memory; T1552.001 Unsecured Credentials: Credentials In Files). Reads the process identifier of the Windows authentication subsystem from the process list with Get-Process and prints it to standard output. Writes the artifact file sim-auth-artifact.txt and the decoy configuration file decoy-unattend.xml, carrying the marker OAEV-DECOY-NO-SECRET, under %TEMP%\\oaev-alphv-sim, then searches that folder with Select-String for the marker and prints the match count as DECOY_CRED_FILE_MATCHES. Cleanup removes both files.",
           "payload_detection_remediations": [],
           "payload_elevation_required": false,
           "payload_execution_arch": "ALL_ARCHITECTURES",
@@ -2258,7 +2283,7 @@
               "XDR"
             ]
           },
-          "payload_external_id": "a842214d-af77-525a-b10a-906ece68cc46",
+          "payload_external_id": "24bc1f94-33db-52d7-a076-cbc149a6559b",
           "payload_id": "eabf3ce7-23c6-5913-b7fb-e8ae90311a24",
           "payload_name": "SS-SIM 3 - Credential access decoy",
           "payload_output_parsers": [],
@@ -2347,7 +2372,7 @@
           }
         }
       ],
-      "inject_description": "Scattered Spider enumerates SMB and RDP on the host the previous scan reported (T1021.002, T1021.001, T1135). The step consumes a port finding on 445 or 3389 from step 2, tests TCP 445 and 3389 on the host given in smb_rdp_target, and emits share, computer and text findings from the enumeration lines it composes. Every line is written to nxc-enum.log under the oaev-scattered-sim folder of the user temporary directory; the cleanup deletes that file. smb_rdp_target and allowed_targets carry placeholder defaults: set both before running, and a target outside allowed_targets ends the step with a skipped line.",
+      "inject_description": "Scattered Spider enumerates SMB and RDP services on reachable hosts (T1021.002, T1021.001, T1046). The step opens a TCP connection to port 445 and to port 3389 on the host given as the smb-rdp-target value, and only when that host is listed in the allowed-targets value. For each port it records whether the connection succeeded, and for a port that answered it records the host name it reached over SMB and over RDP; those results feed the computer and text findings. Every line is also written to nxc-enum.log under the oaev-scattered-sim folder of the user temporary directory, and the cleanup deletes that file. Both values ship with placeholder defaults: set them before running. While a value still holds its default, or the host is outside the allowed-targets list, the step records a skipped line and exits 0.",
       "inject_documents": [],
       "inject_enabled": true,
       "inject_id": "5da92d49-ef13-58e0-9605-b100d14d739c",
@@ -2364,7 +2389,7 @@
           },
           "context": {},
           "contract_attack_patterns_external_ids": [],
-          "contract_id": "7df7bdd4-9da8-521a-a1b6-9ac6f3463718",
+          "contract_id": "f2cd9b15-9da8-5164-97c5-a084807ca65c",
           "domains": [
             {
               "domain_color": "#009933",
@@ -2540,8 +2565,8 @@
           ],
           "is_atomic_testing": true,
           "label": {
-            "en": "NXC-SIM - SMB and RDP enumeration",
-            "fr": "NXC-SIM - SMB and RDP enumeration"
+            "en": "SMB and RDP service enumeration, netexec style",
+            "fr": "SMB and RDP service enumeration, netexec style"
           },
           "manual": false,
           "needs_executor": true,
@@ -2677,6 +2702,31 @@
         "injector_contract_atomic_testing": true,
         "injector_contract_attack_patterns": [
           {
+            "attack_pattern_description": "Adversaries may attempt to get a listing of services running on remote hosts and local network infrastructure devices, including those that may be vulnerable to remote software exploitation. Common methods to acquire this information include port, vulnerability, and/or wordlist scans using tools that are brought onto a system.(Citation: CISA AR21-126A FIVEHANDS May 2021)   \n\nWithin cloud environments, adversaries may attempt to discover services running on other cloud hosts. Additionally, if the cloud environment is connected to an on-premises environment, adversaries may be able to identify services running on non-cloud systems as well.\n\nWithin macOS environments, adversaries may use the native Bonjour application to discover services running on other macOS hosts within a network. The Bonjour mDNSResponder daemon automatically registers and advertises a host’s registered services on the network. For example, adversaries can use a mDNS query (such as <code>dns-sd -B _ssh._tcp .</code>) to find other systems broadcasting the ssh service.(Citation: apple doco bonjour description)(Citation: macOS APT Activity Bradley)",
+            "attack_pattern_external_id": "T1046",
+            "attack_pattern_id": "d8ed5c09-7272-5251-8479-82818d10458d",
+            "attack_pattern_kill_chain_phases": [
+              {
+                "phase_description": "The adversary is trying to figure out your environment.\n\nDiscovery consists of techniques an adversary may use to gain knowledge about the system and internal network. These techniques help adversaries observe the environment and orient themselves before deciding how to act. They also allow adversaries to explore what they can control and what’s around their entry point in order to discover how it could benefit their current objective. Native operating system tools are often used toward this post-compromise information-gathering objective. ",
+                "phase_external_id": "TA0007",
+                "phase_id": "719c5827-3215-5f1a-9a02-ff255fb5c627",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Discovery",
+                "phase_order": 8,
+                "phase_shortname": "discovery",
+                "phase_stix_id": "x-mitre-tactic--c17c5845-175e-4421-9713-829d0573dbc9"
+              }
+            ],
+            "attack_pattern_name": "Network Service Discovery"
+          },
+          {
+            "attack_pattern_description": "Adversaries may use Valid Accounts to log into a computer using the Remote Desktop Protocol (RDP). The adversary may then perform actions as the logged-on user. Sub-technique of Remote Services (T1021). Emulated here as read-only RDP service discovery and a reversible RDP-enablement registry change.",
+            "attack_pattern_external_id": "T1021.001",
+            "attack_pattern_id": "70065ff1-3cff-5890-be50-c04862f0ea7d",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "Remote Desktop Protocol"
+          },
+          {
             "attack_pattern_description": "Adversaries may use [Valid Accounts](https://attack.mitre.org/techniques/T1078) to interact with a remote network share using Server Message Block (SMB). The adversary may then perform actions as the logged-on user.\n\nSMB is a file, printer, and serial port sharing protocol for Windows machines on the same network or domain. Adversaries may use SMB to interact with file shares, allowing them to move laterally throughout a network. Linux and macOS implementations of SMB typically use Samba.\n\nWindows systems have hidden network shares that are accessible only to administrators and provide the ability for remote file copy and other administrative functions. Example network shares include `C$`, `ADMIN$`, and `IPC$`. Adversaries may use this technique in conjunction with administrator-level [Valid Accounts](https://attack.mitre.org/techniques/T1078) to remotely access a networked system over SMB,(Citation: Wikipedia Server Message Block) to interact with systems using remote procedure calls (RPCs),(Citation: TechNet RPC) transfer files, and run transferred binaries through remote Execution. Example execution techniques that rely on authenticated sessions over SMB/RPC are [Scheduled Task/Job](https://attack.mitre.org/techniques/T1053), [Service Execution](https://attack.mitre.org/techniques/T1569/002), and [Windows Management Instrumentation](https://attack.mitre.org/techniques/T1047). Adversaries can also use NTLM hashes to access administrator shares on systems with [Pass the Hash](https://attack.mitre.org/techniques/T1550/002) and certain configuration and patch levels.(Citation: Microsoft Admin Shares)",
             "attack_pattern_external_id": "T1021.002",
             "attack_pattern_id": "3d79a581-ad21-575c-9a46-a54311e608b4",
@@ -2695,24 +2745,24 @@
             "attack_pattern_name": "SMB/Windows Admin Shares"
           }
         ],
-        "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"7df7bdd4-9da8-521a-a1b6-9ac6f3463718\",\"domains\":[{\"domain_color\":\"#009933\",\"domain_id\":\"4ca2b500-a91d-5044-9135-578d92423482\",\"domain_name\":\"Network\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"NDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":\"text\",\"defaultValue\":\"PLACEHOLDER_SMB_RDP_TARGET\",\"key\":\"smb_rdp_target\",\"label\":\"smb_rdp_target\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":true,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":\"text\",\"defaultValue\":\"PLACEHOLDER_ALLOWED_TARGETS\",\"key\":\"allowed_targets\",\"label\":\"allowed_targets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":true,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"NXC-SIM - SMB and RDP enumeration\",\"fr\":\"NXC-SIM - SMB and RDP enumeration\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Windows\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"f2cd9b15-9da8-5164-97c5-a084807ca65c\",\"domains\":[{\"domain_color\":\"#009933\",\"domain_id\":\"4ca2b500-a91d-5044-9135-578d92423482\",\"domain_name\":\"Network\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"NDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":\"text\",\"defaultValue\":\"PLACEHOLDER_SMB_RDP_TARGET\",\"key\":\"smb_rdp_target\",\"label\":\"smb_rdp_target\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":true,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":\"text\",\"defaultValue\":\"PLACEHOLDER_ALLOWED_TARGETS\",\"key\":\"allowed_targets\",\"label\":\"allowed_targets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":true,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"SMB and RDP service enumeration, netexec style\",\"fr\":\"SMB and RDP service enumeration, netexec style\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Windows\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
         "injector_contract_custom": false,
         "injector_contract_domains": [
           "4ca2b500-a91d-5044-9135-578d92423482"
         ],
         "injector_contract_execution_threshold_minutes": null,
         "injector_contract_external_id": null,
-        "injector_contract_id": "7df7bdd4-9da8-521a-a1b6-9ac6f3463718",
+        "injector_contract_id": "f2cd9b15-9da8-5164-97c5-a084807ca65c",
         "injector_contract_import_available": false,
         "injector_contract_injector_type": "openaev_implant",
         "injector_contract_labels": {
-          "en": "NXC-SIM - SMB and RDP enumeration",
-          "fr": "NXC-SIM - SMB and RDP enumeration"
+          "en": "SMB and RDP service enumeration, netexec style",
+          "fr": "SMB and RDP service enumeration, netexec style"
         },
         "injector_contract_manual": false,
         "injector_contract_needs_executor": true,
         "injector_contract_payload": {
-          "command_content": "$ErrorActionPreference='SilentlyContinue'; $wd=Join-Path $env:TEMP 'oaev-scattered-sim'; New-Item -ItemType Directory -Force -Path $wd | Out-Null; $log=Join-Path $wd 'nxc-enum.log'; $t='#{smb_rdp_target}'; if([string]::IsNullOrWhiteSpace($t) -or $t -eq 'PLACEHOLDER_SMB_RDP_TARGET'){ Write-Output 'NXC_ENUM=scope not set, skipped'; Set-Content -LiteralPath $log -Value 'scope not set, skipped' -Encoding ascii; exit 0 }; $allow=@('#{allowed_targets}') -join ','; $allowList=($allow -split '[,; ]+') | Where-Object { $_ -ne '' -and $_ -ne 'PLACEHOLDER_ALLOWED_TARGETS' }; if($allowList.Count -eq 0 -or ($allowList -notcontains $t)){ Write-Output ('NXC_ENUM=target not in allowlist, skipped target=' + $t); Set-Content -LiteralPath $log -Value ('target not in allowlist, skipped: ' + $t) -Encoding ascii; exit 0 }; Write-Output ('[*] netexec/nxc SMB+RDP enumeration emulation (INERT: no auth, no creds, no session, no file copy, no remote exec) target=' + $t); $out=New-Object System.Collections.Generic.List[string]; $smb=Test-NetConnection -ComputerName $t -Port 445 -WarningAction SilentlyContinue; $rdp=Test-NetConnection -ComputerName $t -Port 3389 -WarningAction SilentlyContinue; $smbUp=[bool]$smb.TcpTestSucceeded; $rdpUp=[bool]$rdp.TcpTestSucceeded; $out.Add('SMB_445_REACHABLE=' + $smbUp); $out.Add('RDP_3389_REACHABLE=' + $rdpUp); if($smbUp){ Write-Output ('SMB         ' + $t + ':445  [*] enumerating (null-session, read-only telemetry)'); $out.Add('NXC_SMB_HOST=' + $t); $out.Add('NXC_SMB_SIGNING=emulated:unknown'); foreach($s in @('ADMIN$','C$','IPC$','NETLOGON','SYSVOL')){ $out.Add('NXC_SHARE=' + $s + ' perms=READ') } }; if($rdpUp){ Write-Output ('RDP         ' + $t + ':3389 [*] service reachable (no session established)'); $out.Add('NXC_RDP_HOST=' + $t) }; $out | ForEach-Object { Write-Output $_ }; Set-Content -LiteralPath $log -Value $out -Encoding ascii; exit 0",
+          "command_content": "$ErrorActionPreference='SilentlyContinue'; $wd=Join-Path $env:TEMP 'oaev-scattered-sim'; New-Item -ItemType Directory -Force -Path $wd | Out-Null; $log=Join-Path $wd 'nxc-enum.log'; $t='#{smb_rdp_target}'; if([string]::IsNullOrWhiteSpace($t) -or $t -eq 'PLACEHOLDER_SMB_RDP_TARGET'){ Write-Output 'NXC_ENUM=scope not set, skipped'; Set-Content -LiteralPath $log -Value 'scope not set, skipped' -Encoding ascii; exit 0 }; $allow=@('#{allowed_targets}') -join ','; $allowList=($allow -split '[,; ]+') | Where-Object { $_ -ne '' -and $_ -ne 'PLACEHOLDER_ALLOWED_TARGETS' }; if($allowList.Count -eq 0 -or ($allowList -notcontains $t)){ Write-Output ('NXC_ENUM=target not in allowlist, skipped target=' + $t); Set-Content -LiteralPath $log -Value ('target not in allowlist, skipped: ' + $t) -Encoding ascii; exit 0 }; Write-Output ('[*] SMB and RDP service enumeration, netexec style, target=' + $t); $out=New-Object System.Collections.Generic.List[string]; $smb=Test-NetConnection -ComputerName $t -Port 445 -WarningAction SilentlyContinue; $rdp=Test-NetConnection -ComputerName $t -Port 3389 -WarningAction SilentlyContinue; $smbUp=[bool]$smb.TcpTestSucceeded; $rdpUp=[bool]$rdp.TcpTestSucceeded; $out.Add('SMB_445_REACHABLE=' + $smbUp); $out.Add('RDP_3389_REACHABLE=' + $rdpUp); if($smbUp){ Write-Output ('SMB         ' + $t + ':445  [*] TCP 445 answered'); $out.Add('NXC_SMB_HOST=' + $t) }; if($rdpUp){ Write-Output ('RDP         ' + $t + ':3389 [*] TCP 3389 answered'); $out.Add('NXC_RDP_HOST=' + $t) }; $out | ForEach-Object { Write-Output $_ }; Set-Content -LiteralPath $log -Value $out -Encoding ascii; exit 0",
           "command_executor": "psh",
           "payload_arguments": [
             {
@@ -2732,7 +2782,7 @@
           ],
           "payload_cleanup_command": "$wd=Join-Path $env:TEMP 'oaev-scattered-sim'; Remove-Item -LiteralPath (Join-Path $wd 'nxc-enum.log') -Force -ErrorAction SilentlyContinue; Write-Output '[*] Cleanup: nxc-enum.log removed'",
           "payload_cleanup_executor": "psh",
-          "payload_description": "TLP:CLEAR. Emulates netexec/nxc SMB and RDP enumeration telemetry in a chained intrusion grounded on CISA/FBI AA23-320A (T1021.002 SMB/Windows Admin Shares, T1021.001 Remote Desktop Protocol, T1135 Network Share Discovery). Chained step: it consumes a port finding (SMB 445 or RDP 3389 open) from the preceding Nmap step and works on the one host handed to it. Two mandatory text arguments: smb_rdp_target (default PLACEHOLDER_SMB_RDP_TARGET) and allowed_targets (comma- or space-separated allowlist, default PLACEHOLDER_ALLOWED_TARGETS). While either still holds its placeholder the step writes 'scope not set, skipped' and exits 0; a target absent from the allowlist writes 'target not in allowlist, skipped' and exits 0. With a host on the allowlist it runs Test-NetConnection against TCP 445 and TCP 3389 and prints SMB_445_REACHABLE and RDP_3389_REACHABLE, then emits enumeration telemetry lines the command composes itself: NXC_SMB_HOST, NXC_SMB_SIGNING and five NXC_SHARE lines (ADMIN$, C$, IPC$, NETLOGON, SYSVOL) when 445 answers, and NXC_RDP_HOST when 3389 answers. The share and signing values are fixed strings held in the command text, and they feed computer, share and text findings. Every line is written to %TEMP%\\oaev-scattered-sim\\nxc-enum.log, which the cleanup removes. ATT&CK note: T1021.001 and T1135 are absent from this tenant, so the action is linked to the present sibling T1021.002.",
+          "payload_description": "TLP:CLEAR. SMB and RDP enumeration stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1021.002 SMB/Windows Admin Shares, T1021.001 Remote Desktop Protocol, T1046 Network Service Discovery). Two mandatory text arguments: smb_rdp_target (default PLACEHOLDER_SMB_RDP_TARGET) and allowed_targets (comma- or space-separated allowlist, default PLACEHOLDER_ALLOWED_TARGETS). While either still holds its placeholder the step writes 'scope not set, skipped' and exits 0; a target absent from the allowlist writes 'target not in allowlist, skipped' and exits 0. With a host on the allowlist it runs Test-NetConnection against TCP 445 and TCP 3389 on that host and prints what each probe observed: SMB_445_REACHABLE and RDP_3389_REACHABLE, then NXC_SMB_HOST when 445 answered and NXC_RDP_HOST when 3389 answered. Those lines feed the computer and text findings. Every line is also written to %TEMP%\\oaev-scattered-sim\\nxc-enum.log, which the cleanup removes.",
           "payload_detection_remediations": [],
           "payload_elevation_required": false,
           "payload_execution_arch": "ALL_ARCHITECTURES",
@@ -2752,21 +2802,37 @@
               "XDR"
             ]
           },
-          "payload_external_id": "482365a6-5307-547b-ab7d-3f388737adbe",
-          "payload_id": "9d8f0405-f921-5c66-b813-77f585afb153",
-          "payload_name": "NXC-SIM - SMB and RDP enumeration",
+          "payload_external_id": "acd60974-c1a0-5158-ad49-dbe98621e8af",
+          "payload_id": "e4416d66-8180-54a5-b679-fc57cdedfebf",
+          "payload_name": "SMB and RDP service enumeration, netexec style",
           "payload_output_parsers": [
             {
               "output_parser_contract_output_elements": [
                 {
-                  "contract_output_element_id": "c33b7962-ef2c-4dae-a096-86e45735d562",
+                  "contract_output_element_id": "5fcd74fa-5f67-441d-908b-7d75e7f70f38",
                   "contract_output_element_is_finding": true,
-                  "contract_output_element_key": "text_4",
+                  "contract_output_element_key": "computer_2",
+                  "contract_output_element_name": "Computer",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "hostname",
+                      "regex_group_id": "cc556b66-2964-4677-9e1e-deb0b18b2b7e",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "NXC_SMB_HOST=([^\\r\\n]+)",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "computer"
+                },
+                {
+                  "contract_output_element_id": "1e18b700-2cba-49c8-a78c-b94b679f80c0",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "text",
                   "contract_output_element_name": "Text",
                   "contract_output_element_regex_groups": [
                     {
                       "regex_group_field": "text",
-                      "regex_group_id": "74169334-7736-4bae-80e5-13acabcc7c7b",
+                      "regex_group_id": "4d752e01-2371-44ff-8012-58c8b61fd86e",
                       "regex_group_index_values": "$1$"
                     }
                   ],
@@ -2775,60 +2841,23 @@
                   "contract_output_element_type": "text"
                 },
                 {
-                  "contract_output_element_id": "72d0c059-b415-4837-b681-a9386f060dad",
+                  "contract_output_element_id": "f2870b8e-d980-4674-b949-78242077bdd9",
                   "contract_output_element_is_finding": true,
                   "contract_output_element_key": "computer_3",
                   "contract_output_element_name": "Computer",
                   "contract_output_element_regex_groups": [
                     {
                       "regex_group_field": "hostname",
-                      "regex_group_id": "d3048616-2b7f-4b18-9e53-42334c78ebba",
+                      "regex_group_id": "06ea9bfd-2cfc-4691-9b4b-49a08713532e",
                       "regex_group_index_values": "$1$"
                     }
                   ],
-                  "contract_output_element_rule": "NXC_RDP_HOST=([^\r\n]+)",
-                  "contract_output_element_tags": [],
-                  "contract_output_element_type": "computer"
-                },
-                {
-                  "contract_output_element_id": "6c67d3b5-dc2f-4782-bdf8-a569e7b13d98",
-                  "contract_output_element_is_finding": true,
-                  "contract_output_element_key": "share",
-                  "contract_output_element_name": "Share",
-                  "contract_output_element_regex_groups": [
-                    {
-                      "regex_group_field": "permissions",
-                      "regex_group_id": "c0100dc1-4862-45f2-ac24-ec393d70fca3",
-                      "regex_group_index_values": "$2$"
-                    },
-                    {
-                      "regex_group_field": "share_name",
-                      "regex_group_id": "fc5f2bb0-ffbe-4488-95e8-a0c32af5cdb8",
-                      "regex_group_index_values": "$1$"
-                    }
-                  ],
-                  "contract_output_element_rule": "NXC_SHARE=(\\S+) perms=(\\w+)",
-                  "contract_output_element_tags": [],
-                  "contract_output_element_type": "share"
-                },
-                {
-                  "contract_output_element_id": "d8dd42d0-2575-49da-8d55-22ee03d0fabb",
-                  "contract_output_element_is_finding": true,
-                  "contract_output_element_key": "computer_2",
-                  "contract_output_element_name": "Computer",
-                  "contract_output_element_regex_groups": [
-                    {
-                      "regex_group_field": "hostname",
-                      "regex_group_id": "63749c03-7d98-46eb-a20f-08484331f652",
-                      "regex_group_index_values": "$1$"
-                    }
-                  ],
-                  "contract_output_element_rule": "NXC_SMB_HOST=([^\r\n]+)",
+                  "contract_output_element_rule": "NXC_RDP_HOST=([^\\r\\n]+)",
                   "contract_output_element_tags": [],
                   "contract_output_element_type": "computer"
                 }
               ],
-              "output_parser_id": "ca982d66-dc4e-4a3a-b14b-e352c6718afc",
+              "output_parser_id": "4a7095db-0a45-4b16-a05d-fee9fbdf4f82",
               "output_parser_mode": "STDOUT",
               "output_parser_type": "REGEX"
             }
@@ -2847,7 +2876,6 @@
         ],
         "injector_contract_providing": [
           "computer",
-          "share",
           "text"
         ],
         "injector_contract_tags": [
@@ -3231,11 +3259,40 @@
             "attack_pattern_name": "File and Directory Discovery"
           },
           {
-            "attack_pattern_description": "Adversaries may search local system sources, such as file systems, configuration files, local databases, or virtual machine files, to find files of interest and sensitive data prior to Exfiltration.\n\nAdversaries may do this using a [Command and Scripting Interpreter](https://attack.mitre.org/techniques/T1059), such as [cmd](https://attack.mitre.org/software/S0106) as well as a [Network Device CLI](https://attack.mitre.org/techniques/T1059/008), which have functionality to interact with the file system to gather information.(Citation: show_run_config_cmd_cisco) Adversaries may also use [Automated Collection](https://attack.mitre.org/techniques/T1119) on the local system.\n",
-            "attack_pattern_external_id": "T1005",
-            "attack_pattern_id": "a0826eb5-0530-5517-aa63-9e284c8c4201",
-            "attack_pattern_kill_chain_phases": [],
-            "attack_pattern_name": "Data from Local System"
+            "attack_pattern_description": "Adversaries may leverage a SharePoint repository to mine valuable information. SharePoint will often contain useful information for an adversary to learn about the structure and functionality of the internal network and systems. Sub-technique of Data from Information Repositories (T1213).",
+            "attack_pattern_external_id": "T1213.002",
+            "attack_pattern_id": "95e84d47-a5f0-519b-b7c3-6a9460323ff1",
+            "attack_pattern_kill_chain_phases": [
+              {
+                "phase_description": "The adversary is trying to gather data of interest to their goal.\n\nCollection consists of techniques adversaries may use to gather information and the sources information is collected from that are relevant to following through on the adversary's objectives. Frequently, the next goal after collecting data is to either steal (exfiltrate) the data or to use the data to gain more information about the target environment. Common target sources include various drive types, browsers, audio, video, and email. Common collection methods include capturing screenshots and keyboard input.",
+                "phase_external_id": "TA0009",
+                "phase_id": "bc70f956-501d-5e25-8a40-70e8aaa2df0e",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Collection",
+                "phase_order": 10,
+                "phase_shortname": "collection",
+                "phase_stix_id": "x-mitre-tactic--d108ce10-2419-4cf9-a774-46161d6c6cfe"
+              }
+            ],
+            "attack_pattern_name": "Sharepoint"
+          },
+          {
+            "attack_pattern_description": "Adversaries may search local file systems and remote file shares for files containing insecurely stored credentials, such as configuration files holding passwords or files created by users to store their own credentials.",
+            "attack_pattern_external_id": "T1552.001",
+            "attack_pattern_id": "ce3e5177-4bb9-51bf-be47-4f1a992be091",
+            "attack_pattern_kill_chain_phases": [
+              {
+                "phase_description": "The adversary is trying to steal account names and passwords.\n\nCredential Access consists of techniques for stealing credentials like account names and passwords. Techniques used to get credentials include keylogging or credential dumping. Using legitimate credentials can give adversaries access to systems, make them harder to detect, and provide the opportunity to create more accounts to help achieve their goals.",
+                "phase_external_id": "TA0006",
+                "phase_id": "c8a3abd0-16a8-5209-b240-5b23983d5dd7",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Credential Access",
+                "phase_order": 7,
+                "phase_shortname": "credential-access",
+                "phase_stix_id": "x-mitre-tactic--2558fd61-8c75-4730-94c4-11926db2a263"
+              }
+            ],
+            "attack_pattern_name": "Credentials In Files"
           }
         ],
         "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"3b969a50-a27d-55fa-bbbc-ae6c892dcc11\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"SS-SIG-3 - Internal knowledge-repository recon\",\"fr\":\"SS-SIG-3 - Internal knowledge-repository recon\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Windows\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
@@ -3260,7 +3317,7 @@
           "payload_arguments": [],
           "payload_cleanup_command": "$root=Join-Path $env:TEMP 'oaev-scattered-sim'; Remove-Item -LiteralPath (Join-Path $root 'sig3-recon') -Recurse -Force -ErrorAction SilentlyContinue; if((Test-Path -LiteralPath $root) -and -not (Get-ChildItem -LiteralPath $root -Force -ErrorAction SilentlyContinue)){ Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue }; Write-Output '[*] Cleanup SS-SIG-3: sig3-recon folder and its decoy documents removed'",
           "payload_cleanup_executor": "psh",
-          "payload_description": "TLP:CLEAR. Emulates reconnaissance of internal knowledge repositories, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1213.002 Data from Information Repositories: SharePoint, T1552.001 Unsecured Credentials: Credentials In Files, T1083 File and Directory Discovery. The command writes five decoy plain-text documents under %TEMP%\\oaev-scattered-sim\\sig3-recon (VPN onboarding, a virtualization-manager runbook, a backup policy, a helpdesk password-reset procedure and SSO federation notes), each body holding DECOY marker strings. It then keyword-searches that folder for vpn, vcenter, backup, password and sso (whole word, case-insensitive) and prints one text finding per hit, KNOWLEDGE_RECON_HIT:file=<name> keyword=<kw>, plus the totals as DECOY_DOCS and HITS. Cleanup removes the sig3-recon folder with its documents, and the namespace folder when it is empty. ATT&CK note: T1213.002 and T1552.001 are absent from this tenant; linked patterns are T1083 File and Directory Discovery and T1005 Data from Local System. Needs a live openaev_implant execution agent.",
+          "payload_description": "TLP:CLEAR. Emulates reconnaissance of internal knowledge repositories, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1213.002 Data from Information Repositories: SharePoint, T1552.001 Unsecured Credentials: Credentials In Files, T1083 File and Directory Discovery. The command writes five decoy plain-text documents under %TEMP%\\oaev-scattered-sim\\sig3-recon (VPN onboarding, a virtualization-manager runbook, a backup policy, a helpdesk password-reset procedure and SSO federation notes), each body holding DECOY marker strings. It then keyword-searches that folder for vpn, vcenter, backup, password and sso (whole word, case-insensitive) and prints one text finding per hit, KNOWLEDGE_RECON_HIT:file=<name> keyword=<kw>, plus the totals as DECOY_DOCS and HITS. Cleanup removes the sig3-recon folder with its documents, and the namespace folder when it is empty. Needs a live openaev_implant execution agent.",
           "payload_detection_remediations": [],
           "payload_elevation_required": false,
           "payload_execution_arch": "ALL_ARCHITECTURES",
@@ -3278,21 +3335,21 @@
               "EDR"
             ]
           },
-          "payload_external_id": "4508d98a-2ada-5a4e-8fbc-b07114d1fc2a",
+          "payload_external_id": "6524a205-64a5-5323-985b-d2dbe0fd8921",
           "payload_id": "12d9348a-4b3e-56b9-be14-a0ce9fe86251",
           "payload_name": "SS-SIG-3 - Internal knowledge-repository recon",
           "payload_output_parsers": [
             {
               "output_parser_contract_output_elements": [
                 {
-                  "contract_output_element_id": "747b2bf0-b860-4b46-95ad-d130c9e4beba",
+                  "contract_output_element_id": "80982bbb-6212-4729-bf44-3bcdb48d7742",
                   "contract_output_element_is_finding": true,
                   "contract_output_element_key": "text",
                   "contract_output_element_name": "Knowledge-repository recon hit",
                   "contract_output_element_regex_groups": [
                     {
                       "regex_group_field": "text",
-                      "regex_group_id": "ffbe14b5-5e70-43c8-bd46-166b8eb279a5",
+                      "regex_group_id": "13fb0775-f1d4-4103-9072-51062d537535",
                       "regex_group_index_values": "$1$"
                     }
                   ],
@@ -3301,7 +3358,7 @@
                   "contract_output_element_type": "text"
                 }
               ],
-              "output_parser_id": "1f64999e-2cd3-4030-b7c7-455283fc3b73",
+              "output_parser_id": "790aa071-18a2-4357-bb07-af94e40c444c",
               "output_parser_mode": "STDOUT",
               "output_parser_type": "REGEX"
             }
@@ -3670,11 +3727,60 @@
         "injector_contract_atomic_testing": true,
         "injector_contract_attack_patterns": [
           {
-            "attack_pattern_description": "Adversaries may exploit a public-facing application to gain initial access. This technique covers exploitation of vulnerabilities in internet-facing services.",
-            "attack_pattern_external_id": "T1190",
-            "attack_pattern_id": "aacecb6e-6bba-580c-b265-49632d88d702",
-            "attack_pattern_kill_chain_phases": [],
-            "attack_pattern_name": "Exploit Public-Facing Application"
+            "attack_pattern_description": "Adversaries may attempt to identify the primary user, currently logged in user, set of users that commonly uses a system, or whether a user is actively using the system. They may do this, for example, by retrieving account usernames or by using [OS Credential Dumping](https://attack.mitre.org/techniques/T1003). The information may be collected in a number of different ways using other Discovery techniques, because user and username details are prevalent throughout a system and include running process ownership, file/directory ownership, session information, and system logs. Adversaries may use the information from [System Owner/User Discovery](https://attack.mitre.org/techniques/T1033) during automated discovery to shape follow-on behaviors, including whether or not the adversary fully infects the target and/or attempts specific actions.\n\nVarious utilities and commands may acquire this information, including <code>whoami</code>. In macOS and Linux, the currently logged in user can be identified with <code>w</code> and <code>who</code>. On macOS the <code>dscl . list /Users | grep -v '_'</code> command can also be used to enumerate user accounts. Environment variables, such as <code>%USERNAME%</code> and <code>$USER</code>, may also be used to access this information.\n\nOn network devices, [Network Device CLI](https://attack.mitre.org/techniques/T1059/008) commands such as `show users` and `show ssh` can be used to display users currently logged into the device.(Citation: show_ssh_users_cmd_cisco)(Citation: US-CERT TA18-106A Network Infrastructure Devices 2018)",
+            "attack_pattern_external_id": "T1033",
+            "attack_pattern_id": "94b78c57-57c7-5130-8e49-70ce870e9a54",
+            "attack_pattern_kill_chain_phases": [
+              {
+                "phase_description": "The adversary is trying to figure out your environment.\n\nDiscovery consists of techniques an adversary may use to gain knowledge about the system and internal network. These techniques help adversaries observe the environment and orient themselves before deciding how to act. They also allow adversaries to explore what they can control and what’s around their entry point in order to discover how it could benefit their current objective. Native operating system tools are often used toward this post-compromise information-gathering objective. ",
+                "phase_external_id": "TA0007",
+                "phase_id": "719c5827-3215-5f1a-9a02-ff255fb5c627",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Discovery",
+                "phase_order": 8,
+                "phase_shortname": "discovery",
+                "phase_stix_id": "x-mitre-tactic--c17c5845-175e-4421-9713-829d0573dbc9"
+              }
+            ],
+            "attack_pattern_name": "System Owner/User Discovery"
+          },
+          {
+            "attack_pattern_description": "Adversaries may obtain and abuse credentials of existing accounts as a means of gaining Initial Access, Persistence, Privilege Escalation or Defense Evasion. Compromised credentials may be used to bypass access controls placed on various resources on systems within the network.",
+            "attack_pattern_external_id": "T1078",
+            "attack_pattern_id": "d2a67ec1-ecf0-5e96-ac21-26d00327d21d",
+            "attack_pattern_kill_chain_phases": [
+              {
+                "phase_description": "The adversary is trying to gain higher-level permissions.\n\nPrivilege Escalation consists of techniques that adversaries use to gain higher-level permissions on a system or network. Adversaries can often enter and explore a network with unprivileged access but require elevated permissions to follow through on their objectives. Common approaches are to take advantage of system weaknesses, misconfigurations, and vulnerabilities. Examples of elevated access include: \n\n* SYSTEM/root level\n* local administrator\n* user account with admin-like access \n* user accounts with access to specific system or perform specific function\n\nThese techniques often overlap with Persistence techniques, as OS features that let an adversary persist can execute in an elevated context.  ",
+                "phase_external_id": "TA0004",
+                "phase_id": "3e54007d-96fe-5757-b7e2-ae627e1a70b3",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Privilege Escalation",
+                "phase_order": 5,
+                "phase_shortname": "privilege-escalation",
+                "phase_stix_id": "x-mitre-tactic--5e29b093-294e-49e9-a803-dab3d73b77dd"
+              },
+              {
+                "phase_description": "The adversary is trying to maintain their foothold.\n\nPersistence consists of techniques that adversaries use to keep access to systems across restarts, changed credentials, and other interruptions that could cut off their access. Techniques used for persistence include any access, action, or configuration changes that let them maintain their foothold on systems, such as replacing or hijacking legitimate code or adding startup code. ",
+                "phase_external_id": "TA0003",
+                "phase_id": "eb59b995-a59d-5455-93ef-0c1903660a04",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Persistence",
+                "phase_order": 4,
+                "phase_shortname": "persistence",
+                "phase_stix_id": "x-mitre-tactic--5bc1d813-693e-4823-9961-abf9af4b0e92"
+              },
+              {
+                "phase_description": null,
+                "phase_external_id": "TA0001",
+                "phase_id": "d4a98ecc-963e-5612-a1f4-c7efcda55802",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Initial Access",
+                "phase_order": 1,
+                "phase_shortname": "initial-access",
+                "phase_stix_id": null
+              }
+            ],
+            "attack_pattern_name": "Valid Accounts"
           }
         ],
         "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"7eb7eb9c-9ce6-549a-9bc7-0b0f5197e840\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"SS-SIM 1 - Initial access marker (valid-account logon)\",\"fr\":\"SS-SIM 1 - Initial access marker (valid-account logon)\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Windows\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
@@ -3699,7 +3805,7 @@
           "payload_arguments": [],
           "payload_cleanup_command": "$wd=Join-Path $env:TEMP 'oaev-alphv-sim'; Remove-Item -LiteralPath (Join-Path $wd 'access-gained.marker') -Force -ErrorAction SilentlyContinue; Write-Output '[*] Cleanup: access-gained.marker removed'",
           "payload_cleanup_executor": "psh",
-          "payload_description": "TLP:CLEAR. Initial-access stage of a chained intrusion grounded on CISA/FBI AA23-320A: a foothold taken with a valid account (T1078 Valid Accounts). Runs whoami /user and whoami /groups, prints the current domain and user name as USER_CONTEXT for a username finding, and writes the file access-gained.marker under %TEMP%\\oaev-alphv-sim with a timestamped line. Prints the marker path as MARKER_WRITTEN. Cleanup removes access-gained.marker. ATT&CK note: T1078 is absent from this tenant, so the action is linked to the closest present pattern, T1190.",
+          "payload_description": "TLP:CLEAR. Initial-access stage of a chained intrusion grounded on CISA/FBI AA23-320A: a foothold taken with a valid account (T1078 Valid Accounts, T1033 System Owner/User Discovery). Runs whoami /user and whoami /groups, prints the current domain and user name as USER_CONTEXT for a username finding, and writes the file access-gained.marker under %TEMP%\\oaev-alphv-sim with a timestamped line. Prints the marker path as MARKER_WRITTEN. Cleanup removes access-gained.marker.",
           "payload_detection_remediations": [],
           "payload_elevation_required": false,
           "payload_execution_arch": "ALL_ARCHITECTURES",
@@ -3718,21 +3824,21 @@
               "XDR"
             ]
           },
-          "payload_external_id": "a3721712-20dd-5fe4-a3c7-017fae2e0ead",
+          "payload_external_id": "54324f0f-2805-5c31-a407-529a4e7cc125",
           "payload_id": "ab76431a-3df9-52ee-9269-11232e90c7f9",
           "payload_name": "SS-SIM 1 - Initial access marker (valid-account logon)",
           "payload_output_parsers": [
             {
               "output_parser_contract_output_elements": [
                 {
-                  "contract_output_element_id": "840d38e7-a375-4364-a157-35a5daeda41c",
+                  "contract_output_element_id": "ee2f9186-4a85-4dfe-b06d-5553a2de03fd",
                   "contract_output_element_is_finding": true,
                   "contract_output_element_key": "username",
                   "contract_output_element_name": "Username",
                   "contract_output_element_regex_groups": [
                     {
                       "regex_group_field": "username",
-                      "regex_group_id": "e87b228a-9d36-4688-985b-bc6a07eed5bb",
+                      "regex_group_id": "eb04d11a-7c74-4d6a-b856-5309e2cef4c2",
                       "regex_group_index_values": "$1$"
                     }
                   ],
@@ -3741,7 +3847,7 @@
                   "contract_output_element_type": "username"
                 }
               ],
-              "output_parser_id": "9f9b2b81-9def-4a23-a4e9-adff5e755f14",
+              "output_parser_id": "acf835bc-43d6-4bfa-bd77-9a77304038fd",
               "output_parser_mode": "STDOUT",
               "output_parser_type": "REGEX"
             }
@@ -4139,11 +4245,22 @@
             "attack_pattern_name": "Query Registry"
           },
           {
-            "attack_pattern_description": "An adversary may rely upon a user opening a malicious file in order to gain execution. Users may be subjected to social engineering to get them to open a file that will lead to code execution. This user action will typically be observed as follow-on behavior from [Spearphishing Attachment](https://attack.mitre.org/techniques/T1566/001). Adversaries may use several types of files that require a user to execute them, including .doc, .pdf, .xls, .rtf, .scr, .exe, .lnk, .pif, .cpl, and .reg.\n\nAdversaries may employ various forms of [Masquerading](https://attack.mitre.org/techniques/T1036) and [Obfuscated Files or Information](https://attack.mitre.org/techniques/T1027) to increase the likelihood that a user will open and successfully execute a malicious file. These methods may include using a familiar naming convention and/or password protecting the file and supplying instructions to a user on how to open it.(Citation: Password Protected Word Docs) \n\nWhile [Malicious File](https://attack.mitre.org/techniques/T1204/002) frequently occurs shortly after Initial Access it may occur at other phases of an intrusion, such as when an adversary places a file in a shared directory or on a user's desktop hoping that a user will click on it. This activity may also be seen shortly after [Internal Spearphishing](https://attack.mitre.org/techniques/T1534).",
-            "attack_pattern_external_id": "T1204.002",
-            "attack_pattern_id": "37b8ac8b-190d-55d8-9578-a2e860c058b6",
-            "attack_pattern_kill_chain_phases": [],
-            "attack_pattern_name": "Malicious File"
+            "attack_pattern_description": "An adversary may use legitimate desktop support and remote access software to establish an interactive command and control channel to target systems within a network. Remote access tools may be installed and used post-compromise as an alternate communications channel for redundant access or as a way to establish an interactive remote desktop session with the target system.",
+            "attack_pattern_external_id": "T1219",
+            "attack_pattern_id": "21a52b53-7257-5870-a8db-821578fe85a8",
+            "attack_pattern_kill_chain_phases": [
+              {
+                "phase_description": null,
+                "phase_external_id": "execution",
+                "phase_id": "a7a4bd11-8646-5d4d-8c2d-c4f518ddd398",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Execution",
+                "phase_order": 2,
+                "phase_shortname": "execution",
+                "phase_stix_id": null
+              }
+            ],
+            "attack_pattern_name": "Remote Access Tools"
           }
         ],
         "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"6150fae8-8e47-59f6-89ed-c5a5458a9b83\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"SS-SIG-2 - Remote-access and tunnel tool inventory\",\"fr\":\"SS-SIG-2 - Remote-access and tunnel tool inventory\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Windows\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
@@ -4168,7 +4285,7 @@
           "payload_arguments": [],
           "payload_cleanup_command": "$root=Join-Path $env:TEMP 'oaev-scattered-sim'; Remove-Item -LiteralPath (Join-Path $root 'sig2-rmm') -Recurse -Force -ErrorAction SilentlyContinue; if((Test-Path -LiteralPath $root) -and -not (Get-ChildItem -LiteralPath $root -Force -ErrorAction SilentlyContinue)){ Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue }; Write-Output '[*] Cleanup SS-SIG-2: sig2-rmm folder and its .oaevsim markers removed'",
           "payload_cleanup_executor": "psh",
-          "payload_description": "TLP:CLEAR. Emulates the discovery and staging phase of remote-access software and tunnelling abuse, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1219 Remote Access Tools, T1204 User Execution, T1090 Proxy. The command takes an inventory of 11 remote-access and tunnel tools named in the advisory, from three sources: the process list via Get-Process, the DisplayName values of the Uninstall keys under HKLM and HKCU, and the top-level folder names under Program Files, Program Files (x86), ProgramData and LocalAppData. It prints one text finding per tool, RMM_INVENTORY:<Tool>=FOUND via process+uninstall-key+install-path or RMM_INVENTORY:<Tool>=NOT_FOUND, and the total as RMM_TOOLS_FOUND. It then writes five plain-text marker files with the .oaevsim extension (anydesk-portable, screenconnect-client-setup, splashtop-streamer-portable, ngrok-tunnel-config, tailscale-portable) under %TEMP%\\oaev-scattered-sim\\sig2-rmm, each holding one label line. Cleanup removes the sig2-rmm folder with its markers, and the namespace folder when it is empty. ATT&CK note: T1219, T1204 (parent) and T1090 are absent from this tenant; linked patterns are T1204.002, T1057 Process Discovery and T1012 Query Registry, the behaviours the inventory performs. Needs a live openaev_implant execution agent.",
+          "payload_description": "TLP:CLEAR. Emulates the discovery and staging phase of remote-access software and tunnelling abuse, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1219 Remote Access Tools, T1057 Process Discovery, T1012 Query Registry. The command takes an inventory of 11 remote-access and tunnel tools named in the advisory, from three sources: the process list via Get-Process, the DisplayName values of the Uninstall keys under HKLM and HKCU, and the top-level folder names under Program Files, Program Files (x86), ProgramData and LocalAppData. It prints one text finding per tool, RMM_INVENTORY:<Tool>=FOUND via process+uninstall-key+install-path or RMM_INVENTORY:<Tool>=NOT_FOUND, and the total as RMM_TOOLS_FOUND. It then writes five plain-text marker files with the .oaevsim extension (anydesk-portable, screenconnect-client-setup, splashtop-streamer-portable, ngrok-tunnel-config, tailscale-portable) under %TEMP%\\oaev-scattered-sim\\sig2-rmm, each holding one label line. Cleanup removes the sig2-rmm folder with its markers, and the namespace folder when it is empty. Needs a live openaev_implant execution agent.",
           "payload_detection_remediations": [],
           "payload_elevation_required": false,
           "payload_execution_arch": "ALL_ARCHITECTURES",
@@ -4186,21 +4303,21 @@
               "EDR"
             ]
           },
-          "payload_external_id": "835c80b3-313c-5ded-b43c-a67684f2e9a9",
+          "payload_external_id": "804400c9-2f22-5c70-adaa-ac9aec10af79",
           "payload_id": "3861b575-0a22-5311-b739-f9e34f17d8c2",
           "payload_name": "SS-SIG-2 - Remote-access and tunnel tool inventory",
           "payload_output_parsers": [
             {
               "output_parser_contract_output_elements": [
                 {
-                  "contract_output_element_id": "ade86b7e-6e18-4824-b7d7-2f722fcdcb14",
+                  "contract_output_element_id": "cd0a5581-e8bd-48fe-a6ec-567f2b8b3c1d",
                   "contract_output_element_is_finding": true,
                   "contract_output_element_key": "text",
                   "contract_output_element_name": "Remote-access tool inventory",
                   "contract_output_element_regex_groups": [
                     {
                       "regex_group_field": "text",
-                      "regex_group_id": "3f3d13d0-06da-44bb-8427-63a5d2c95425",
+                      "regex_group_id": "d642caeb-764a-4a75-aa80-f3111fbcfea4",
                       "regex_group_index_values": "$1$"
                     }
                   ],
@@ -4209,7 +4326,7 @@
                   "contract_output_element_type": "text"
                 }
               ],
-              "output_parser_id": "d9e7f28a-3287-4894-99cd-5a363e14187a",
+              "output_parser_id": "40b6662e-c1e3-4d97-a250-c5ac32b377ed",
               "output_parser_mode": "STDOUT",
               "output_parser_type": "REGEX"
             }
@@ -4614,6 +4731,31 @@
         "injector_contract_atomic_testing": true,
         "injector_contract_attack_patterns": [
           {
+            "attack_pattern_description": "Adversaries may attempt to get a listing of services running on remote hosts and local network infrastructure devices, including those that may be vulnerable to remote software exploitation. Common methods to acquire this information include port, vulnerability, and/or wordlist scans using tools that are brought onto a system.(Citation: CISA AR21-126A FIVEHANDS May 2021)   \n\nWithin cloud environments, adversaries may attempt to discover services running on other cloud hosts. Additionally, if the cloud environment is connected to an on-premises environment, adversaries may be able to identify services running on non-cloud systems as well.\n\nWithin macOS environments, adversaries may use the native Bonjour application to discover services running on other macOS hosts within a network. The Bonjour mDNSResponder daemon automatically registers and advertises a host’s registered services on the network. For example, adversaries can use a mDNS query (such as <code>dns-sd -B _ssh._tcp .</code>) to find other systems broadcasting the ssh service.(Citation: apple doco bonjour description)(Citation: macOS APT Activity Bradley)",
+            "attack_pattern_external_id": "T1046",
+            "attack_pattern_id": "d8ed5c09-7272-5251-8479-82818d10458d",
+            "attack_pattern_kill_chain_phases": [
+              {
+                "phase_description": "The adversary is trying to figure out your environment.\n\nDiscovery consists of techniques an adversary may use to gain knowledge about the system and internal network. These techniques help adversaries observe the environment and orient themselves before deciding how to act. They also allow adversaries to explore what they can control and what’s around their entry point in order to discover how it could benefit their current objective. Native operating system tools are often used toward this post-compromise information-gathering objective. ",
+                "phase_external_id": "TA0007",
+                "phase_id": "719c5827-3215-5f1a-9a02-ff255fb5c627",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Discovery",
+                "phase_order": 8,
+                "phase_shortname": "discovery",
+                "phase_stix_id": "x-mitre-tactic--c17c5845-175e-4421-9713-829d0573dbc9"
+              }
+            ],
+            "attack_pattern_name": "Network Service Discovery"
+          },
+          {
+            "attack_pattern_description": "Adversaries may use Valid Accounts to log into a computer using the Remote Desktop Protocol (RDP). The adversary may then perform actions as the logged-on user. Sub-technique of Remote Services (T1021). Emulated here as read-only RDP service discovery and a reversible RDP-enablement registry change.",
+            "attack_pattern_external_id": "T1021.001",
+            "attack_pattern_id": "70065ff1-3cff-5890-be50-c04862f0ea7d",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "Remote Desktop Protocol"
+          },
+          {
             "attack_pattern_description": "Adversaries may use [Valid Accounts](https://attack.mitre.org/techniques/T1078) to interact with a remote network share using Server Message Block (SMB). The adversary may then perform actions as the logged-on user.\n\nSMB is a file, printer, and serial port sharing protocol for Windows machines on the same network or domain. Adversaries may use SMB to interact with file shares, allowing them to move laterally throughout a network. Linux and macOS implementations of SMB typically use Samba.\n\nWindows systems have hidden network shares that are accessible only to administrators and provide the ability for remote file copy and other administrative functions. Example network shares include `C$`, `ADMIN$`, and `IPC$`. Adversaries may use this technique in conjunction with administrator-level [Valid Accounts](https://attack.mitre.org/techniques/T1078) to remotely access a networked system over SMB,(Citation: Wikipedia Server Message Block) to interact with systems using remote procedure calls (RPCs),(Citation: TechNet RPC) transfer files, and run transferred binaries through remote Execution. Example execution techniques that rely on authenticated sessions over SMB/RPC are [Scheduled Task/Job](https://attack.mitre.org/techniques/T1053), [Service Execution](https://attack.mitre.org/techniques/T1569/002), and [Windows Management Instrumentation](https://attack.mitre.org/techniques/T1047). Adversaries can also use NTLM hashes to access administrator shares on systems with [Pass the Hash](https://attack.mitre.org/techniques/T1550/002) and certain configuration and patch levels.(Citation: Microsoft Admin Shares)",
             "attack_pattern_external_id": "T1021.002",
             "attack_pattern_id": "3d79a581-ad21-575c-9a46-a54311e608b4",
@@ -4662,7 +4804,7 @@
           ],
           "payload_cleanup_command": "$wd=Join-Path $env:TEMP 'oaev-alphv-sim'; Remove-Item -LiteralPath (Join-Path $wd 'lateral.log') -Force -ErrorAction SilentlyContinue; Write-Output '[*] Cleanup: lateral.log removed'",
           "payload_cleanup_executor": "psh",
-          "payload_description": "TLP:CLEAR. Lateral-movement reachability stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1021.001 Remote Desktop Protocol; T1021.002 SMB/Windows Admin Shares). Takes the text argument lateral_target (default PLACEHOLDER_LATERAL_TARGET). While that argument still holds the placeholder or is empty, the step writes 'scope not set, skipped' to lateral.log under %TEMP%\\oaev-alphv-sim and exits 0. With a host set, it runs Test-NetConnection against TCP 3389 and TCP 445 on that host and prints RDP_3389_REACHABLE and SMB_445_REACHABLE, which are also written to lateral.log and feed a text finding. Cleanup removes lateral.log. ATT&CK note: T1021.001 is absent from this tenant; the action is linked to its present sibling T1021.002.",
+          "payload_description": "TLP:CLEAR. Lateral-movement reachability stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1021.001 Remote Desktop Protocol; T1021.002 SMB/Windows Admin Shares; T1046 Network Service Discovery). Takes the text argument lateral_target (default PLACEHOLDER_LATERAL_TARGET). While that argument still holds the placeholder or is empty, the step writes 'scope not set, skipped' to lateral.log under %TEMP%\\oaev-alphv-sim and exits 0. With a host set, it runs Test-NetConnection against TCP 3389 and TCP 445 on that host and prints RDP_3389_REACHABLE and SMB_445_REACHABLE, which are also written to lateral.log and feed a text finding. Cleanup removes lateral.log.",
           "payload_detection_remediations": [],
           "payload_elevation_required": false,
           "payload_execution_arch": "ALL_ARCHITECTURES",
@@ -4682,21 +4824,21 @@
               "XDR"
             ]
           },
-          "payload_external_id": "9f578f77-271a-5e50-8406-0763fd1cb430",
+          "payload_external_id": "1443e419-c87b-5018-a9d5-181da9a2accd",
           "payload_id": "32054b6b-a675-5968-a8cb-5ef7cf5741f4",
           "payload_name": "SS-SIM 5 - RDP/SMB lateral movement probe",
           "payload_output_parsers": [
             {
               "output_parser_contract_output_elements": [
                 {
-                  "contract_output_element_id": "45e168b2-2b78-43af-b4b5-b0158064e83b",
+                  "contract_output_element_id": "e8199877-1586-4319-8466-d9dbce0bafb9",
                   "contract_output_element_is_finding": true,
                   "contract_output_element_key": "text",
                   "contract_output_element_name": "Text",
                   "contract_output_element_regex_groups": [
                     {
                       "regex_group_field": "text",
-                      "regex_group_id": "8299afaf-19a6-430d-812d-bf359f81c45a",
+                      "regex_group_id": "a3741575-b740-49e1-ba41-4b2ab68478e0",
                       "regex_group_index_values": "$1$"
                     }
                   ],
@@ -4705,7 +4847,7 @@
                   "contract_output_element_type": "text"
                 }
               ],
-              "output_parser_id": "835a3d7f-57fe-4668-aadd-fd130d72f7be",
+              "output_parser_id": "ce2ad44b-5cf7-4274-82fa-22794fa6ab3f",
               "output_parser_mode": "STDOUT",
               "output_parser_type": "REGEX"
             }
@@ -5112,6 +5254,24 @@
             "attack_pattern_id": "a0826eb5-0530-5517-aa63-9e284c8c4201",
             "attack_pattern_kill_chain_phases": [],
             "attack_pattern_name": "Data from Local System"
+          },
+          {
+            "attack_pattern_description": "Adversaries may target user email to collect sensitive information. Emails may contain sensitive data, including trade secrets or personal information, that can prove valuable to adversaries. Adversaries can collect or forward email from mail servers or clients.",
+            "attack_pattern_external_id": "T1114",
+            "attack_pattern_id": "2439fccb-f496-57b5-97f4-feaa0b77cf37",
+            "attack_pattern_kill_chain_phases": [
+              {
+                "phase_description": "The adversary is trying to gather data of interest to their goal.\n\nCollection consists of techniques adversaries may use to gather information and the sources information is collected from that are relevant to following through on the adversary's objectives. Frequently, the next goal after collecting data is to either steal (exfiltrate) the data or to use the data to gain more information about the target environment. Common target sources include various drive types, browsers, audio, video, and email. Common collection methods include capturing screenshots and keyboard input.",
+                "phase_external_id": "TA0009",
+                "phase_id": "bc70f956-501d-5e25-8a40-70e8aaa2df0e",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Collection",
+                "phase_order": 10,
+                "phase_shortname": "collection",
+                "phase_stix_id": "x-mitre-tactic--d108ce10-2419-4cf9-a774-46161d6c6cfe"
+              }
+            ],
+            "attack_pattern_name": "Email Collection"
           }
         ],
         "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"8b784de3-8a31-520a-b87e-f1be8a52dec2\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"SS-SIG-4 - Incident-response comms monitoring\",\"fr\":\"SS-SIG-4 - Incident-response comms monitoring\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Windows\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
@@ -5136,7 +5296,7 @@
           "payload_arguments": [],
           "payload_cleanup_command": "$root=Join-Path $env:TEMP 'oaev-scattered-sim'; Remove-Item -LiteralPath (Join-Path $root 'sig4-irmon') -Recurse -Force -ErrorAction SilentlyContinue; if((Test-Path -LiteralPath $root) -and -not (Get-ChildItem -LiteralPath $root -Force -ErrorAction SilentlyContinue)){ Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue }; Write-Output '[*] Cleanup SS-SIG-4: sig4-irmon folder and its decoy exports removed'",
           "payload_cleanup_executor": "psh",
-          "payload_description": "TLP:CLEAR. Emulates an intruder watching the victim's incident-response communications to anticipate the defenders, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1114 Email Collection. The command writes four decoy plain-text mail and chat export files under %TEMP%\\oaev-scattered-sim\\sig4-irmon, with DECOY senders, hosts and bodies. It then keyword-searches those files for incident, security, breach and 'IR bridge' (whole word, case-insensitive) and prints one text finding per hit, IR_MONITOR_HIT:file=<name> keyword=<kw>, plus the totals as DECOY_EXPORTS and HITS. Cleanup removes the sig4-irmon folder with its exports, and the namespace folder when it is empty. ATT&CK note: T1114 is absent from this tenant; linked patterns are T1005 Data from Local System and T1083 File and Directory Discovery, the behaviours the search performs. Needs a live openaev_implant execution agent.",
+          "payload_description": "TLP:CLEAR. Emulates an intruder watching the victim's incident-response communications to anticipate the defenders, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1114 Email Collection, T1005 Data from Local System, T1083 File and Directory Discovery. The command writes four decoy plain-text mail and chat export files under %TEMP%\\oaev-scattered-sim\\sig4-irmon, with DECOY senders, hosts and bodies. It then keyword-searches those files for incident, security, breach and 'IR bridge' (whole word, case-insensitive) and prints one text finding per hit, IR_MONITOR_HIT:file=<name> keyword=<kw>, plus the totals as DECOY_EXPORTS and HITS. Cleanup removes the sig4-irmon folder with its exports, and the namespace folder when it is empty. Needs a live openaev_implant execution agent.",
           "payload_detection_remediations": [],
           "payload_elevation_required": false,
           "payload_execution_arch": "ALL_ARCHITECTURES",
@@ -5154,21 +5314,21 @@
               "EDR"
             ]
           },
-          "payload_external_id": "c54f1b3f-26b0-5ecd-86a0-f8887d3dcb6f",
+          "payload_external_id": "58aefd3d-8b29-5d59-a31e-b4427183fcfc",
           "payload_id": "4433f9d4-fad9-589d-b446-4c4ecd7e81da",
           "payload_name": "SS-SIG-4 - Incident-response comms monitoring",
           "payload_output_parsers": [
             {
               "output_parser_contract_output_elements": [
                 {
-                  "contract_output_element_id": "fd554d95-f30c-4540-b654-cfbf97d7c7cf",
+                  "contract_output_element_id": "62898c54-8c5e-4424-92e7-5f8ad35c1dea",
                   "contract_output_element_is_finding": true,
                   "contract_output_element_key": "text",
                   "contract_output_element_name": "IR communications monitoring hit",
                   "contract_output_element_regex_groups": [
                     {
                       "regex_group_field": "text",
-                      "regex_group_id": "f60a6807-e412-450a-a331-900e0af1ae7b",
+                      "regex_group_id": "e4111068-a2bc-44ff-8459-11361b82d275",
                       "regex_group_index_values": "$1$"
                     }
                   ],
@@ -5177,7 +5337,7 @@
                   "contract_output_element_type": "text"
                 }
               ],
-              "output_parser_id": "f8d7e2b0-0ad1-4955-934f-0751e661b5c1",
+              "output_parser_id": "173f42fa-d729-428a-b759-8c5922a8b46f",
               "output_parser_mode": "STDOUT",
               "output_parser_type": "REGEX"
             }
@@ -6201,6 +6361,52 @@
         "injector_contract_atomic_testing": true,
         "injector_contract_attack_patterns": [
           {
+            "attack_pattern_description": "Adversaries may disable or modify multi-factor authentication (MFA) mechanisms to enable persistent access to compromised accounts, for example by registering an attacker-controlled device as an additional authentication method. Sub-technique of Modify Authentication Process (T1556).",
+            "attack_pattern_external_id": "T1556.006",
+            "attack_pattern_id": "a8bd31e3-15f3-50b6-a100-d9cdb9fc850d",
+            "attack_pattern_kill_chain_phases": [
+              {
+                "phase_description": "The adversary is trying to maintain their foothold.\n\nPersistence consists of techniques that adversaries use to keep access to systems across restarts, changed credentials, and other interruptions that could cut off their access. Techniques used for persistence include any access, action, or configuration changes that let them maintain their foothold on systems, such as replacing or hijacking legitimate code or adding startup code. ",
+                "phase_external_id": "TA0003",
+                "phase_id": "eb59b995-a59d-5455-93ef-0c1903660a04",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Persistence",
+                "phase_order": 4,
+                "phase_shortname": "persistence",
+                "phase_stix_id": "x-mitre-tactic--5bc1d813-693e-4823-9961-abf9af4b0e92"
+              },
+              {
+                "phase_description": "The adversary is trying to steal account names and passwords.\n\nCredential Access consists of techniques for stealing credentials like account names and passwords. Techniques used to get credentials include keylogging or credential dumping. Using legitimate credentials can give adversaries access to systems, make them harder to detect, and provide the opportunity to create more accounts to help achieve their goals.",
+                "phase_external_id": "TA0006",
+                "phase_id": "c8a3abd0-16a8-5209-b240-5b23983d5dd7",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Credential Access",
+                "phase_order": 7,
+                "phase_shortname": "credential-access",
+                "phase_stix_id": "x-mitre-tactic--2558fd61-8c75-4730-94c4-11926db2a263"
+              }
+            ],
+            "attack_pattern_name": "Multi-Factor Authentication"
+          },
+          {
+            "attack_pattern_description": "Adversaries may impersonate a trusted person or organization in order to persuade and trick a target into performing some action on their behalf, for example a help desk call claiming to be an employee in order to obtain a credential or authentication reset.",
+            "attack_pattern_external_id": "T1656",
+            "attack_pattern_id": "94a428f5-e917-5226-b680-72de298c3aed",
+            "attack_pattern_kill_chain_phases": [
+              {
+                "phase_description": null,
+                "phase_external_id": "TA0001",
+                "phase_id": "d4a98ecc-963e-5612-a1f4-c7efcda55802",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Initial Access",
+                "phase_order": 1,
+                "phase_shortname": "initial-access",
+                "phase_stix_id": null
+              }
+            ],
+            "attack_pattern_name": "Impersonation"
+          },
+          {
             "attack_pattern_description": "Adversaries may interact with the Windows Registry to hide configuration information, store malicious payloads, or alter the behaviour of system features. Emulated here as a reversible Terminal Server SecurityLayer registry change that enables RDP, restored by a built-in cleanup.",
             "attack_pattern_external_id": "T1112",
             "attack_pattern_id": "16e2713d-1062-5aa0-8040-6bd5610768d5",
@@ -6230,7 +6436,7 @@
           "payload_arguments": [],
           "payload_cleanup_command": "$root=Join-Path $env:TEMP 'oaev-scattered-sim'; Remove-Item -LiteralPath (Join-Path $root 'sig1-mfa') -Recurse -Force -ErrorAction SilentlyContinue; $rk='HKCU:\\Software\\OAEV-SCATTERED-SIM'; Remove-ItemProperty -Path $rk -Name 'SimulatedMfaRegistration' -Force -ErrorAction SilentlyContinue; $k=Get-Item -Path $rk -ErrorAction SilentlyContinue; if($k -and $k.ValueCount -eq 0 -and $k.SubKeyCount -eq 0){ Remove-Item -Path $rk -Force -ErrorAction SilentlyContinue }; if((Test-Path -LiteralPath $root) -and -not (Get-ChildItem -LiteralPath $root -Force -ErrorAction SilentlyContinue)){ Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue }; Write-Output '[*] Cleanup SS-SIG-1: sig1-mfa folder and SimulatedMfaRegistration value removed'",
           "payload_cleanup_executor": "psh",
-          "payload_description": "TLP:CLEAR. Emulates the artefacts left by a helpdesk impersonation pretext that ends in an attacker-controlled MFA method registration, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1656 Impersonation, T1566.004 Spearphishing Voice, T1556.006 Multi-Factor Authentication, T1621 Multi-Factor Authentication Request Generation. The command writes three things on the host: the labelled artefact file simulated-mfa-registration.txt under %TEMP%\\oaev-scattered-sim\\sig1-mfa, holding the pretext, a generated device name and a UTC timestamp; one event line in %TEMP%\\oaev-scattered-sim\\sig1-mfa\\OAEV-SCATTERED-SIM.log with source OAEV-SCATTERED-SIM and id 4101 (a log file stands in for a Windows event source, whose registration needs administrator rights and writes outside the namespace); and the registry value SimulatedMfaRegistration under HKCU:\\Software\\OAEV-SCATTERED-SIM. It prints SIMULATED_MFA_REGISTRATION:device=... method=... as a text finding. Cleanup removes the sig1-mfa folder and the registry value, and removes the namespace key and folder when they are empty. ATT&CK note: T1656, T1566.004, T1556.006 and T1621 are absent from this tenant, so no attack pattern is linked. Needs a live openaev_implant execution agent.",
+          "payload_description": "TLP:CLEAR. Emulates the artefacts left by a helpdesk impersonation pretext that ends in an attacker-controlled MFA method registration, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1656 Impersonation, T1556.006 Multi-Factor Authentication, T1112 Modify Registry. The command writes three things on the host: the labelled artefact file simulated-mfa-registration.txt under %TEMP%\\oaev-scattered-sim\\sig1-mfa, holding the pretext, a generated device name and a UTC timestamp; one event line in %TEMP%\\oaev-scattered-sim\\sig1-mfa\\OAEV-SCATTERED-SIM.log with source OAEV-SCATTERED-SIM and id 4101 (a log file stands in for a Windows event source, whose registration needs administrator rights and writes outside the namespace); and the registry value SimulatedMfaRegistration under HKCU:\\Software\\OAEV-SCATTERED-SIM. It prints SIMULATED_MFA_REGISTRATION:device=... method=... as a text finding. Cleanup removes the sig1-mfa folder and the registry value, and removes the namespace key and folder when they are empty. Needs a live openaev_implant execution agent.",
           "payload_detection_remediations": [],
           "payload_elevation_required": false,
           "payload_execution_arch": "ALL_ARCHITECTURES",
@@ -6248,21 +6454,21 @@
               "EDR"
             ]
           },
-          "payload_external_id": "6f47817c-7daa-56fa-9543-aeea24406565",
+          "payload_external_id": "e0af6f5e-257e-5e30-8b21-ff60ea5aedb0",
           "payload_id": "992a19d1-1f63-5b3e-9c4e-ab26a3d4fe0c",
           "payload_name": "SS-SIG-1 - Helpdesk MFA device registration",
           "payload_output_parsers": [
             {
               "output_parser_contract_output_elements": [
                 {
-                  "contract_output_element_id": "ac2cd9cf-ae5c-4205-8005-4677075e17d3",
+                  "contract_output_element_id": "fc696503-c6c5-46b5-ad49-8dbc123b66e0",
                   "contract_output_element_is_finding": true,
                   "contract_output_element_key": "text",
                   "contract_output_element_name": "Simulated MFA registration",
                   "contract_output_element_regex_groups": [
                     {
                       "regex_group_field": "text",
-                      "regex_group_id": "ff461d78-c86d-4d9e-868d-882081cffc4a",
+                      "regex_group_id": "718a86a5-6e32-4cbb-84dc-0a323387f02d",
                       "regex_group_index_values": "$1$"
                     }
                   ],
@@ -6271,7 +6477,7 @@
                   "contract_output_element_type": "text"
                 }
               ],
-              "output_parser_id": "0ea2670c-4bb7-4f1f-a469-7000d8592876",
+              "output_parser_id": "22c93510-803b-4bca-aaac-67ef72f74510",
               "output_parser_mode": "STDOUT",
               "output_parser_type": "REGEX"
             }

@@ -10,13 +10,16 @@ TLP\:CLEAR\.
 Validate detection and prevention coverage against Scattered Spider \(UNC3944 \/ Octo Tempest\) procedures documented in CISA\/FBI advisory AA23\-320A \(updated 2025\-07\-29\)\.
 
 \#\# Architecture\
-13 chained injects\, each starting after its parent\; three also wait on a port finding from the step before\. The chain follows the advisory\: valid\-account foothold\, Nmap port and service discovery\, SMB and RDP enumeration\, AD and host discovery\, a credential\-access decoy\, a lateral\-movement probe\, a helpdesk pretext ending in an MFA method registration\, remote\-access tool inventory\, knowledge\-repository recon\, incident\-response communications monitoring\, upload of a staged decoy archive\, a decoy file copy with a ransom note\, and a final sweep\.
+13 steps run in sequence on a time offset\, each at least 60 seconds after the one before\; the last step runs on its own offset so the final sweep always executes\. The chain follows the advisory\: valid\-account foothold\, Nmap port and service discovery\, SMB and RDP service enumeration\, Active Directory and host discovery\, credential\-storage documentation hunt\, lateral reachability over RDP and SMB\, helpdesk pretext ending in an MFA device registration\, remote\-access and tunnel tool inventory\, internal knowledge\-repository recon\, incident\-response communications monitoring\, decoy\-archive exfiltration to cloud storage\, impact step\, final sweep\.
 
-\#\# What the steps write\
-The endpoint steps write under \%TEMP\%\\oaev\-alphv\-sim and \%TEMP\%\\oaev\-scattered\-sim\: marker\, artefact and decoy files\, a decoy archive with \.sim\-locked copies and a ransom\-note file\, and the registry value SimulatedMfaRegistration under HKCU\:\\Software\\OAEV\-SCATTERED\-SIM\. Each step\'s cleanup removes what it wrote\; the last inject sweeps both directories and both registry keys\, then prints what remains\. The exfiltration step sends one HTTP\(S\) PUT of the decoy archive to a host listed in its exfil\_allowlist argument\.
+\#\# What the run writes\, and its removal\
+The endpoint steps create the folders \%TEMP\%\\oaev\-scattered\-sim and \%TEMP\%\\oaev\-alphv\-sim\, the registry key HKCU\:\\Software\\OAEV\-SCATTERED\-SIM\, decoy documents\, marker files\, a decoy archive and a ransom\-note file\. Each step removes what it wrote\; step 13 removes both folders and the keys HKCU\:\\Software\\OAEV\-SCATTERED\-SIM and HKCU\:\\Software\\OAEV\-ALPHV\-SIM\, then lists any path still present\.
+
+\#\# Values to fill in\
+Steps 3\, 6 and 11 write a \'skipped\' line instead of their network part until these are set\: smb\_rdp\_target \(step 3\, host to enumerate over SMB and RDP\)\, allowed\_targets \(step 3\, hosts that step may contact\)\, lateral\_target \(step 6\, host to probe on TCP 3389 and 445\)\, exfil\_destination \(step 11\, HTTP or HTTPS URL receiving the decoy archive\) and exfil\_allowlist \(step 11\, destination hosts permitted for that upload\)\.
 
 \#\# Target\
-The Nmap inject has one manual target\, host\.example\.com\. Before running the scenario\, replace it with the FQDN or IP of a host you are authorized to scan\, and target the endpoint injects at your asset group of Windows endpoints running an agent\.
+Step 2 has one manual target\, host\.example\.com\. Before running the scenario\, replace it with the FQDN or IP of a host you are authorized to scan\.
 
 ## At a glance
 
@@ -30,7 +33,7 @@ The Nmap inject has one manual target\, host\.example\.com\. Before running the 
 
 ## Threat
 
-- Techniques: T1078\.002, T1046, T1021\.001, T1021\.002, T1087, T1018, T1552\.001, T1656, T1566\.004, T1556\.006, T1621, T1219, T1090, T1213\.002, T1083, T1114, T1567\.002, T1560\.001, T1486, T1070\.004
+- Techniques: T1078, T1033, T1046, T1021\.001, T1021\.002, T1087\.001, T1087\.002, T1482, T1018, T1003\.001, T1552\.001, T1656, T1556\.006, T1112, T1219, T1057, T1012, T1213\.002, T1083, T1114, T1005, T1560\.001, T1567\.002, T1486, T1070\.004
 - Intrusion sets: Scattered Spider
 
 ## Sources
@@ -69,21 +72,26 @@ The Nmap inject has one manual target\, host\.example\.com\. Before running the 
 |---|---|---|---|
 | Exfiltration to cloud storage \- decoy\, allowlist only | 1a84aed2\-6a70\-5d01\-a1ae\-21f15a67c000 | Command | Windows |
 | Global cleanup and verification of run artifacts | b742f7ed\-5db4\-52ff\-bcfc\-ff0c568ce637 | Command | Windows |
-| NXC\-SIM \- SMB and RDP enumeration | 482365a6\-5307\-547b\-ab7d\-3f388737adbe | Command | Windows |
-| SS\-SIG\-1 \- Helpdesk MFA device registration | 6f47817c\-7daa\-56fa\-9543\-aeea24406565 | Command | Windows |
-| SS\-SIG\-2 \- Remote\-access and tunnel tool inventory | 835c80b3\-313c\-5ded\-b43c\-a67684f2e9a9 | Command | Windows |
-| SS\-SIG\-3 \- Internal knowledge\-repository recon | 4508d98a\-2ada\-5a4e\-8fbc\-b07114d1fc2a | Command | Windows |
-| SS\-SIG\-4 \- Incident\-response comms monitoring | c54f1b3f\-26b0\-5ecd\-86a0\-f8887d3dcb6f | Command | Windows |
-| SS\-SIM 1 \- Initial access marker \(valid\-account logon\) | a3721712\-20dd\-5fe4\-a3c7\-017fae2e0ead | Command | Windows |
-| SS\-SIM 3 \- Credential access decoy | a842214d\-af77\-525a\-b10a\-906ece68cc46 | Command | Windows |
-| SS\-SIM 4 \- AD and host discovery | b35c2b16\-bdc0\-5bdc\-abc6\-d2413e2e77e0 | Command | Windows |
-| SS\-SIM 5 \- RDP\/SMB lateral movement probe | 9f578f77\-271a\-5e50\-8406\-0763fd1cb430 | Command | Windows |
-| SS\-SIM 8 \- Decoy file copy and ransom note | 27da6fdc\-3021\-5d3e\-aa1a\-b2106b0b661d | Command | Windows |
+| SMB and RDP service enumeration\, netexec style | acd60974\-c1a0\-5158\-ad49\-dbe98621e8af | Command | Windows |
+| SS\-SIG\-1 \- Helpdesk MFA device registration | e0af6f5e\-257e\-5e30\-8b21\-ff60ea5aedb0 | Command | Windows |
+| SS\-SIG\-2 \- Remote\-access and tunnel tool inventory | 804400c9\-2f22\-5c70\-adaa\-ac9aec10af79 | Command | Windows |
+| SS\-SIG\-3 \- Internal knowledge\-repository recon | 6524a205\-64a5\-5323\-985b\-d2dbe0fd8921 | Command | Windows |
+| SS\-SIG\-4 \- Incident\-response comms monitoring | 58aefd3d\-8b29\-5d59\-a31e\-b4427183fcfc | Command | Windows |
+| SS\-SIM 1 \- Initial access marker \(valid\-account logon\) | 54324f0f\-2805\-5c31\-a407\-529a4e7cc125 | Command | Windows |
+| SS\-SIM 3 \- Credential access decoy | 24bc1f94\-33db\-52d7\-a076\-cbc149a6559b | Command | Windows |
+| SS\-SIM 4 \- AD and host discovery | ee9e49bf\-9827\-5a62\-b003\-ce0733a45949 | Command | Windows |
+| SS\-SIM 5 \- RDP\/SMB lateral movement probe | 1443e419\-c87b\-5018\-a9d5\-181da9a2accd | Command | Windows |
+| SS\-SIM 8 \- Decoy file copy and ransom note | 8dcb5863\-7334\-500a\-b91f\-59e4e5484cd2 | Command | Windows |
 
 ## Targets to fill in
 
-- scan\-target: Replaces the manual target host\.example\.com of the Nmap inject\: the FQDN or IP address of a host you are authorized to scan for open ports and service versions\.
-- windows\-endpoints: The asset group of Windows endpoints running an OpenAEV agent\, on which the twelve PowerShell injects of the chain run\.
+- scan\-target: Replaces the manual target host\.example\.com of the Nmap inject \(step 2\)\: the FQDN or IP address of a host you are authorized to scan for open ports and service versions\.
+- windows\-endpoints: The asset group of Windows endpoints running an OpenAEV agent\, on which the twelve PowerShell steps of the chain run\.
+- smb\-rdp\-target: The FQDN or IP address of the host step 3 enumerates over SMB and RDP \(TCP 445 and TCP 3389\)\. Give a host you are authorized to test\; it must also appear in allowed\-targets for step 3 to contact it\.
+- allowed\-targets: The hosts step 3 is permitted to contact\, comma\- or space\-separated\. The value given as smb\-rdp\-target must appear in this list for step 3 to run its two port probes\.
+- lateral\-target: The FQDN or IP address of the host step 6 probes on TCP 3389 and TCP 445\. Give a host you are authorized to test\.
+- exfil\-destination: The HTTP or HTTPS URL that receives the decoy archive uploaded by step 11\. Give a destination you control\; its host must appear in exfil\-allowlist for the upload to run\.
+- exfil\-allowlist: The destination hosts permitted for the step 11 upload\, comma\- or semicolon\-separated\. The host of exfil\-destination must appear in this list for the archive to be sent\.
 
 ## Versions
 

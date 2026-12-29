@@ -4,11 +4,12 @@
   "payload_attack_patterns": [
     "T1018",
     "T1087.001",
-    "T1087.002"
+    "T1087.002",
+    "T1482"
   ],
   "payload_cleanup_command": "$wd=Join-Path $env:TEMP 'oaev-alphv-sim'; Remove-Item -LiteralPath (Join-Path $wd 'discovery.log') -Force -ErrorAction SilentlyContinue; Write-Output '[*] Cleanup: discovery.log removed'",
   "payload_cleanup_executor": "psh",
-  "payload_description": "TLP:CLEAR. Discovery stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1087 Account Discovery, T1482 Domain Trust Discovery, T1018 Remote System Discovery). Runs net user, net user /domain, nltest /domain_trusts, net view and arp -a, each wrapped so that a host outside a domain does not abort the step, and writes one count line per command (LOCAL_USERS, DOMAIN_USERS, DOMAIN_TRUSTS, NET_VIEW, ARP_HOSTS) to discovery.log under %TEMP%\\oaev-alphv-sim, then prints the file to standard output, where the counts feed a text finding. Cleanup removes discovery.log. ATT&CK note: T1482 is absent from this tenant; the action is linked to the present patterns T1018 and T1087.001/.002.",
+  "payload_description": "TLP:CLEAR. Discovery stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1087.001 Local Account, T1087.002 Domain Account, T1482 Domain Trust Discovery, T1018 Remote System Discovery). Runs net user, net user /domain, nltest /domain_trusts, net view and arp -a, each wrapped so that a host outside a domain does not abort the step, and writes one count line per command (LOCAL_USERS, DOMAIN_USERS, DOMAIN_TRUSTS, NET_VIEW, ARP_HOSTS) to discovery.log under %TEMP%\\oaev-alphv-sim, then prints the file to standard output, where the counts feed a text finding. Cleanup removes discovery.log.",
   "payload_domains": [
     {
       "domain_color": "#389CFF",
@@ -27,7 +28,7 @@
       "XDR"
     ]
   },
-  "payload_external_id": "b35c2b16-bdc0-5bdc-abc6-d2413e2e77e0",
+  "payload_external_id": "ee9e49bf-9827-5a62-b003-ce0733a45949",
   "payload_name": "SS-SIM 4 - AD and host discovery",
   "payload_output_parsers": [
     {

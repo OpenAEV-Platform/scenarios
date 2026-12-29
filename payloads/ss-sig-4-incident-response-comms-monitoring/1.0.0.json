@@ -3,11 +3,12 @@
   "command_executor": "psh",
   "payload_attack_patterns": [
     "T1005",
-    "T1083"
+    "T1083",
+    "T1114"
   ],
   "payload_cleanup_command": "$root=Join-Path $env:TEMP 'oaev-scattered-sim'; Remove-Item -LiteralPath (Join-Path $root 'sig4-irmon') -Recurse -Force -ErrorAction SilentlyContinue; if((Test-Path -LiteralPath $root) -and -not (Get-ChildItem -LiteralPath $root -Force -ErrorAction SilentlyContinue)){ Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue }; Write-Output '[*] Cleanup SS-SIG-4: sig4-irmon folder and its decoy exports removed'",
   "payload_cleanup_executor": "psh",
-  "payload_description": "TLP:CLEAR. Emulates an intruder watching the victim's incident-response communications to anticipate the defenders, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1114 Email Collection. The command writes four decoy plain-text mail and chat export files under %TEMP%\\oaev-scattered-sim\\sig4-irmon, with DECOY senders, hosts and bodies. It then keyword-searches those files for incident, security, breach and 'IR bridge' (whole word, case-insensitive) and prints one text finding per hit, IR_MONITOR_HIT:file=<name> keyword=<kw>, plus the totals as DECOY_EXPORTS and HITS. Cleanup removes the sig4-irmon folder with its exports, and the namespace folder when it is empty. ATT&CK note: T1114 is absent from this tenant; linked patterns are T1005 Data from Local System and T1083 File and Directory Discovery, the behaviours the search performs. Needs a live openaev_implant execution agent.",
+  "payload_description": "TLP:CLEAR. Emulates an intruder watching the victim's incident-response communications to anticipate the defenders, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1114 Email Collection, T1005 Data from Local System, T1083 File and Directory Discovery. The command writes four decoy plain-text mail and chat export files under %TEMP%\\oaev-scattered-sim\\sig4-irmon, with DECOY senders, hosts and bodies. It then keyword-searches those files for incident, security, breach and 'IR bridge' (whole word, case-insensitive) and prints one text finding per hit, IR_MONITOR_HIT:file=<name> keyword=<kw>, plus the totals as DECOY_EXPORTS and HITS. Cleanup removes the sig4-irmon folder with its exports, and the namespace folder when it is empty. Needs a live openaev_implant execution agent.",
   "payload_domains": [
     {
       "domain_color": "#389CFF",
@@ -30,7 +31,7 @@
       "EDR"
     ]
   },
-  "payload_external_id": "c54f1b3f-26b0-5ecd-86a0-f8887d3dcb6f",
+  "payload_external_id": "58aefd3d-8b29-5d59-a31e-b4427183fcfc",
   "payload_name": "SS-SIG-4 - Incident-response comms monitoring",
   "payload_output_parsers": [
     {

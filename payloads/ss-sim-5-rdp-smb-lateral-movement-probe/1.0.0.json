@@ -8,11 +8,13 @@
     }
   ],
   "payload_attack_patterns": [
-    "T1021.002"
+    "T1021.001",
+    "T1021.002",
+    "T1046"
   ],
   "payload_cleanup_command": "$wd=Join-Path $env:TEMP 'oaev-alphv-sim'; Remove-Item -LiteralPath (Join-Path $wd 'lateral.log') -Force -ErrorAction SilentlyContinue; Write-Output '[*] Cleanup: lateral.log removed'",
   "payload_cleanup_executor": "psh",
-  "payload_description": "TLP:CLEAR. Lateral-movement reachability stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1021.001 Remote Desktop Protocol; T1021.002 SMB/Windows Admin Shares). Takes the text argument lateral_target (default PLACEHOLDER_LATERAL_TARGET). While that argument still holds the placeholder or is empty, the step writes 'scope not set, skipped' to lateral.log under %TEMP%\\oaev-alphv-sim and exits 0. With a host set, it runs Test-NetConnection against TCP 3389 and TCP 445 on that host and prints RDP_3389_REACHABLE and SMB_445_REACHABLE, which are also written to lateral.log and feed a text finding. Cleanup removes lateral.log. ATT&CK note: T1021.001 is absent from this tenant; the action is linked to its present sibling T1021.002.",
+  "payload_description": "TLP:CLEAR. Lateral-movement reachability stage of a chained intrusion grounded on CISA/FBI AA23-320A (T1021.001 Remote Desktop Protocol; T1021.002 SMB/Windows Admin Shares; T1046 Network Service Discovery). Takes the text argument lateral_target (default PLACEHOLDER_LATERAL_TARGET). While that argument still holds the placeholder or is empty, the step writes 'scope not set, skipped' to lateral.log under %TEMP%\\oaev-alphv-sim and exits 0. With a host set, it runs Test-NetConnection against TCP 3389 and TCP 445 on that host and prints RDP_3389_REACHABLE and SMB_445_REACHABLE, which are also written to lateral.log and feed a text finding. Cleanup removes lateral.log.",
   "payload_domains": [
     {
       "domain_color": "#009933",
@@ -37,7 +39,7 @@
       "XDR"
     ]
   },
-  "payload_external_id": "9f578f77-271a-5e50-8406-0763fd1cb430",
+  "payload_external_id": "1443e419-c87b-5018-a9d5-181da9a2accd",
   "payload_name": "SS-SIM 5 - RDP/SMB lateral movement probe",
   "payload_output_parsers": [
     {

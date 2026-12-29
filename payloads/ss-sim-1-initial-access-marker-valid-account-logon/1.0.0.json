@@ -2,11 +2,12 @@
   "command_content": "$ErrorActionPreference='SilentlyContinue'; $wd=Join-Path $env:TEMP 'oaev-alphv-sim'; New-Item -ItemType Directory -Force -Path $wd | Out-Null; $u=(whoami /user 2>$null); $g=(whoami /groups 2>$null); Write-Output \"[*] Logon context read-only query (T1078 simulated valid-account logon)\"; Write-Output (\"[+] USER_CONTEXT=\" + ($env:USERDOMAIN + '\\' + $env:USERNAME)); $m=Join-Path $wd 'access-gained.marker'; $ts=(Get-Date).ToString('o'); Set-Content -LiteralPath $m -Value \"$ts SIMULATED initial access, no exploit, no credential used\" -Encoding ascii; Write-Output (\"[+] MARKER_WRITTEN=\" + $m); exit 0",
   "command_executor": "psh",
   "payload_attack_patterns": [
-    "T1190"
+    "T1033",
+    "T1078"
   ],
   "payload_cleanup_command": "$wd=Join-Path $env:TEMP 'oaev-alphv-sim'; Remove-Item -LiteralPath (Join-Path $wd 'access-gained.marker') -Force -ErrorAction SilentlyContinue; Write-Output '[*] Cleanup: access-gained.marker removed'",
   "payload_cleanup_executor": "psh",
-  "payload_description": "TLP:CLEAR. Initial-access stage of a chained intrusion grounded on CISA/FBI AA23-320A: a foothold taken with a valid account (T1078 Valid Accounts). Runs whoami /user and whoami /groups, prints the current domain and user name as USER_CONTEXT for a username finding, and writes the file access-gained.marker under %TEMP%\\oaev-alphv-sim with a timestamped line. Prints the marker path as MARKER_WRITTEN. Cleanup removes access-gained.marker. ATT&CK note: T1078 is absent from this tenant, so the action is linked to the closest present pattern, T1190.",
+  "payload_description": "TLP:CLEAR. Initial-access stage of a chained intrusion grounded on CISA/FBI AA23-320A: a foothold taken with a valid account (T1078 Valid Accounts, T1033 System Owner/User Discovery). Runs whoami /user and whoami /groups, prints the current domain and user name as USER_CONTEXT for a username finding, and writes the file access-gained.marker under %TEMP%\\oaev-alphv-sim with a timestamped line. Prints the marker path as MARKER_WRITTEN. Cleanup removes access-gained.marker.",
   "payload_domains": [
     {
       "domain_color": "#389CFF",
@@ -30,7 +31,7 @@
       "XDR"
     ]
   },
-  "payload_external_id": "a3721712-20dd-5fe4-a3c7-017fae2e0ead",
+  "payload_external_id": "54324f0f-2805-5c31-a407-529a4e7cc125",
   "payload_name": "SS-SIM 1 - Initial access marker (valid-account logon)",
   "payload_output_parsers": [
     {
