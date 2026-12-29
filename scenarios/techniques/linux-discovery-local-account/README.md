@@ -2,7 +2,7 @@
 
 # Linux discovery then local account creation
 
-Version 1\.1\.0 · VERIFIED · chained
+Version 2\.0\.0 · VERIFIED · chained
 
 List the running processes on the endpoint\, then create a local account and remove it again\, the second step started once the platform has started the first\: a short chain from process discovery \(T1057\) to a local account \(T1078\.003\)\. The second step runs on Linux only\, and the agent must run as root\; an account named art that already exists is left as it is\. Run it once at a time on an endpoint\.
 
@@ -56,7 +56,7 @@ ps aux | tail -n +2
 
 - Waits for: step 1.
 - Injector: openaev\_implant
-- Payload: Create local account \(1\.2\.0\) \(84ad1dfe\-0b96\-452c\-a122\-4767aab6584e\)
+- Payload: Create local account \(1\.3\.0\) \(84ad1dfe\-0b96\-452c\-a122\-4767aab6584e\)
 
 Command (bash):
 
@@ -100,7 +100,7 @@ rm -rf "$dir"
 
 | Name | ID | Type | Platforms |
 |---|---|---|---|
-| Create local account \(1\.2\.0\) | 84ad1dfe\-0b96\-452c\-a122\-4767aab6584e | Command | Linux |
+| Create local account \(1\.3\.0\) | 84ad1dfe\-0b96\-452c\-a122\-4767aab6584e | Command | Linux |
 | Process Discovery \- ps \(1\.2\.0\) | 4cd2c65a\-8b86\-4ff5\-9c0d\-dc1d39de76a7 | Command | Linux, MacOS |
 
 ## Targets to fill in
