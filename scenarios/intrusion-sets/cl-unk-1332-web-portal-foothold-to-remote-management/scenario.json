@@ -1,0 +1,2846 @@
+{
+  "export_version": 1,
+  "scenario_articles": [],
+  "scenario_challenges": [],
+  "scenario_channels": [],
+  "scenario_documents": [],
+  "scenario_information": {
+    "scenario_category": "attack-scenario",
+    "scenario_default_kill_chain": null,
+    "scenario_dependencies": null,
+    "scenario_description": "A document-upload portal on a Windows web server is used as the entry point of a long-dwell intrusion, replayed as six steps on a Windows host, after the public reporting on the activity cluster CL-UNK-1332 (\"Abuse with RMMs: The Needle in a Haystack\", Unit 42).\n\nSteps: a text file carrying a marker string is written into an upload directory under ProgramData and read back; the system transfer utility curl.exe fetches one small file over HTTPS into the temporary directory; a folder holding a remote-management client configuration is created under ProgramData, with a generated session identifier and a server field set to the literal text configure-me; the host is enumerated - network configuration, routing, DNS, domain membership, listening TCP services and the security products registered with the system - into a report file; the remote-access and tunnelling tools present on the host are inventoried; two decoy files are created in the upload directory and deleted again, as an operator clearing dropped files.\n\nSide effects and cleanup: each step writes files under ProgramData or in the temporary directory and removes them in its own cleanup phase - the upload directory and its marker file, the downloaded file, the client configuration folder, the enumeration report and the decoy files. Run the cleanup phase of every inject; if a run is interrupted, delete the two directories created under ProgramData and the report and downloaded files left in the temporary directory.\n\nTarget: the injects run on an endpoint through the agent. Before running the scenario, set as target the asset group of Windows servers you are authorized to test, each running an agent.",
+    "scenario_documents": [],
+    "scenario_id": "be007e32-8615-5914-b083-80c572499450",
+    "scenario_lessons_anonymized": false,
+    "scenario_lessons_enabled": false,
+    "scenario_mail_from": "simulation@example.org",
+    "scenario_main_focus": "endpoint-protection",
+    "scenario_message_footer": null,
+    "scenario_message_header": null,
+    "scenario_name": "Web-Portal Foothold to Unsanctioned Remote Management and Server-Side Discovery (Windows)",
+    "scenario_severity": "high",
+    "scenario_subtitle": "Upload-folder drop, system transfer utility fetch, remote-management client staging and host enumeration on a Windows web server",
+    "scenario_tags": [
+      "a8f99163-a0d1-5403-893a-a1b1a41ca041",
+      "94dc24a8-b411-5f75-a573-b7a822c16b40"
+    ]
+  },
+  "scenario_injects": [
+    {
+      "inject_all_teams": false,
+      "inject_city": null,
+      "inject_content": {
+        "expectations": [
+          {
+            "expectation_description": "A control reports remote-management client files written under ProgramData from the web application context.",
+            "expectation_name": "Remote-management client staged by a web server process is detected",
+            "expectation_score": 100,
+            "expectation_type": "DETECTION"
+          },
+          {
+            "expectation_description": "A control blocks the creation of the remote-management client files under ProgramData.",
+            "expectation_name": "Remote-management client staging is blocked",
+            "expectation_score": 100,
+            "expectation_type": "PREVENTION"
+          }
+        ],
+        "obfuscator": "plain-text",
+        "staging_directory": "C:\\ProgramData\\oaev-remote-mgmt-client"
+      },
+      "inject_country": null,
+      "inject_depends_duration": 120,
+      "inject_depends_on": [],
+      "inject_description": "Emulates an operator staging a remote-management client on the server from the web application context. The step creates a staging directory under ProgramData, writes a client configuration file holding a client type, a freshly generated session identifier, a server field set to the literal text configure-me and an attended mode line, and writes a context file holding the parent process name, the account the script runs under and the staging timestamp. It prints each file it created, the account name, the parent process name and the staging path. The cleanup phase removes the staging directory with both files and prints the residual artifact count.",
+      "inject_documents": [],
+      "inject_enabled": true,
+      "inject_id": "08c3790b-a87a-5d56-9c80-246487228714",
+      "inject_injector_contract": {
+        "convertedContent": {
+          "config": {
+            "color_dark": "#000000",
+            "color_light": "#000000",
+            "label": {
+              "en": "OpenAEV Implant",
+              "fr": "OpenAEV Implant"
+            },
+            "type": "openaev_implant"
+          },
+          "context": {},
+          "contract_attack_patterns_external_ids": [],
+          "contract_id": "f46a8be7-7937-5396-8f88-500bf92539f6",
+          "domains": [
+            {
+              "domain_color": "#389CFF",
+              "domain_id": "ab6ca52b-c631-536f-85e2-dce8d960f3c4",
+              "domain_name": "Endpoint"
+            }
+          ],
+          "fields": [
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "assets",
+              "label": "Source assets",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "asset_groups",
+              "label": "Source asset groups",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset-group",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": [
+                {
+                  "label": "plain-text",
+                  "value": "plain-text"
+                },
+                {
+                  "label": "base64",
+                  "value": "base64"
+                }
+              ],
+              "defaultValue": [
+                "plain-text"
+              ],
+              "key": "obfuscator",
+              "label": "Obfuscators",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "choice",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "availableExpectations": [
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "SIEM",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Detection",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "DETECTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Prevention",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "PREVENTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": false,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "expectations",
+              "label": "Expectations",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "expectation",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": "text",
+              "defaultValue": "C:\\ProgramData\\oaev-remote-mgmt-client",
+              "key": "staging_directory",
+              "label": "staging_directory",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": true,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            }
+          ],
+          "is_atomic_testing": true,
+          "label": {
+            "en": "Remote-management client staged under ProgramData",
+            "fr": "Remote-management client staged under ProgramData"
+          },
+          "manual": false,
+          "needs_executor": true,
+          "outputs": [],
+          "platforms": [
+            "Windows"
+          ],
+          "variables": [
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.id",
+                  "label": "Id of the user in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.email",
+                  "label": "Email of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.firstname",
+                  "label": "First name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lastname",
+                  "label": "Last name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lang",
+                  "label": "Language of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.pgpKey",
+                  "label": "PGP key of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.phone",
+                  "label": "Phone number of the user",
+                  "type": "String"
+                }
+              ],
+              "key": "user",
+              "label": "User that will receive the injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.id",
+                  "label": "Id of the simulation in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.name",
+                  "label": "Name of the simulation",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.description",
+                  "label": "Description of the simulation",
+                  "type": "String"
+                }
+              ],
+              "key": "exercise",
+              "label": "Exercise of the current injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "n",
+              "children": [],
+              "key": "teams",
+              "label": "List of team names for the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "player_uri",
+              "label": "Player interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "challenges_uri",
+              "label": "Challenges interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "scoreboard_uri",
+              "label": "Scoreboard interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "lessons_uri",
+              "label": "Lessons learned interface platform link",
+              "type": "String"
+            }
+          ]
+        },
+        "injector_contract_arch": "ALL_ARCHITECTURES",
+        "injector_contract_atomic_testing": true,
+        "injector_contract_attack_patterns": [
+          {
+            "attack_pattern_description": null,
+            "attack_pattern_external_id": "T1059.001",
+            "attack_pattern_id": "6696c837-065e-5305-b8f3-32c6bb35a12e",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "PowerShell"
+          },
+          {
+            "attack_pattern_description": null,
+            "attack_pattern_external_id": "T1105",
+            "attack_pattern_id": "6047c296-e969-586f-a049-55001210adec",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "Ingress Tool Transfer"
+          }
+        ],
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"f46a8be7-7937-5396-8f88-500bf92539f6\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":\"text\",\"defaultValue\":\"C:\\\\ProgramData\\\\oaev-remote-mgmt-client\",\"key\":\"staging_directory\",\"label\":\"staging_directory\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":true,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"Remote-management client staged under ProgramData\",\"fr\":\"Remote-management client staged under ProgramData\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Windows\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_custom": false,
+        "injector_contract_domains": [
+          "ab6ca52b-c631-536f-85e2-dce8d960f3c4"
+        ],
+        "injector_contract_execution_threshold_minutes": null,
+        "injector_contract_external_id": null,
+        "injector_contract_id": "f46a8be7-7937-5396-8f88-500bf92539f6",
+        "injector_contract_import_available": false,
+        "injector_contract_injector_type": "openaev_implant",
+        "injector_contract_labels": {
+          "en": "Remote-management client staged under ProgramData",
+          "fr": "Remote-management client staged under ProgramData"
+        },
+        "injector_contract_manual": false,
+        "injector_contract_needs_executor": true,
+        "injector_contract_payload": {
+          "command_content": "$ErrorActionPreference = 'Continue'\n$stage = \"#{staging_directory}\"\ntry { $stage = [Environment]::ExpandEnvironmentVariables($stage) } catch { }\nif ([string]::IsNullOrWhiteSpace($stage) -or $stage -like '*OAEV_ARG*' -or $stage -like '*#{*') { $stage = Join-Path $env:ProgramData 'oaev-remote-mgmt-client' }\nNew-Item -ItemType Directory -Path $stage -Force -ErrorAction SilentlyContinue | Out-Null\nif (-not (Test-Path -LiteralPath $stage)) { Write-Output '[*] RMMSTAGE status=BLOCKED stage=create-directory'; Write-Output ('[*] RMMSTAGE path=' + $stage); exit 0 }\n$account = 'unknown'\ntry { $account = [Security.Principal.WindowsIdentity]::GetCurrent().Name } catch { $account = [string]$env:USERNAME }\nif ([string]::IsNullOrWhiteSpace($account)) { $account = 'unknown' }\n$parent = 'unknown'\ntry { $parentId = (Get-CimInstance -ClassName Win32_Process -Filter \"ProcessId = $PID\" -ErrorAction SilentlyContinue).ParentProcessId; if ($parentId) { $pp = Get-Process -Id $parentId -ErrorAction SilentlyContinue; if ($pp) { $parent = [string]$pp.ProcessName } } } catch { $parent = 'unknown' }\nif ([string]::IsNullOrWhiteSpace($parent)) { $parent = 'unknown' }\n$session = [guid]::NewGuid().ToString()\n$cfg = Join-Path $stage 'client.config.txt'\n$ctx = Join-Path $stage 'install-context.txt'\nSet-Content -LiteralPath $cfg -Value @('client_type: remote-management client','session_id: ' + $session,'server: configure-me','mode: attended','staged_by: operator') -Encoding ASCII -ErrorAction SilentlyContinue\nSet-Content -LiteralPath $ctx -Value @('parent_process: ' + $parent,'account: ' + $account,'staged_at: ' + (Get-Date).ToString('o')) -Encoding ASCII -ErrorAction SilentlyContinue\nif (Test-Path -LiteralPath $cfg) { Write-Output ('RMMSTAGE-ARTIFACT ' + $cfg) } else { Write-Output '[*] RMMSTAGE status=BLOCKED stage=write-config' }\nif (Test-Path -LiteralPath $ctx) { Write-Output ('RMMSTAGE-ARTIFACT ' + $ctx) } else { Write-Output '[*] RMMSTAGE status=BLOCKED stage=write-context' }\nWrite-Output ('RMMSTAGE-ACCOUNT ' + $account)\nWrite-Output ('[*] RMMSTAGE parent_process=' + $parent)\nWrite-Output ('[*] RMMSTAGE session_id=' + $session)\nWrite-Output ('[*] RMMSTAGE path=' + $stage)\nexit 0",
+          "command_executor": "psh",
+          "payload_arguments": [
+            {
+              "default_value": "C:\\ProgramData\\oaev-remote-mgmt-client",
+              "description": "Directory the remote-management client files are staged in.",
+              "key": "staging_directory",
+              "separator": null,
+              "type": "text"
+            }
+          ],
+          "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$fallback = Join-Path $env:ProgramData 'oaev-remote-mgmt-client'\n$stage = \"#{staging_directory}\"\ntry { $stage = [Environment]::ExpandEnvironmentVariables($stage) } catch { }\nif ([string]::IsNullOrWhiteSpace($stage) -or $stage -like '*OAEV_ARG*' -or $stage -like '*#{*') { $stage = $fallback }\n$root = [string]$env:ProgramData\nif ([string]::IsNullOrWhiteSpace($root) -or $stage.TrimEnd('\\') -eq $root.TrimEnd('\\') -or -not $stage.ToLower().StartsWith($root.ToLower())) { Write-Output ('[*] cleanup status=BLOCKED stage=path-guard path=' + $stage); Write-Output '[*] residual artifacts: 0'; exit 0 }\nif (Test-Path -LiteralPath $stage) {\n  foreach ($f in @('client.config.txt','install-context.txt')) { $p = Join-Path $stage $f; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue } }\n  Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue\n}\n$residual = 0\nif (Test-Path -LiteralPath $stage) { $residual = @(Get-ChildItem -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue).Count + 1 }\nWrite-Output ('[*] residual artifacts: ' + $residual)\nexit 0",
+          "payload_cleanup_executor": "psh",
+          "payload_description": "Emulates an operator staging a remote-management client on a Windows server from the web application context. The action creates the staging directory given by the staging_directory argument (default C:\\ProgramData\\oaev-remote-mgmt-client), writes client.config.txt holding a client type, a freshly generated session identifier, the literal placeholder server value \"configure-me\" and an attended mode line, and writes install-context.txt holding the parent process name, the account the script runs under and the staging timestamp. It prints each file it created, the account name, the parent process name, the session identifier and the staging path, and it reports a status line when a step is blocked. The cleanup command removes the staging directory with both files and prints the residual-artifact count. Emulates remote-access tooling staged on disk, covered here by T1105 (Ingress Tool Transfer) and T1059.001 (PowerShell).",
+          "payload_detection_remediations": [],
+          "payload_elevation_required": false,
+          "payload_execution_arch": "ALL_ARCHITECTURES",
+          "payload_expectations": [
+            "DETECTION",
+            "PREVENTION"
+          ],
+          "payload_expected_security_platforms": {
+            "DETECTION": [
+              "EDR",
+              "XDR",
+              "SIEM"
+            ],
+            "PREVENTION": [
+              "EDR",
+              "XDR"
+            ]
+          },
+          "payload_external_id": "b2a6862e-9ce6-548a-8809-8c91137da008",
+          "payload_id": "95e6f753-4cec-5e13-92b2-e2789e733c38",
+          "payload_name": "Remote-management client staged under ProgramData",
+          "payload_output_parsers": [
+            {
+              "output_parser_contract_output_elements": [
+                {
+                  "contract_output_element_id": "ee4f2e34-3b15-4c1e-b6e4-a2e55ba33ae3",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "file_2",
+                  "contract_output_element_name": "File",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "file_name",
+                      "regex_group_id": "241f6a03-e69a-4f5f-97d8-e470d5d44c1a",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "RMMSTAGE-ARTIFACT ([^\r\n]+)",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "file"
+                },
+                {
+                  "contract_output_element_id": "5adc22d2-6e0e-4642-b6fc-d592bcb6ee99",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "username",
+                  "contract_output_element_name": "Username",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "username",
+                      "regex_group_id": "4341fa51-0e60-4157-ae4c-b33ecc260467",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "RMMSTAGE-ACCOUNT ([^\r\n]+)",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "username"
+                }
+              ],
+              "output_parser_id": "6e7c3db3-8b31-4d12-8c8f-95d2e8903fa3",
+              "output_parser_mode": "STDOUT",
+              "output_parser_type": "REGEX"
+            }
+          ],
+          "payload_platforms": [
+            "Windows"
+          ],
+          "payload_prerequisites": [],
+          "payload_source": "MANUAL",
+          "payload_status": "VERIFIED",
+          "payload_type": "Command"
+        },
+        "injector_contract_payload_status": "VERIFIED",
+        "injector_contract_platforms": [
+          "Windows"
+        ],
+        "injector_contract_providing": [
+          "file",
+          "username"
+        ],
+        "injector_contract_tags": [
+          "7ef506b4-8dd1-5708-bc90-2cd4d0b50dd7"
+        ],
+        "injector_contract_vulnerabilities": []
+      },
+      "inject_tags": [],
+      "inject_teams": [],
+      "inject_title": "3. Stage a remote-management client under ProgramData"
+    },
+    {
+      "inject_all_teams": false,
+      "inject_city": null,
+      "inject_content": {
+        "allowed_hosts": "example.com",
+        "download_url": "https://example.com/index.html",
+        "expectations": [
+          {
+            "expectation_description": "A control reports the system transfer utility fetching a file over HTTPS onto the server.",
+            "expectation_name": "File transfer by the system utility is detected",
+            "expectation_score": 100,
+            "expectation_type": "DETECTION"
+          },
+          {
+            "expectation_description": "A control blocks the system transfer utility from fetching the file.",
+            "expectation_name": "File transfer by the system utility is blocked",
+            "expectation_score": 100,
+            "expectation_type": "PREVENTION"
+          }
+        ],
+        "obfuscator": "plain-text"
+      },
+      "inject_country": null,
+      "inject_depends_duration": 60,
+      "inject_depends_on": [],
+      "inject_description": "Emulates the intrusion stage that pulls a file onto the server with the transfer utility shipped in System32. The step sends one outbound HTTPS GET request to the configured URL and writes the response body to a file in the temporary folder. The URL and an allowlist of hosts are arguments, both defaulting to the reserved documentation domain example.com; the request is sent only when the scheme is https and the URL host equals an allowlisted host or ends with a dot followed by it, otherwise the step prints a skipped status with its reason. The transfer runs with a 30-second time limit. The cleanup phase deletes the written file and prints the residual artifact count.",
+      "inject_documents": [],
+      "inject_enabled": true,
+      "inject_id": "3ce39aba-a57c-5366-aabc-c1446159bece",
+      "inject_injector_contract": {
+        "convertedContent": {
+          "config": {
+            "color_dark": "#000000",
+            "color_light": "#000000",
+            "label": {
+              "en": "OpenAEV Implant",
+              "fr": "OpenAEV Implant"
+            },
+            "type": "openaev_implant"
+          },
+          "context": {},
+          "contract_attack_patterns_external_ids": [],
+          "contract_id": "4f3b6bcc-a1a9-5e57-9c72-b86ff745d91f",
+          "domains": [
+            {
+              "domain_color": "#389CFF",
+              "domain_id": "ab6ca52b-c631-536f-85e2-dce8d960f3c4",
+              "domain_name": "Endpoint"
+            }
+          ],
+          "fields": [
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "assets",
+              "label": "Source assets",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "asset_groups",
+              "label": "Source asset groups",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset-group",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": [
+                {
+                  "label": "plain-text",
+                  "value": "plain-text"
+                },
+                {
+                  "label": "base64",
+                  "value": "base64"
+                }
+              ],
+              "defaultValue": [
+                "plain-text"
+              ],
+              "key": "obfuscator",
+              "label": "Obfuscators",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "choice",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "availableExpectations": [
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "SIEM",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Detection",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "DETECTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Prevention",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "PREVENTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": false,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "expectations",
+              "label": "Expectations",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "expectation",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": "text",
+              "defaultValue": "https://example.com/index.html",
+              "key": "download_url",
+              "label": "download_url",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": true,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": "text",
+              "defaultValue": "example.com",
+              "key": "allowed_hosts",
+              "label": "allowed_hosts",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": true,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            }
+          ],
+          "is_atomic_testing": true,
+          "label": {
+            "en": "File download with the system transfer utility",
+            "fr": "File download with the system transfer utility"
+          },
+          "manual": false,
+          "needs_executor": true,
+          "outputs": [],
+          "platforms": [
+            "Windows"
+          ],
+          "variables": [
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.id",
+                  "label": "Id of the user in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.email",
+                  "label": "Email of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.firstname",
+                  "label": "First name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lastname",
+                  "label": "Last name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lang",
+                  "label": "Language of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.pgpKey",
+                  "label": "PGP key of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.phone",
+                  "label": "Phone number of the user",
+                  "type": "String"
+                }
+              ],
+              "key": "user",
+              "label": "User that will receive the injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.id",
+                  "label": "Id of the simulation in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.name",
+                  "label": "Name of the simulation",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.description",
+                  "label": "Description of the simulation",
+                  "type": "String"
+                }
+              ],
+              "key": "exercise",
+              "label": "Exercise of the current injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "n",
+              "children": [],
+              "key": "teams",
+              "label": "List of team names for the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "player_uri",
+              "label": "Player interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "challenges_uri",
+              "label": "Challenges interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "scoreboard_uri",
+              "label": "Scoreboard interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "lessons_uri",
+              "label": "Lessons learned interface platform link",
+              "type": "String"
+            }
+          ]
+        },
+        "injector_contract_arch": "ALL_ARCHITECTURES",
+        "injector_contract_atomic_testing": true,
+        "injector_contract_attack_patterns": [
+          {
+            "attack_pattern_description": null,
+            "attack_pattern_external_id": "T1105",
+            "attack_pattern_id": "6047c296-e969-586f-a049-55001210adec",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "Ingress Tool Transfer"
+          }
+        ],
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"4f3b6bcc-a1a9-5e57-9c72-b86ff745d91f\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":\"text\",\"defaultValue\":\"https://example.com/index.html\",\"key\":\"download_url\",\"label\":\"download_url\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":true,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":\"text\",\"defaultValue\":\"example.com\",\"key\":\"allowed_hosts\",\"label\":\"allowed_hosts\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":true,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"File download with the system transfer utility\",\"fr\":\"File download with the system transfer utility\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Windows\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_custom": false,
+        "injector_contract_domains": [
+          "ab6ca52b-c631-536f-85e2-dce8d960f3c4"
+        ],
+        "injector_contract_execution_threshold_minutes": null,
+        "injector_contract_external_id": null,
+        "injector_contract_id": "4f3b6bcc-a1a9-5e57-9c72-b86ff745d91f",
+        "injector_contract_import_available": false,
+        "injector_contract_injector_type": "openaev_implant",
+        "injector_contract_labels": {
+          "en": "File download with the system transfer utility",
+          "fr": "File download with the system transfer utility"
+        },
+        "injector_contract_manual": false,
+        "injector_contract_needs_executor": true,
+        "injector_contract_payload": {
+          "command_content": "$ErrorActionPreference='Continue'\n$url = '#{download_url}'\n$allowed = '#{allowed_hosts}'\n$dest = Join-Path $env:TEMP 'oaev-transfer-sample.bin'\nWrite-Output ('DOWNLOAD_URL=' + $url)\n$uri = $null\ntry { $uri = [System.Uri]$url } catch { $uri = $null }\nif ($uri -eq $null) { Write-Output 'DOWNLOAD_STATUS=skipped reason=url_not_parsable'; Write-Output 'residual artifacts: 0'; exit 0 }\nif ($uri.Scheme -ne 'https') { Write-Output 'DOWNLOAD_STATUS=skipped reason=scheme_not_https'; Write-Output 'residual artifacts: 0'; exit 0 }\n$target = $uri.Host.ToLower()\nWrite-Output ('DOWNLOAD_HOST=' + $target)\n$list = @()\nforeach ($a in ($allowed -split '[,; ]+')) { $t = $a.Trim().ToLower(); if ($t -ne '') { $list += $t } }\nif ($list.Count -eq 0) { $list = @('example.com') }\n$allowedOk = $false\nforeach ($a in $list) { if ($target -eq $a -or $target.EndsWith('.' + $a)) { $allowedOk = $true } }\nif (-not $allowedOk) { Write-Output 'DOWNLOAD_STATUS=skipped reason=host_not_in_allowlist'; Write-Output 'residual artifacts: 0'; exit 0 }\n$transfer = Join-Path $env:SystemRoot 'System32\\curl.exe'\nif (-not (Test-Path -LiteralPath $transfer)) { Write-Output 'DOWNLOAD_STATUS=skipped reason=transfer_utility_absent'; Write-Output 'residual artifacts: 0'; exit 0 }\n& $transfer --silent --show-error --fail --max-time 30 --output $dest $url 2>&1 | ForEach-Object { Write-Output ('TRANSFER_LOG=' + $_) }\n$code = $LASTEXITCODE\nif (Test-Path -LiteralPath $dest) {\n  $len = (Get-Item -LiteralPath $dest -ErrorAction SilentlyContinue).Length\n  Write-Output ('DOWNLOADED_FILE=' + $dest)\n  Write-Output ('BYTES=' + $len)\n  Write-Output ('DOWNLOAD_STATUS=completed exit=' + $code)\n  Write-Output 'residual artifacts: 1'\n} else {\n  Write-Output ('DOWNLOAD_STATUS=no_file exit=' + $code)\n  Write-Output 'residual artifacts: 0'\n}\nexit 0",
+          "command_executor": "psh",
+          "payload_arguments": [
+            {
+              "default_value": "https://example.com/index.html",
+              "description": "HTTPS URL fetched by the transfer utility. Only lab or documentation hosts are authorised; the host must pass the allowed_hosts check.",
+              "key": "download_url",
+              "separator": null,
+              "type": "text"
+            },
+            {
+              "default_value": "example.com",
+              "description": "Comma-separated hosts the request may be sent to. A URL host is accepted when it equals one of them or ends with a dot followed by it.",
+              "key": "allowed_hosts",
+              "separator": null,
+              "type": "text"
+            }
+          ],
+          "payload_cleanup_command": "$ErrorActionPreference='Continue'\n$dest = Join-Path $env:TEMP 'oaev-transfer-sample.bin'\nif (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue; if (Test-Path -LiteralPath $dest) { Write-Output ('REMOVE_STATUS=blocked path=' + $dest) } else { Write-Output ('REMOVED=' + $dest) } } else { Write-Output ('REMOVE_STATUS=absent path=' + $dest) }\n$residual = 0\nif (Test-Path -LiteralPath $dest) { $residual = 1 }\nWrite-Output ('residual artifacts: ' + $residual)\nexit 0",
+          "payload_cleanup_executor": "psh",
+          "payload_description": "Emulates an intrusion stage that pulls a file onto a Windows server with the transfer utility shipped in System32. The step makes one outbound HTTPS GET request to the configured URL and writes the response body to a file in the user temporary folder. The URL and an allowlist of hosts are contract arguments, both defaulting to the reserved documentation domain example.com; the request is sent only when the scheme is https and the URL host equals an allowlisted host or ends with a dot followed by it, and otherwise the step prints DOWNLOAD_STATUS=skipped with the reason and ends. The transfer runs with a 30-second time limit and prints DOWNLOAD_URL=, DOWNLOAD_HOST=, DOWNLOADED_FILE=, BYTES= and DOWNLOAD_STATUS= lines. The written file stays in the temporary folder for the duration of the step and the built-in cleanup deletes it and prints the residual artifact count.",
+          "payload_detection_remediations": [],
+          "payload_elevation_required": false,
+          "payload_execution_arch": "ALL_ARCHITECTURES",
+          "payload_expectations": [
+            "DETECTION",
+            "PREVENTION"
+          ],
+          "payload_expected_security_platforms": {
+            "DETECTION": [
+              "EDR",
+              "XDR",
+              "SIEM"
+            ],
+            "PREVENTION": [
+              "EDR",
+              "XDR"
+            ]
+          },
+          "payload_external_id": "93c6d6ec-898b-53f3-9f38-bc8b27520916",
+          "payload_id": "93a4270c-29b5-574d-b21d-d3bd2f60d874",
+          "payload_name": "File download with the system transfer utility",
+          "payload_output_parsers": [
+            {
+              "output_parser_contract_output_elements": [
+                {
+                  "contract_output_element_id": "407a778a-c99a-4cac-85fb-c87da603d98c",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "file",
+                  "contract_output_element_name": "File",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "file",
+                      "regex_group_id": "524f7f4d-60c7-492e-a42d-be4ebb7c3fc9",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "DOWNLOADED_FILE=([^\r\n]+)",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "file"
+                }
+              ],
+              "output_parser_id": "6c5a391c-ff63-4517-bf6b-9dbd8789f349",
+              "output_parser_mode": "STDOUT",
+              "output_parser_type": "REGEX"
+            }
+          ],
+          "payload_platforms": [
+            "Windows"
+          ],
+          "payload_prerequisites": [],
+          "payload_source": "MANUAL",
+          "payload_status": "UNVERIFIED",
+          "payload_type": "Command"
+        },
+        "injector_contract_payload_status": "UNVERIFIED",
+        "injector_contract_platforms": [
+          "Windows"
+        ],
+        "injector_contract_providing": [
+          "file"
+        ],
+        "injector_contract_tags": [
+          "7ef506b4-8dd1-5708-bc90-2cd4d0b50dd7"
+        ],
+        "injector_contract_vulnerabilities": []
+      },
+      "inject_tags": [],
+      "inject_teams": [],
+      "inject_title": "2. Fetch a file with the system transfer utility"
+    },
+    {
+      "inject_all_teams": false,
+      "inject_city": null,
+      "inject_content": {
+        "expectations": [
+          {
+            "expectation_description": "A control reports the sequence of network, domain, listening-service and security-product queries run on the server.",
+            "expectation_name": "Host and network enumeration on a server is detected",
+            "expectation_score": 100,
+            "expectation_type": "DETECTION"
+          },
+          {
+            "expectation_description": "A control blocks the discovery sequence run on the server.",
+            "expectation_name": "Host and network enumeration on a server is blocked",
+            "expectation_score": 100,
+            "expectation_type": "PREVENTION"
+          }
+        ],
+        "obfuscator": "plain-text"
+      },
+      "inject_country": null,
+      "inject_depends_duration": 180,
+      "inject_depends_on": [],
+      "inject_description": "Runs one PowerShell discovery sequence on the server and prints every result under a section header. It prints the IPv4 addresses configured on the host, the first twenty route-table entries with their next hop and interface index, and the configured DNS servers; the local computer name, the computer domain as the system reports it, the logon server and the host names returned by the local network browse list; each listening TCP port with the name of the process that owns it; and the display names of the security products registered with the system security centre. The collected output is written to a report file under the temporary folder and that path is printed. Each query is guarded, so a query that is denied or unavailable prints a status line. The cleanup phase deletes the report file and prints the residual artifact count.",
+      "inject_documents": [],
+      "inject_enabled": true,
+      "inject_id": "55b3e4bc-be19-5e1c-8d30-9728a286e03b",
+      "inject_injector_contract": {
+        "convertedContent": {
+          "config": {
+            "color_dark": "#000000",
+            "color_light": "#000000",
+            "label": {
+              "en": "OpenAEV Implant",
+              "fr": "OpenAEV Implant"
+            },
+            "type": "openaev_implant"
+          },
+          "context": {},
+          "contract_attack_patterns_external_ids": [],
+          "contract_id": "ff0b232f-d949-5e9b-97df-7e4c9b2adca9",
+          "domains": [
+            {
+              "domain_color": "#389CFF",
+              "domain_id": "ab6ca52b-c631-536f-85e2-dce8d960f3c4",
+              "domain_name": "Endpoint"
+            }
+          ],
+          "fields": [
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "assets",
+              "label": "Source assets",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "asset_groups",
+              "label": "Source asset groups",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset-group",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": [
+                {
+                  "label": "plain-text",
+                  "value": "plain-text"
+                },
+                {
+                  "label": "base64",
+                  "value": "base64"
+                }
+              ],
+              "defaultValue": [
+                "plain-text"
+              ],
+              "key": "obfuscator",
+              "label": "Obfuscators",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "choice",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "availableExpectations": [
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "SIEM",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Detection",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "DETECTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Prevention",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "PREVENTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": false,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "expectations",
+              "label": "Expectations",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "expectation",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            }
+          ],
+          "is_atomic_testing": true,
+          "label": {
+            "en": "Host, network and security-product enumeration",
+            "fr": "Host, network and security-product enumeration"
+          },
+          "manual": false,
+          "needs_executor": true,
+          "outputs": [],
+          "platforms": [
+            "Windows"
+          ],
+          "variables": [
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.id",
+                  "label": "Id of the user in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.email",
+                  "label": "Email of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.firstname",
+                  "label": "First name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lastname",
+                  "label": "Last name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lang",
+                  "label": "Language of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.pgpKey",
+                  "label": "PGP key of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.phone",
+                  "label": "Phone number of the user",
+                  "type": "String"
+                }
+              ],
+              "key": "user",
+              "label": "User that will receive the injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.id",
+                  "label": "Id of the simulation in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.name",
+                  "label": "Name of the simulation",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.description",
+                  "label": "Description of the simulation",
+                  "type": "String"
+                }
+              ],
+              "key": "exercise",
+              "label": "Exercise of the current injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "n",
+              "children": [],
+              "key": "teams",
+              "label": "List of team names for the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "player_uri",
+              "label": "Player interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "challenges_uri",
+              "label": "Challenges interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "scoreboard_uri",
+              "label": "Scoreboard interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "lessons_uri",
+              "label": "Lessons learned interface platform link",
+              "type": "String"
+            }
+          ]
+        },
+        "injector_contract_arch": "ALL_ARCHITECTURES",
+        "injector_contract_atomic_testing": true,
+        "injector_contract_attack_patterns": [
+          {
+            "attack_pattern_description": "Adversaries may attempt to get a listing of other systems by IP address, hostname, or other logical identifier on a network that may be used for Lateral Movement from the current system. Functionality could exist within remote access tools to enable this, but utilities available on the operating system could also be used such as  [Ping](https://attack.mitre.org/software/S0097), <code>net view</code> using [Net](https://attack.mitre.org/software/S0039), or, on ESXi servers, `esxcli network diag ping`.\n\nAdversaries may also analyze data from local host files (ex: <code>C:\\Windows\\System32\\Drivers\\etc\\hosts</code> or <code>/etc/hosts</code>) or other passive means (such as local [Arp](https://attack.mitre.org/software/S0099) cache entries) in order to discover the presence of remote systems in an environment.\n\nAdversaries may also target discovery of network infrastructure as well as leverage [Network Device CLI](https://attack.mitre.org/techniques/T1059/008) commands on network devices to gather detailed information about systems within a network (e.g. <code>show cdp neighbors</code>, <code>show arp</code>).(Citation: US-CERT-TA18-106A)(Citation: CISA AR21-126A FIVEHANDS May 2021)  \n",
+            "attack_pattern_external_id": "T1018",
+            "attack_pattern_id": "e21bd7fe-d143-5773-b2de-00af4107426f",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "Remote System Discovery"
+          },
+          {
+            "attack_pattern_description": "Adversaries may attempt to get a listing of services running on remote hosts and local network infrastructure devices, including those that may be vulnerable to remote software exploitation. Common methods to acquire this information include port, vulnerability, and/or wordlist scans using tools that are brought onto a system.(Citation: CISA AR21-126A FIVEHANDS May 2021)   \n\nWithin cloud environments, adversaries may attempt to discover services running on other cloud hosts. Additionally, if the cloud environment is connected to an on-premises environment, adversaries may be able to identify services running on non-cloud systems as well.\n\nWithin macOS environments, adversaries may use the native Bonjour application to discover services running on other macOS hosts within a network. The Bonjour mDNSResponder daemon automatically registers and advertises a host’s registered services on the network. For example, adversaries can use a mDNS query (such as <code>dns-sd -B _ssh._tcp .</code>) to find other systems broadcasting the ssh service.(Citation: apple doco bonjour description)(Citation: macOS APT Activity Bradley)",
+            "attack_pattern_external_id": "T1046",
+            "attack_pattern_id": "d8ed5c09-7272-5251-8479-82818d10458d",
+            "attack_pattern_kill_chain_phases": [
+              {
+                "phase_description": "The adversary is trying to figure out your environment.\n\nDiscovery consists of techniques an adversary may use to gain knowledge about the system and internal network. These techniques help adversaries observe the environment and orient themselves before deciding how to act. They also allow adversaries to explore what they can control and what’s around their entry point in order to discover how it could benefit their current objective. Native operating system tools are often used toward this post-compromise information-gathering objective. ",
+                "phase_external_id": "TA0007",
+                "phase_id": "719c5827-3215-5f1a-9a02-ff255fb5c627",
+                "phase_kill_chain_name": "mitre-attack",
+                "phase_name": "Discovery",
+                "phase_order": 8,
+                "phase_shortname": "discovery",
+                "phase_stix_id": "x-mitre-tactic--c17c5845-175e-4421-9713-829d0573dbc9"
+              }
+            ],
+            "attack_pattern_name": "Network Service Discovery"
+          },
+          {
+            "attack_pattern_description": "An adversary may attempt to get detailed information about the operating system and hardware, including version, patches, hotfixes, service packs, and architecture. Adversaries may use this information to shape follow-on behaviors, including whether or not the adversary fully infects the target and/or attempts specific actions. This behavior is distinct from [Local Storage Discovery](https://attack.mitre.org/techniques/T1680) which is an adversary's discovery of local drive, disks and/or volumes.\n\nTools such as [Systeminfo](https://attack.mitre.org/software/S0096) can be used to gather detailed system information. If running with privileged access, a breakdown of system data can be gathered through the <code>systemsetup</code> configuration tool on macOS. Adversaries may leverage a [Network Device CLI](https://attack.mitre.org/techniques/T1059/008) on network devices to gather detailed system information (e.g. <code>show version</code>).(Citation: US-CERT-TA18-106A) On ESXi servers, threat actors may gather system information from various esxcli utilities, such as `system hostname get` and `system version get`.(Citation: Crowdstrike Hypervisor Jackpotting Pt 2 2021)(Citation: Varonis)\n\nInfrastructure as a Service (IaaS) cloud providers such as AWS, GCP, and Azure allow access to instance and virtual machine information via APIs. Successful authenticated API calls can return data such as the operating system platform and status of a particular instance or the model view of a virtual machine.(Citation: Amazon Describe Instance)(Citation: Google Instances Resource)(Citation: Microsoft Virutal Machine API)\n\n[System Information Discovery](https://attack.mitre.org/techniques/T1082) combined with information gathered from other forms of discovery and reconnaissance can drive payload development and concealment.(Citation: OSX.FairyTale)(Citation: 20 macOS Common Tools and Techniques) ",
+            "attack_pattern_external_id": "T1082",
+            "attack_pattern_id": "af41e374-7cc0-5958-9f68-3916f6383ea7",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "System Information Discovery"
+          }
+        ],
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"ff0b232f-d949-5e9b-97df-7e4c9b2adca9\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"Host, network and security-product enumeration\",\"fr\":\"Host, network and security-product enumeration\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Windows\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_custom": false,
+        "injector_contract_domains": [
+          "ab6ca52b-c631-536f-85e2-dce8d960f3c4"
+        ],
+        "injector_contract_execution_threshold_minutes": null,
+        "injector_contract_external_id": null,
+        "injector_contract_id": "ff0b232f-d949-5e9b-97df-7e4c9b2adca9",
+        "injector_contract_import_available": false,
+        "injector_contract_injector_type": "openaev_implant",
+        "injector_contract_labels": {
+          "en": "Host, network and security-product enumeration",
+          "fr": "Host, network and security-product enumeration"
+        },
+        "injector_contract_manual": false,
+        "injector_contract_needs_executor": true,
+        "injector_contract_payload": {
+          "command_content": "$ErrorActionPreference = 'Continue'\n$report = Join-Path $env:TEMP 'oaev-host-survey-report.txt'\n$lines = New-Object System.Collections.ArrayList\nfunction Emit([string]$t) { Write-Output $t; [void]$lines.Add($t) }\nEmit '=== SECTION A: NETWORK CONFIGURATION ==='\n$ips = @()\ntry { $ips = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -and $_.IPAddress -ne '127.0.0.1' }) } catch { $ips = @() }\nif ($ips.Count -gt 0) { foreach ($a in $ips) { Emit ('SURVEY-IPV4 ' + $a.IPAddress) } } else { Emit '[*] SURVEY status=UNAVAILABLE section=ip-address' }\n$routes = @()\ntry { $routes = @(Get-NetRoute -AddressFamily IPv4 -ErrorAction SilentlyContinue | Select-Object -First 20) } catch { $routes = @() }\nif ($routes.Count -gt 0) { foreach ($r in $routes) { Emit ('[*] SURVEY-ROUTE destination=' + $r.DestinationPrefix + ' next_hop=' + $r.NextHop + ' interface=' + $r.InterfaceIndex) } } else { Emit '[*] SURVEY status=UNAVAILABLE section=route-table' }\n$dns = @()\ntry { $dns = @(Get-DnsClientServerAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue) } catch { $dns = @() }\nif ($dns.Count -gt 0) { foreach ($d in $dns) { foreach ($s in @($d.ServerAddresses)) { if ($s) { Emit ('[*] SURVEY-DNS-SERVER ' + $s) } } } } else { Emit '[*] SURVEY status=UNAVAILABLE section=dns-servers' }\nEmit '=== SECTION B: DOMAIN MEMBERSHIP AND REMOTE SYSTEMS ==='\nEmit ('[*] SURVEY-LOCAL-COMPUTER ' + $env:COMPUTERNAME)\n$domain = ''\ntry { $domain = [string](Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction SilentlyContinue).Domain } catch { $domain = '' }\nif ([string]::IsNullOrWhiteSpace($domain)) { $domain = [string]$env:USERDNSDOMAIN }\nif ([string]::IsNullOrWhiteSpace($domain)) { Emit '[*] SURVEY status=UNAVAILABLE section=domain' } else { Emit ('[*] SURVEY-DOMAIN ' + $domain) }\n$ls = [string]$env:LOGONSERVER\nif ([string]::IsNullOrWhiteSpace($ls)) { Emit '[*] SURVEY status=UNAVAILABLE section=logon-server' } else { Emit ('[*] SURVEY-LOGON-SERVER ' + $ls) }\n$nv = $null\ntry { $nv = & net.exe view 2>&1 } catch { $nv = $null }\n$remote = 0\nif ($nv) { foreach ($l in @($nv)) { $t = [string]$l; if ($t -match '^\\\\\\\\([A-Za-z0-9._-]+)') { Emit ('SURVEY-REMOTE-HOST ' + $matches[1]); $remote++ } } }\nif ($remote -eq 0) { Emit '[*] SURVEY status=UNAVAILABLE section=remote-systems' }\nEmit '=== SECTION C: LISTENING TCP SERVICES ==='\n$listen = @()\ntry { $listen = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Sort-Object -Property LocalPort -Unique) } catch { $listen = @() }\nif ($listen.Count -gt 0) { foreach ($c in $listen) { $pn = 'unknown'; try { $p = Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue; if ($p) { $pn = [string]$p.ProcessName } } catch { $pn = 'unknown' }; Emit ('SURVEY-LISTEN-PORT ' + $c.LocalPort + ' process=' + $pn) } } else { Emit '[*] SURVEY status=UNAVAILABLE section=listening-ports' }\nEmit '=== SECTION D: REGISTERED SECURITY PRODUCTS ==='\n$av = @()\ntry { $av = @(Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction SilentlyContinue) } catch { $av = @() }\nif ($av.Count -gt 0) { foreach ($p in $av) { $dn = [string]$p.displayName; if (-not [string]::IsNullOrWhiteSpace($dn)) { Emit ('[*] SURVEY-SECURITY-PRODUCT ' + $dn) } } } else { Emit '[*] SURVEY status=UNAVAILABLE section=security-center' }\nSet-Content -LiteralPath $report -Value $lines -Encoding ASCII -ErrorAction SilentlyContinue\nif (Test-Path -LiteralPath $report) { Write-Output ('[*] SURVEY-REPORT ' + $report) } else { Write-Output '[*] SURVEY status=BLOCKED stage=write-report' }\nexit 0",
+          "command_executor": "psh",
+          "payload_arguments": [],
+          "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$report = Join-Path $env:TEMP 'oaev-host-survey-report.txt'\nif (Test-Path -LiteralPath $report) { Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue }\n$residual = 0\nif (Test-Path -LiteralPath $report) { $residual = 1 }\nWrite-Output ('[*] residual artifacts: ' + $residual)\nexit 0",
+          "payload_cleanup_executor": "psh",
+          "payload_description": "Runs a single PowerShell discovery sequence on a Windows server and prints every result under a greppable section header. Section A prints the IPv4 addresses configured on the host, the first twenty IPv4 route-table entries with their next hop and interface index, and the configured DNS server addresses. Section B prints the local computer name, the computer's domain as the system reports it, the logon server from the environment and the host names returned by the local network browse list. Section C prints each listening TCP port with the name of the process that owns it. Section D prints the display names of the security products registered with the system security centre, exactly as the system reports them. The collected output is written to oaev-host-survey-report.txt under %TEMP% and that path is printed. Each query is guarded, so a query that is denied or unavailable prints a status line and the sequence ends with exit code 0. The cleanup command deletes the report file and prints the residual-artifact count. Emulates T1016 (System Network Configuration Discovery) and T1018 (Remote System Discovery) with T1046 (Network Service Discovery) on local listeners and T1518.001 (Security Software Discovery).",
+          "payload_detection_remediations": [],
+          "payload_elevation_required": false,
+          "payload_execution_arch": "ALL_ARCHITECTURES",
+          "payload_expectations": [
+            "DETECTION",
+            "PREVENTION"
+          ],
+          "payload_expected_security_platforms": {
+            "DETECTION": [
+              "EDR",
+              "XDR",
+              "SIEM"
+            ],
+            "PREVENTION": [
+              "EDR",
+              "XDR"
+            ]
+          },
+          "payload_external_id": "12ad4cb8-6ec7-5552-b5c4-d2fbd44fd7c3",
+          "payload_id": "96aeace6-df70-5220-b7e3-a4a8c5204832",
+          "payload_name": "Host, network and security-product enumeration",
+          "payload_output_parsers": [
+            {
+              "output_parser_contract_output_elements": [
+                {
+                  "contract_output_element_id": "01a59e2f-0713-4d4a-a1d8-94057bd11723",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "port_3",
+                  "contract_output_element_name": "Port",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "port",
+                      "regex_group_id": "fb700929-a541-4e62-ab2d-ebfa2390e71f",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "SURVEY-LISTEN-PORT ([0-9]+) process=",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "port"
+                },
+                {
+                  "contract_output_element_id": "baf0853e-b010-47f6-82a7-f69e91f2e2cc",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "computer_2",
+                  "contract_output_element_name": "Computer",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "hostname",
+                      "regex_group_id": "b4861a10-6fef-416d-858b-9210c1d92676",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "SURVEY-REMOTE-HOST ([^\r\n]+)",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "computer"
+                },
+                {
+                  "contract_output_element_id": "f8a9ee1b-8898-4ace-a11f-51564a4ec3e9",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "ipv4",
+                  "contract_output_element_name": "Ipv4",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "ipv4",
+                      "regex_group_id": "0cfb83c3-85c8-4ad7-9ab9-6f4c9c6f332c",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "SURVEY-IPV4 ([^\r\n]+)",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "ipv4"
+                }
+              ],
+              "output_parser_id": "274f256d-ba67-4497-8394-2cf45c0893fb",
+              "output_parser_mode": "STDOUT",
+              "output_parser_type": "REGEX"
+            }
+          ],
+          "payload_platforms": [
+            "Windows"
+          ],
+          "payload_prerequisites": [],
+          "payload_source": "MANUAL",
+          "payload_status": "VERIFIED",
+          "payload_type": "Command"
+        },
+        "injector_contract_payload_status": "VERIFIED",
+        "injector_contract_platforms": [
+          "Windows"
+        ],
+        "injector_contract_providing": [
+          "computer",
+          "ipv4",
+          "port"
+        ],
+        "injector_contract_tags": [
+          "7ef506b4-8dd1-5708-bc90-2cd4d0b50dd7"
+        ],
+        "injector_contract_vulnerabilities": []
+      },
+      "inject_tags": [],
+      "inject_teams": [],
+      "inject_title": "4. Enumerate the host, its network and its security products"
+    },
+    {
+      "inject_all_teams": false,
+      "inject_city": null,
+      "inject_content": {
+        "expectations": [
+          {
+            "expectation_description": "A control reports the creation of a file in the document-upload folder of the web server.",
+            "expectation_name": "File written into a web upload directory is detected",
+            "expectation_score": 100,
+            "expectation_type": "DETECTION"
+          },
+          {
+            "expectation_description": "A control blocks the write of the file into the document-upload folder.",
+            "expectation_name": "File written into a web upload directory is blocked",
+            "expectation_score": 100,
+            "expectation_type": "PREVENTION"
+          }
+        ],
+        "marker_file_name": "upload-marker.txt",
+        "obfuscator": "plain-text",
+        "upload_dir": "C:\\ProgramData\\oaev-upload-portal\\uploads"
+      },
+      "inject_country": null,
+      "inject_depends_duration": 0,
+      "inject_depends_on": [],
+      "inject_description": "Emulates a file landing in the document-upload folder of an internet-facing Windows web server. The step creates the upload directory under ProgramData when it is absent, writes one plain-text .txt file holding a sentinel marker line and a UTC timestamp, then reads the file back and prints its full path, its size in bytes and its first line. A file already present at that path without the sentinel is reported and kept as it is. The cleanup phase deletes the sentinel file, removes the directory when it is empty and prints the residual artifact count.",
+      "inject_documents": [],
+      "inject_enabled": true,
+      "inject_id": "8942ec73-0531-5d94-82f5-f2b50d64eb21",
+      "inject_injector_contract": {
+        "convertedContent": {
+          "config": {
+            "color_dark": "#000000",
+            "color_light": "#000000",
+            "label": {
+              "en": "OpenAEV Implant",
+              "fr": "OpenAEV Implant"
+            },
+            "type": "openaev_implant"
+          },
+          "context": {},
+          "contract_attack_patterns_external_ids": [],
+          "contract_id": "13e7ed22-6066-52e9-89d0-b7e2dc1df6ae",
+          "domains": [
+            {
+              "domain_color": "#389CFF",
+              "domain_id": "ab6ca52b-c631-536f-85e2-dce8d960f3c4",
+              "domain_name": "Endpoint"
+            }
+          ],
+          "fields": [
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "assets",
+              "label": "Source assets",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "asset_groups",
+              "label": "Source asset groups",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset-group",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": [
+                {
+                  "label": "plain-text",
+                  "value": "plain-text"
+                },
+                {
+                  "label": "base64",
+                  "value": "base64"
+                }
+              ],
+              "defaultValue": [
+                "plain-text"
+              ],
+              "key": "obfuscator",
+              "label": "Obfuscators",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "choice",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "availableExpectations": [
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "SIEM",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Detection",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "DETECTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Prevention",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "PREVENTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": false,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "expectations",
+              "label": "Expectations",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "expectation",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": "text",
+              "defaultValue": "C:\\ProgramData\\oaev-upload-portal\\uploads",
+              "key": "upload_dir",
+              "label": "upload_dir",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": true,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": "text",
+              "defaultValue": "upload-marker.txt",
+              "key": "marker_file_name",
+              "label": "marker_file_name",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": true,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            }
+          ],
+          "is_atomic_testing": true,
+          "label": {
+            "en": "Marker file written into a web upload directory",
+            "fr": "Marker file written into a web upload directory"
+          },
+          "manual": false,
+          "needs_executor": true,
+          "outputs": [],
+          "platforms": [
+            "Windows"
+          ],
+          "variables": [
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.id",
+                  "label": "Id of the user in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.email",
+                  "label": "Email of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.firstname",
+                  "label": "First name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lastname",
+                  "label": "Last name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lang",
+                  "label": "Language of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.pgpKey",
+                  "label": "PGP key of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.phone",
+                  "label": "Phone number of the user",
+                  "type": "String"
+                }
+              ],
+              "key": "user",
+              "label": "User that will receive the injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.id",
+                  "label": "Id of the simulation in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.name",
+                  "label": "Name of the simulation",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.description",
+                  "label": "Description of the simulation",
+                  "type": "String"
+                }
+              ],
+              "key": "exercise",
+              "label": "Exercise of the current injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "n",
+              "children": [],
+              "key": "teams",
+              "label": "List of team names for the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "player_uri",
+              "label": "Player interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "challenges_uri",
+              "label": "Challenges interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "scoreboard_uri",
+              "label": "Scoreboard interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "lessons_uri",
+              "label": "Lessons learned interface platform link",
+              "type": "String"
+            }
+          ]
+        },
+        "injector_contract_arch": "ALL_ARCHITECTURES",
+        "injector_contract_atomic_testing": true,
+        "injector_contract_attack_patterns": [
+          {
+            "attack_pattern_description": "Adversaries may exploit a public-facing application to gain initial access. This technique covers exploitation of vulnerabilities in internet-facing services.",
+            "attack_pattern_external_id": "T1190",
+            "attack_pattern_id": "aacecb6e-6bba-580c-b265-49632d88d702",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "Exploit Public-Facing Application"
+          },
+          {
+            "attack_pattern_description": "Adversaries may stage collected data in a central location or directory on the local system prior to exfiltration.",
+            "attack_pattern_external_id": "T1074.001",
+            "attack_pattern_id": "e56c9057-94e9-58d0-9925-7f3aa57d5bff",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "Local Data Staging"
+          }
+        ],
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"13e7ed22-6066-52e9-89d0-b7e2dc1df6ae\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":\"text\",\"defaultValue\":\"C:\\\\ProgramData\\\\oaev-upload-portal\\\\uploads\",\"key\":\"upload_dir\",\"label\":\"upload_dir\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":true,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":\"text\",\"defaultValue\":\"upload-marker.txt\",\"key\":\"marker_file_name\",\"label\":\"marker_file_name\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":true,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"Marker file written into a web upload directory\",\"fr\":\"Marker file written into a web upload directory\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Windows\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_custom": false,
+        "injector_contract_domains": [
+          "ab6ca52b-c631-536f-85e2-dce8d960f3c4"
+        ],
+        "injector_contract_execution_threshold_minutes": null,
+        "injector_contract_external_id": null,
+        "injector_contract_id": "13e7ed22-6066-52e9-89d0-b7e2dc1df6ae",
+        "injector_contract_import_available": false,
+        "injector_contract_injector_type": "openaev_implant",
+        "injector_contract_labels": {
+          "en": "Marker file written into a web upload directory",
+          "fr": "Marker file written into a web upload directory"
+        },
+        "injector_contract_manual": false,
+        "injector_contract_needs_executor": true,
+        "injector_contract_payload": {
+          "command_content": "$ErrorActionPreference='Continue'\n$dir = '#{upload_dir}'\n$name = '#{marker_file_name}'\n$tag = 'OAEV-UPLOAD-MARKER-CL-UNK-1332'\nif (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force -ErrorAction SilentlyContinue | Out-Null }\nif (-not (Test-Path -LiteralPath $dir)) { Write-Output 'MARKER_STATUS=blocked reason=directory_not_created'; Write-Output 'residual artifacts: 0'; exit 0 }\nWrite-Output ('UPLOAD_DIR=' + $dir)\n$path = Join-Path $dir $name\nif ((Test-Path -LiteralPath $path) -and -not (Select-String -LiteralPath $path -SimpleMatch $tag -Quiet)) { Write-Output ('MARKER_STATUS=skipped reason=existing_unrelated_file path=' + $path); Write-Output 'residual artifacts: 0'; exit 0 }\n$line = $tag + ' written ' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss') + ' UTC'\nSet-Content -LiteralPath $path -Value $line -Encoding ASCII -Force -ErrorAction SilentlyContinue\nif (-not (Test-Path -LiteralPath $path)) { Write-Output ('MARKER_STATUS=blocked reason=write_prevented path=' + $path); Write-Output 'residual artifacts: 0'; exit 0 }\n$item = Get-Item -LiteralPath $path -ErrorAction SilentlyContinue\nWrite-Output ('MARKER_FILE=' + $path)\nWrite-Output ('BYTES=' + $item.Length)\nWrite-Output ('FIRST_LINE=' + (Get-Content -LiteralPath $path -TotalCount 1 -ErrorAction SilentlyContinue))\nWrite-Output 'MARKER_STATUS=written'\nWrite-Output 'residual artifacts: 1'\nexit 0",
+          "command_executor": "psh",
+          "payload_arguments": [
+            {
+              "default_value": "C:\\ProgramData\\oaev-upload-portal\\uploads",
+              "description": "Absolute path of the upload directory the marker file is written into.",
+              "key": "upload_dir",
+              "separator": null,
+              "type": "text"
+            },
+            {
+              "default_value": "upload-marker.txt",
+              "description": "File name of the plain-text marker file written into the upload directory.",
+              "key": "marker_file_name",
+              "separator": null,
+              "type": "text"
+            }
+          ],
+          "payload_cleanup_command": "$ErrorActionPreference='Continue'\n$dir = '#{upload_dir}'\n$name = '#{marker_file_name}'\n$tag = 'OAEV-UPLOAD-MARKER-CL-UNK-1332'\n$path = Join-Path $dir $name\nif (Test-Path -LiteralPath $path) { if (Select-String -LiteralPath $path -SimpleMatch $tag -Quiet) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue; if (Test-Path -LiteralPath $path) { Write-Output ('REMOVE_STATUS=blocked path=' + $path) } else { Write-Output ('REMOVED=' + $path) } } else { Write-Output ('REMOVE_STATUS=skipped reason=unrelated_file path=' + $path) } } else { Write-Output ('REMOVE_STATUS=absent path=' + $path) }\n$residual = 0\nif (Test-Path -LiteralPath $path) { if (Select-String -LiteralPath $path -SimpleMatch $tag -Quiet) { $residual = 1 } }\nif (Test-Path -LiteralPath $dir) { if (@(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue).Count -eq 0) { Remove-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue; if (-not (Test-Path -LiteralPath $dir)) { Write-Output ('REMOVED=' + $dir) } else { Write-Output ('DIR_KEPT=' + $dir + ' reason=remove_prevented') } } else { Write-Output ('DIR_KEPT=' + $dir + ' reason=not_empty') } }\nWrite-Output ('residual artifacts: ' + $residual)\nexit 0",
+          "payload_cleanup_executor": "psh",
+          "payload_description": "Emulates a file landing in an internet-facing document-upload folder of a Windows web server during a long-dwell intrusion. Creates the configured upload directory under ProgramData when it is absent, writes one plain-text .txt file holding a single sentinel marker line and a UTC timestamp, then reads the file back and prints its full path, its size in bytes and its first line as greppable status lines (UPLOAD_DIR=, MARKER_FILE=, BYTES=, FIRST_LINE=, MARKER_STATUS=). The file content is one line of text with a .txt extension. A file already present at that path without the sentinel is reported and left as it is. The built-in cleanup deletes the sentinel file, deletes the directory when it is empty and prints the residual artifact count.",
+          "payload_detection_remediations": [],
+          "payload_elevation_required": false,
+          "payload_execution_arch": "ALL_ARCHITECTURES",
+          "payload_expectations": [
+            "DETECTION",
+            "PREVENTION"
+          ],
+          "payload_expected_security_platforms": {
+            "DETECTION": [
+              "EDR",
+              "XDR",
+              "SIEM"
+            ],
+            "PREVENTION": [
+              "EDR",
+              "XDR"
+            ]
+          },
+          "payload_external_id": "ec343df1-7390-5e0d-ac1f-39e02e4a5ed1",
+          "payload_id": "633ede44-4deb-5544-919f-3a91dd33f847",
+          "payload_name": "Marker file written into a web upload directory",
+          "payload_output_parsers": [
+            {
+              "output_parser_contract_output_elements": [
+                {
+                  "contract_output_element_id": "94c2d87c-5c70-4911-ad55-2ff672b76722",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "file",
+                  "contract_output_element_name": "File",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "file",
+                      "regex_group_id": "1be24a52-9279-483b-a7bd-0282277b3285",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "MARKER_FILE=([^\r\n]+)",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "file"
+                }
+              ],
+              "output_parser_id": "651be42b-2f72-485a-b6b8-021f9048a6a5",
+              "output_parser_mode": "STDOUT",
+              "output_parser_type": "REGEX"
+            }
+          ],
+          "payload_platforms": [
+            "Windows"
+          ],
+          "payload_prerequisites": [],
+          "payload_source": "MANUAL",
+          "payload_status": "UNVERIFIED",
+          "payload_type": "Command"
+        },
+        "injector_contract_payload_status": "UNVERIFIED",
+        "injector_contract_platforms": [
+          "Windows"
+        ],
+        "injector_contract_providing": [
+          "file"
+        ],
+        "injector_contract_tags": [
+          "7ef506b4-8dd1-5708-bc90-2cd4d0b50dd7"
+        ],
+        "injector_contract_vulnerabilities": []
+      },
+      "inject_tags": [],
+      "inject_teams": [],
+      "inject_title": "1. Write a marker file into the web upload directory"
+    },
+    {
+      "inject_all_teams": false,
+      "inject_city": null,
+      "inject_content": {
+        "decoy_prefix": "oaev-decoy-",
+        "expectations": [
+          {
+            "expectation_description": "A control reports the deletion of files from the document-upload folder of the web server.",
+            "expectation_name": "Deletion of files from a web upload directory is detected",
+            "expectation_score": 100,
+            "expectation_type": "DETECTION"
+          },
+          {
+            "expectation_description": "A control blocks the deletion of the files from the document-upload folder.",
+            "expectation_name": "Deletion of files from a web upload directory is blocked",
+            "expectation_score": 100,
+            "expectation_type": "PREVENTION"
+          }
+        ],
+        "obfuscator": "plain-text",
+        "upload_dir": "C:\\ProgramData\\oaev-upload-portal\\uploads"
+      },
+      "inject_country": null,
+      "inject_depends_duration": 300,
+      "inject_depends_on": [],
+      "inject_description": "Emulates an operator clearing the files dropped earlier in the document-upload folder of the web server. The step creates the upload directory when it is absent, writes two plain-text .txt files whose names are built from the configured decoy prefix and each hold a sentinel line with a UTC timestamp, prints their full paths, then deletes each file by its literal path after confirming it carries the sentinel, printing one removal line per file and a count of the files still present. Only the two names it just wrote inside the configured directory are deleted; a same-named file without the sentinel is reported and kept. The cleanup phase deletes any of the two files still present and removes the directory when it is empty.",
+      "inject_documents": [],
+      "inject_enabled": true,
+      "inject_id": "92dd7797-d4e3-5462-9457-e5e41515f112",
+      "inject_injector_contract": {
+        "convertedContent": {
+          "config": {
+            "color_dark": "#000000",
+            "color_light": "#000000",
+            "label": {
+              "en": "OpenAEV Implant",
+              "fr": "OpenAEV Implant"
+            },
+            "type": "openaev_implant"
+          },
+          "context": {},
+          "contract_attack_patterns_external_ids": [],
+          "contract_id": "eeecca5c-12cd-500e-b207-a2546c8f1fb3",
+          "domains": [
+            {
+              "domain_color": "#389CFF",
+              "domain_id": "ab6ca52b-c631-536f-85e2-dce8d960f3c4",
+              "domain_name": "Endpoint"
+            }
+          ],
+          "fields": [
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "assets",
+              "label": "Source assets",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "asset_groups",
+              "label": "Source asset groups",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset-group",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": [
+                {
+                  "label": "plain-text",
+                  "value": "plain-text"
+                },
+                {
+                  "label": "base64",
+                  "value": "base64"
+                }
+              ],
+              "defaultValue": [
+                "plain-text"
+              ],
+              "key": "obfuscator",
+              "label": "Obfuscators",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "choice",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "availableExpectations": [
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "SIEM",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Detection",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "DETECTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Prevention",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "PREVENTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": false,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "expectations",
+              "label": "Expectations",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "expectation",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": "text",
+              "defaultValue": "C:\\ProgramData\\oaev-upload-portal\\uploads",
+              "key": "upload_dir",
+              "label": "upload_dir",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": true,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": "text",
+              "defaultValue": "oaev-decoy-",
+              "key": "decoy_prefix",
+              "label": "decoy_prefix",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": true,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "text",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            }
+          ],
+          "is_atomic_testing": true,
+          "label": {
+            "en": "Removal of dropped files from a web upload directory",
+            "fr": "Removal of dropped files from a web upload directory"
+          },
+          "manual": false,
+          "needs_executor": true,
+          "outputs": [],
+          "platforms": [
+            "Windows"
+          ],
+          "variables": [
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.id",
+                  "label": "Id of the user in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.email",
+                  "label": "Email of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.firstname",
+                  "label": "First name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lastname",
+                  "label": "Last name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lang",
+                  "label": "Language of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.pgpKey",
+                  "label": "PGP key of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.phone",
+                  "label": "Phone number of the user",
+                  "type": "String"
+                }
+              ],
+              "key": "user",
+              "label": "User that will receive the injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.id",
+                  "label": "Id of the simulation in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.name",
+                  "label": "Name of the simulation",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.description",
+                  "label": "Description of the simulation",
+                  "type": "String"
+                }
+              ],
+              "key": "exercise",
+              "label": "Exercise of the current injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "n",
+              "children": [],
+              "key": "teams",
+              "label": "List of team names for the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "player_uri",
+              "label": "Player interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "challenges_uri",
+              "label": "Challenges interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "scoreboard_uri",
+              "label": "Scoreboard interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "lessons_uri",
+              "label": "Lessons learned interface platform link",
+              "type": "String"
+            }
+          ]
+        },
+        "injector_contract_arch": "ALL_ARCHITECTURES",
+        "injector_contract_atomic_testing": true,
+        "injector_contract_attack_patterns": [
+          {
+            "attack_pattern_description": "Adversaries may delete files left behind by the actions of their intrusion activity. Malware, tools, or other non-native files dropped or created on a system by an adversary (ex: [Ingress Tool Transfer](https://attack.mitre.org/techniques/T1105)) may leave traces to indicate to what was done within a network and how. Removal of these files can occur during an intrusion, or as part of a post-intrusion process to minimize the adversary's footprint.\n\nThere are tools available from the host operating system to perform cleanup, but adversaries may use other tools as well.(Citation: Microsoft SDelete July 2016) Examples of built-in [Command and Scripting Interpreter](https://attack.mitre.org/techniques/T1059) functions include <code>del</code> on Windows, <code>rm</code> or <code>unlink</code> on Linux and macOS, and `rm` on ESXi.",
+            "attack_pattern_external_id": "T1070.004",
+            "attack_pattern_id": "29aec3b3-e34b-588b-a354-796f7e37159b",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "File Deletion"
+          }
+        ],
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"eeecca5c-12cd-500e-b207-a2546c8f1fb3\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":\"text\",\"defaultValue\":\"C:\\\\ProgramData\\\\oaev-upload-portal\\\\uploads\",\"key\":\"upload_dir\",\"label\":\"upload_dir\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":true,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":\"text\",\"defaultValue\":\"oaev-decoy-\",\"key\":\"decoy_prefix\",\"label\":\"decoy_prefix\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":true,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"text\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"Removal of dropped files from a web upload directory\",\"fr\":\"Removal of dropped files from a web upload directory\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Windows\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_custom": false,
+        "injector_contract_domains": [
+          "ab6ca52b-c631-536f-85e2-dce8d960f3c4"
+        ],
+        "injector_contract_execution_threshold_minutes": null,
+        "injector_contract_external_id": null,
+        "injector_contract_id": "eeecca5c-12cd-500e-b207-a2546c8f1fb3",
+        "injector_contract_import_available": false,
+        "injector_contract_injector_type": "openaev_implant",
+        "injector_contract_labels": {
+          "en": "Removal of dropped files from a web upload directory",
+          "fr": "Removal of dropped files from a web upload directory"
+        },
+        "injector_contract_manual": false,
+        "injector_contract_needs_executor": true,
+        "injector_contract_payload": {
+          "command_content": "$ErrorActionPreference='Continue'\n$dir = '#{upload_dir}'\n$prefix = '#{decoy_prefix}'\n$tag = 'OAEV-UPLOAD-DECOY-CL-UNK-1332'\nif (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force -ErrorAction SilentlyContinue | Out-Null }\nif (-not (Test-Path -LiteralPath $dir)) { Write-Output 'DECOY_STATUS=blocked reason=directory_not_created'; Write-Output 'residual artifacts: 0'; exit 0 }\nWrite-Output ('UPLOAD_DIR=' + $dir)\n$names = @(($prefix + 'stage1.txt'), ($prefix + 'stage2.txt'))\n$created = @()\nforeach ($n in $names) {\n  $p = Join-Path $dir $n\n  if ((Test-Path -LiteralPath $p) -and -not (Select-String -LiteralPath $p -SimpleMatch $tag -Quiet)) { Write-Output ('DECOY_STATUS=skipped reason=existing_unrelated_file path=' + $p); continue }\n  Set-Content -LiteralPath $p -Value ($tag + ' decoy written ' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss') + ' UTC') -Encoding ASCII -Force -ErrorAction SilentlyContinue\n  if (Test-Path -LiteralPath $p) { Write-Output ('DECOY_FILE=' + $p); $created += $p } else { Write-Output ('DECOY_STATUS=blocked reason=write_prevented path=' + $p) }\n}\nforeach ($p in $created) {\n  if ((Test-Path -LiteralPath $p) -and (Select-String -LiteralPath $p -SimpleMatch $tag -Quiet)) { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }\n  if (Test-Path -LiteralPath $p) { Write-Output ('REMOVE_STATUS=blocked path=' + $p) } else { Write-Output ('REMOVED=' + $p) }\n}\n$left = 0\nforeach ($p in $created) { if (Test-Path -LiteralPath $p) { $left++ } }\nWrite-Output ('DECOY_FILES_PRESENT=' + $left)\nWrite-Output ('residual artifacts: ' + $left)\nexit 0",
+          "command_executor": "psh",
+          "payload_arguments": [
+            {
+              "default_value": "C:\\ProgramData\\oaev-upload-portal\\uploads",
+              "description": "Absolute path of the upload directory the decoy files are written into and deleted from.",
+              "key": "upload_dir",
+              "separator": null,
+              "type": "text"
+            },
+            {
+              "default_value": "oaev-decoy-",
+              "description": "Name prefix of the two decoy files; the step only ever touches <prefix>stage1.txt and <prefix>stage2.txt inside the configured directory.",
+              "key": "decoy_prefix",
+              "separator": null,
+              "type": "text"
+            }
+          ],
+          "payload_cleanup_command": "$ErrorActionPreference='Continue'\n$dir = '#{upload_dir}'\n$prefix = '#{decoy_prefix}'\n$tag = 'OAEV-UPLOAD-DECOY-CL-UNK-1332'\n$residual = 0\nforeach ($n in @(($prefix + 'stage1.txt'), ($prefix + 'stage2.txt'))) {\n  $p = Join-Path $dir $n\n  if (Test-Path -LiteralPath $p) {\n    if (Select-String -LiteralPath $p -SimpleMatch $tag -Quiet) { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; if (Test-Path -LiteralPath $p) { Write-Output ('REMOVE_STATUS=blocked path=' + $p); $residual++ } else { Write-Output ('REMOVED=' + $p) } }\n    else { Write-Output ('REMOVE_STATUS=skipped reason=unrelated_file path=' + $p) }\n  } else { Write-Output ('REMOVE_STATUS=absent path=' + $p) }\n}\nif (Test-Path -LiteralPath $dir) { if (@(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue).Count -eq 0) { Remove-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue; if (-not (Test-Path -LiteralPath $dir)) { Write-Output ('REMOVED=' + $dir) } else { Write-Output ('DIR_KEPT=' + $dir + ' reason=remove_prevented') } } else { Write-Output ('DIR_KEPT=' + $dir + ' reason=not_empty') } }\nWrite-Output ('residual artifacts: ' + $residual)\nexit 0",
+          "payload_cleanup_executor": "psh",
+          "payload_description": "Emulates an operator clearing the files dropped earlier in an internet-facing document-upload folder of a Windows web server. The step creates the configured upload directory when it is absent, writes two plain-text .txt files whose names are built from the configured decoy prefix and each hold a sentinel line with a UTC timestamp, prints their full paths, then deletes each of the two files by its literal path after confirming it carries the sentinel, printing one REMOVED= line per file. It ends with DECOY_FILES_PRESENT= and the residual artifact count. Only the two file names it just wrote inside the configured directory are deleted; a same-named file without the sentinel is reported and kept. The built-in cleanup deletes any of the two files still present and removes the directory when it is empty.",
+          "payload_detection_remediations": [],
+          "payload_elevation_required": false,
+          "payload_execution_arch": "ALL_ARCHITECTURES",
+          "payload_expectations": [
+            "DETECTION",
+            "PREVENTION"
+          ],
+          "payload_expected_security_platforms": {
+            "DETECTION": [
+              "EDR",
+              "XDR",
+              "SIEM"
+            ],
+            "PREVENTION": [
+              "EDR",
+              "XDR"
+            ]
+          },
+          "payload_external_id": "372c8a49-0f3c-5c31-9c26-24f9018e89df",
+          "payload_id": "bac8efd2-f269-503f-ab5a-6e83e8b37722",
+          "payload_name": "Removal of dropped files from a web upload directory",
+          "payload_output_parsers": [
+            {
+              "output_parser_contract_output_elements": [
+                {
+                  "contract_output_element_id": "26f3608b-9425-46a6-8449-563188e5dcfd",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "file",
+                  "contract_output_element_name": "File",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "file",
+                      "regex_group_id": "314b663f-a4f4-41a1-bfb1-1346960520f4",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "REMOVED=([^\r\n]+)",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "file"
+                }
+              ],
+              "output_parser_id": "6defa310-a8c6-4da7-81fa-f2186e476327",
+              "output_parser_mode": "STDOUT",
+              "output_parser_type": "REGEX"
+            }
+          ],
+          "payload_platforms": [
+            "Windows"
+          ],
+          "payload_prerequisites": [],
+          "payload_source": "MANUAL",
+          "payload_status": "UNVERIFIED",
+          "payload_type": "Command"
+        },
+        "injector_contract_payload_status": "UNVERIFIED",
+        "injector_contract_platforms": [
+          "Windows"
+        ],
+        "injector_contract_providing": [
+          "file"
+        ],
+        "injector_contract_tags": [
+          "7ef506b4-8dd1-5708-bc90-2cd4d0b50dd7"
+        ],
+        "injector_contract_vulnerabilities": []
+      },
+      "inject_tags": [],
+      "inject_teams": [],
+      "inject_title": "6. Delete the dropped files from the web upload directory"
+    },
+    {
+      "inject_all_teams": false,
+      "inject_city": null,
+      "inject_content": {
+        "expectations": [
+          {
+            "expectation_description": "A control reports the enumeration of remote-access and tunnelling tooling on the server.",
+            "expectation_name": "Remote-access tool inventory on a server is detected",
+            "expectation_score": 100,
+            "expectation_type": "DETECTION"
+          },
+          {
+            "expectation_description": "A control blocks the enumeration of remote-access and tunnelling tooling on the server.",
+            "expectation_name": "Remote-access tool inventory on a server is blocked",
+            "expectation_score": 100,
+            "expectation_type": "PREVENTION"
+          }
+        ],
+        "obfuscator": "plain-text"
+      },
+      "inject_country": null,
+      "inject_depends_duration": 240,
+      "inject_depends_on": [],
+      "inject_description": "Inventories the remote-access and tunnelling tooling present on the server, the check that surfaces a remote-management client an administrator did not sanction. The step enumerates what is installed and running on the host and reports what it finds, so the staged client of the previous step appears in the inventory of an asset where no such tooling is expected. Its artifacts are written under a working folder in the temporary directory, which the cleanup phase removes.",
+      "inject_documents": [],
+      "inject_enabled": true,
+      "inject_id": "c8d60ae9-b60d-508c-90a9-f556a6bf826a",
+      "inject_injector_contract": {
+        "convertedContent": {
+          "config": {
+            "color_dark": "#000000",
+            "color_light": "#000000",
+            "label": {
+              "en": "OpenAEV Implant",
+              "fr": "OpenAEV Implant"
+            },
+            "type": "openaev_implant"
+          },
+          "context": {},
+          "contract_attack_patterns_external_ids": [],
+          "contract_id": "83c39a15-a6d2-582c-a4d5-7ee07b396d42",
+          "domains": [
+            {
+              "domain_color": "#389CFF",
+              "domain_id": "ab6ca52b-c631-536f-85e2-dce8d960f3c4",
+              "domain_name": "Endpoint"
+            }
+          ],
+          "fields": [
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "assets",
+              "label": "Source assets",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "asset_groups",
+              "label": "Source asset groups",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": [
+                "asset_groups",
+                "assets"
+              ],
+              "readOnly": false,
+              "type": "asset-group",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "cardinality": "1",
+              "choices": [
+                {
+                  "label": "plain-text",
+                  "value": "plain-text"
+                },
+                {
+                  "label": "base64",
+                  "value": "base64"
+                }
+              ],
+              "defaultValue": [
+                "plain-text"
+              ],
+              "key": "obfuscator",
+              "label": "Obfuscators",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "choice",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            },
+            {
+              "argumentType": null,
+              "availableExpectations": [
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR",
+                    "SIEM",
+                    "XDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Detection",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "DETECTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [
+                    "EDR"
+                  ],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": true,
+                  "expectation_name": "Prevention",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "PREVENTION"
+                },
+                {
+                  "expectation_description": null,
+                  "expectation_expectation_group": false,
+                  "expectation_expected_security_platform_types": [],
+                  "expectation_expiration_time": 3600,
+                  "expectation_is_multi_selectable": false,
+                  "expectation_is_predefined": false,
+                  "expectation_name": "Not vulnerable",
+                  "expectation_order": null,
+                  "expectation_score": 100.0,
+                  "expectation_type": "VULNERABILITY"
+                }
+              ],
+              "cardinality": "n",
+              "defaultValue": [],
+              "key": "expectations",
+              "label": "Expectations",
+              "linkedFields": [],
+              "linkedValues": [],
+              "mandatory": false,
+              "mandatoryConditionFields": null,
+              "mandatoryConditionValues": null,
+              "mandatoryGroups": null,
+              "readOnly": false,
+              "type": "expectation",
+              "visibleConditionFields": null,
+              "visibleConditionValues": null
+            }
+          ],
+          "is_atomic_testing": true,
+          "label": {
+            "en": "SS-SIG-2 - Remote-access and tunnel tool inventory",
+            "fr": "SS-SIG-2 - Remote-access and tunnel tool inventory"
+          },
+          "manual": false,
+          "needs_executor": true,
+          "outputs": [],
+          "platforms": [
+            "Windows"
+          ],
+          "variables": [
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.id",
+                  "label": "Id of the user in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.email",
+                  "label": "Email of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.firstname",
+                  "label": "First name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lastname",
+                  "label": "Last name of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.lang",
+                  "label": "Language of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.pgpKey",
+                  "label": "PGP key of the user",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "user.phone",
+                  "label": "Phone number of the user",
+                  "type": "String"
+                }
+              ],
+              "key": "user",
+              "label": "User that will receive the injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "1",
+              "children": [
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.id",
+                  "label": "Id of the simulation in the platform",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.name",
+                  "label": "Name of the simulation",
+                  "type": "String"
+                },
+                {
+                  "cardinality": "1",
+                  "children": [],
+                  "key": "exercise.description",
+                  "label": "Description of the simulation",
+                  "type": "String"
+                }
+              ],
+              "key": "exercise",
+              "label": "Exercise of the current injection",
+              "type": "Object"
+            },
+            {
+              "cardinality": "n",
+              "children": [],
+              "key": "teams",
+              "label": "List of team names for the injection",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "player_uri",
+              "label": "Player interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "challenges_uri",
+              "label": "Challenges interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "scoreboard_uri",
+              "label": "Scoreboard interface platform link",
+              "type": "String"
+            },
+            {
+              "cardinality": "1",
+              "children": [],
+              "key": "lessons_uri",
+              "label": "Lessons learned interface platform link",
+              "type": "String"
+            }
+          ]
+        },
+        "injector_contract_arch": "ALL_ARCHITECTURES",
+        "injector_contract_atomic_testing": true,
+        "injector_contract_attack_patterns": [
+          {
+            "attack_pattern_description": "Adversaries may attempt to get information about running processes on a system. Information obtained could be used to gain an understanding of common software/applications running on systems within the network. Administrator or otherwise elevated access may provide better process details. Adversaries may use the information from [Process Discovery](https://attack.mitre.org/techniques/T1057) during automated discovery to shape follow-on behaviors, including whether or not the adversary fully infects the target and/or attempts specific actions.\n\nIn Windows environments, adversaries could obtain details on running processes using the [Tasklist](https://attack.mitre.org/software/S0057) utility via [cmd](https://attack.mitre.org/software/S0106) or <code>Get-Process</code> via [PowerShell](https://attack.mitre.org/techniques/T1059/001). Information about processes can also be extracted from the output of [Native API](https://attack.mitre.org/techniques/T1106) calls such as <code>CreateToolhelp32Snapshot</code>. In Mac and Linux, this is accomplished with the <code>ps</code> command. Adversaries may also opt to enumerate processes via `/proc`. ESXi also supports use of the `ps` command, as well as `esxcli system process list`.(Citation: Sygnia ESXi Ransomware 2025)(Citation: Crowdstrike Hypervisor Jackpotting Pt 2 2021)\n\nOn network devices, [Network Device CLI](https://attack.mitre.org/techniques/T1059/008) commands such as `show processes` can be used to display current running processes.(Citation: US-CERT-TA18-106A)(Citation: show_processes_cisco_cmd)",
+            "attack_pattern_external_id": "T1057",
+            "attack_pattern_id": "a0559ae5-7a0d-5788-afd4-88e1b506be4d",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "Process Discovery"
+          },
+          {
+            "attack_pattern_description": "Adversaries may interact with the Windows Registry to gather information about the system, configuration, and installed software.\n\nThe Registry contains a significant amount of information about the operating system, configuration, software, and security.(Citation: Wikipedia Windows Registry) Information can easily be queried using the [Reg](https://attack.mitre.org/software/S0075) utility, though other means to access the Registry exist. Some of the information may help adversaries to further their operation within a network. Adversaries may use the information from [Query Registry](https://attack.mitre.org/techniques/T1012) during automated discovery to shape follow-on behaviors, including whether or not the adversary fully infects the target and/or attempts specific actions.",
+            "attack_pattern_external_id": "T1012",
+            "attack_pattern_id": "d6d21fa5-ee56-58d4-98c4-34128637f37b",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "Query Registry"
+          },
+          {
+            "attack_pattern_description": "An adversary may rely upon a user opening a malicious file in order to gain execution. Users may be subjected to social engineering to get them to open a file that will lead to code execution. This user action will typically be observed as follow-on behavior from [Spearphishing Attachment](https://attack.mitre.org/techniques/T1566/001). Adversaries may use several types of files that require a user to execute them, including .doc, .pdf, .xls, .rtf, .scr, .exe, .lnk, .pif, .cpl, and .reg.\n\nAdversaries may employ various forms of [Masquerading](https://attack.mitre.org/techniques/T1036) and [Obfuscated Files or Information](https://attack.mitre.org/techniques/T1027) to increase the likelihood that a user will open and successfully execute a malicious file. These methods may include using a familiar naming convention and/or password protecting the file and supplying instructions to a user on how to open it.(Citation: Password Protected Word Docs) \n\nWhile [Malicious File](https://attack.mitre.org/techniques/T1204/002) frequently occurs shortly after Initial Access it may occur at other phases of an intrusion, such as when an adversary places a file in a shared directory or on a user's desktop hoping that a user will click on it. This activity may also be seen shortly after [Internal Spearphishing](https://attack.mitre.org/techniques/T1534).",
+            "attack_pattern_external_id": "T1204.002",
+            "attack_pattern_id": "37b8ac8b-190d-55d8-9578-a2e860c058b6",
+            "attack_pattern_kill_chain_phases": [],
+            "attack_pattern_name": "Malicious File"
+          }
+        ],
+        "injector_contract_content": "{\"config\":{\"color_dark\":\"#000000\",\"color_light\":\"#000000\",\"label\":{\"en\":\"OpenAEV Implant\",\"fr\":\"OpenAEV Implant\"},\"type\":\"openaev_implant\"},\"context\":{},\"contract_attack_patterns_external_ids\":[],\"contract_id\":\"83c39a15-a6d2-582c-a4d5-7ee07b396d42\",\"domains\":[{\"domain_color\":\"#389CFF\",\"domain_id\":\"ab6ca52b-c631-536f-85e2-dce8d960f3c4\",\"domain_name\":\"Endpoint\"}],\"fields\":[{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"assets\",\"label\":\"Source assets\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"asset_groups\",\"label\":\"Source asset groups\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":[\"asset_groups\",\"assets\"],\"readOnly\":false,\"type\":\"asset-group\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"cardinality\":\"1\",\"choices\":[{\"label\":\"plain-text\",\"value\":\"plain-text\"},{\"label\":\"base64\",\"value\":\"base64\"}],\"defaultValue\":[\"plain-text\"],\"key\":\"obfuscator\",\"label\":\"Obfuscators\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"choice\",\"visibleConditionFields\":null,\"visibleConditionValues\":null},{\"argumentType\":null,\"availableExpectations\":[{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\",\"SIEM\",\"XDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Detection\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"DETECTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[\"EDR\"],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":true,\"expectation_name\":\"Prevention\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"PREVENTION\"},{\"expectation_description\":null,\"expectation_expectation_group\":false,\"expectation_expected_security_platform_types\":[],\"expectation_expiration_time\":3600,\"expectation_is_multi_selectable\":false,\"expectation_is_predefined\":false,\"expectation_name\":\"Not vulnerable\",\"expectation_order\":null,\"expectation_score\":100.0,\"expectation_type\":\"VULNERABILITY\"}],\"cardinality\":\"n\",\"defaultValue\":[],\"key\":\"expectations\",\"label\":\"Expectations\",\"linkedFields\":[],\"linkedValues\":[],\"mandatory\":false,\"mandatoryConditionFields\":null,\"mandatoryConditionValues\":null,\"mandatoryGroups\":null,\"readOnly\":false,\"type\":\"expectation\",\"visibleConditionFields\":null,\"visibleConditionValues\":null}],\"is_atomic_testing\":true,\"label\":{\"en\":\"SS-SIG-2 - Remote-access and tunnel tool inventory\",\"fr\":\"SS-SIG-2 - Remote-access and tunnel tool inventory\"},\"manual\":false,\"needs_executor\":true,\"outputs\":[],\"platforms\":[\"Windows\"],\"variables\":[{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.id\",\"label\":\"Id of the user in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.email\",\"label\":\"Email of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.firstname\",\"label\":\"First name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lastname\",\"label\":\"Last name of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.lang\",\"label\":\"Language of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.pgpKey\",\"label\":\"PGP key of the user\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"user.phone\",\"label\":\"Phone number of the user\",\"type\":\"String\"}],\"key\":\"user\",\"label\":\"User that will receive the injection\",\"type\":\"Object\"},{\"cardinality\":\"1\",\"children\":[{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.id\",\"label\":\"Id of the simulation in the platform\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.name\",\"label\":\"Name of the simulation\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"exercise.description\",\"label\":\"Description of the simulation\",\"type\":\"String\"}],\"key\":\"exercise\",\"label\":\"Exercise of the current injection\",\"type\":\"Object\"},{\"cardinality\":\"n\",\"children\":[],\"key\":\"teams\",\"label\":\"List of team names for the injection\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"player_uri\",\"label\":\"Player interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"challenges_uri\",\"label\":\"Challenges interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"scoreboard_uri\",\"label\":\"Scoreboard interface platform link\",\"type\":\"String\"},{\"cardinality\":\"1\",\"children\":[],\"key\":\"lessons_uri\",\"label\":\"Lessons learned interface platform link\",\"type\":\"String\"}]}",
+        "injector_contract_custom": false,
+        "injector_contract_domains": [
+          "ab6ca52b-c631-536f-85e2-dce8d960f3c4"
+        ],
+        "injector_contract_execution_threshold_minutes": null,
+        "injector_contract_external_id": null,
+        "injector_contract_id": "83c39a15-a6d2-582c-a4d5-7ee07b396d42",
+        "injector_contract_import_available": false,
+        "injector_contract_injector_type": "openaev_implant",
+        "injector_contract_labels": {
+          "en": "SS-SIG-2 - Remote-access and tunnel tool inventory",
+          "fr": "SS-SIG-2 - Remote-access and tunnel tool inventory"
+        },
+        "injector_contract_manual": false,
+        "injector_contract_needs_executor": true,
+        "injector_contract_payload": {
+          "command_content": "$ErrorActionPreference='SilentlyContinue'; $root=Join-Path $env:TEMP 'oaev-scattered-sim'; $wd=Join-Path $root 'sig2-rmm'; New-Item -ItemType Directory -Force -Path $wd | Out-Null; Write-Output '[*] T1219/T1204/T1090 SIMULATION - read-only remote-access/tunnel tool inventory; NOTHING is installed, executed or connected'; $tools=[ordered]@{'AnyDesk'='anydesk';'ScreenConnect'='screenconnect';'Splashtop'='splashtop';'TeamViewer'='teamviewer';'Tactical.RMM'='tacticalrmm|tacticalagent|tactical rmm';'Pulseway'='pulseway|pcmonitor';'Level.io'='level\\.io|levelagent|level-windows';'Fleetdeck'='fleetdeck';'Ngrok'='ngrok';'Tailscale'='tailscale';'Teleport'='teleport'}; $procs=@(Get-Process | ForEach-Object { $_.ProcessName }); $uk=@('HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'); $apps=@(Get-ItemProperty -Path $uk | ForEach-Object { $_.DisplayName } | Where-Object { $_ }); $dirs=@(foreach($b in @($env:ProgramFiles,${env:ProgramFiles(x86)},$env:ProgramData,$env:LOCALAPPDATA)){ if($b){ Get-ChildItem -LiteralPath $b -Directory | ForEach-Object { $_.Name } } }); $found=0; foreach($t in $tools.Keys){ $rx=$tools[$t]; $src=@(); if(@($procs -match $rx).Count -gt 0){ $src+='process' }; if(@($apps -match $rx).Count -gt 0){ $src+='uninstall-key' }; if(@($dirs -match $rx).Count -gt 0){ $src+='install-path' }; if($src.Count -gt 0){ $found++; Write-Output ('RMM_INVENTORY:' + $t + '=FOUND via ' + ($src -join '+')) } else { Write-Output ('RMM_INVENTORY:' + $t + '=NOT_FOUND') } }; $markers=@('anydesk-portable','screenconnect-client-setup','splashtop-streamer-portable','ngrok-tunnel-config','tailscale-portable'); foreach($m in $markers){ Set-Content -LiteralPath (Join-Path $wd ($m + '.oaevsim')) -Value ('OAEV INERT MARKER - plain text, NOT executable. Simulates staging of a portable remote-access/tunnel artefact (T1219/T1204/T1090). marker=' + $m) -Encoding ascii }; Write-Output ('[+] INERT_MARKERS_WRITTEN=' + $markers.Count + ' in ' + $wd); Write-Output ('[+] RMM_TOOLS_FOUND=' + $found + '/' + $tools.Count); exit 0",
+          "command_executor": "psh",
+          "payload_arguments": [],
+          "payload_cleanup_command": "$root=Join-Path $env:TEMP 'oaev-scattered-sim'; Remove-Item -LiteralPath (Join-Path $root 'sig2-rmm') -Recurse -Force -ErrorAction SilentlyContinue; if((Test-Path -LiteralPath $root) -and -not (Get-ChildItem -LiteralPath $root -Force -ErrorAction SilentlyContinue)){ Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue }; Write-Output '[*] Cleanup SS-SIG-2: sig2-rmm folder and its .oaevsim markers removed'",
+          "payload_cleanup_executor": "psh",
+          "payload_description": "TLP:CLEAR. Emulates the discovery and staging phase of remote-access software and tunnelling abuse, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1219 Remote Access Tools, T1204 User Execution, T1090 Proxy. The command takes an inventory of 11 remote-access and tunnel tools named in the advisory, from three sources: the process list via Get-Process, the DisplayName values of the Uninstall keys under HKLM and HKCU, and the top-level folder names under Program Files, Program Files (x86), ProgramData and LocalAppData. It prints one text finding per tool, RMM_INVENTORY:<Tool>=FOUND via process+uninstall-key+install-path or RMM_INVENTORY:<Tool>=NOT_FOUND, and the total as RMM_TOOLS_FOUND. It then writes five plain-text marker files with the .oaevsim extension (anydesk-portable, screenconnect-client-setup, splashtop-streamer-portable, ngrok-tunnel-config, tailscale-portable) under %TEMP%\\oaev-scattered-sim\\sig2-rmm, each holding one label line. Cleanup removes the sig2-rmm folder with its markers, and the namespace folder when it is empty. ATT&CK note: T1219, T1204 (parent) and T1090 are absent from this tenant; linked patterns are T1204.002, T1057 Process Discovery and T1012 Query Registry, the behaviours the inventory performs. Needs a live openaev_implant execution agent.",
+          "payload_detection_remediations": [],
+          "payload_elevation_required": false,
+          "payload_execution_arch": "ALL_ARCHITECTURES",
+          "payload_expectations": [
+            "DETECTION",
+            "PREVENTION"
+          ],
+          "payload_expected_security_platforms": {
+            "DETECTION": [
+              "EDR",
+              "XDR",
+              "SIEM"
+            ],
+            "PREVENTION": [
+              "EDR"
+            ]
+          },
+          "payload_external_id": "835c80b3-313c-5ded-b43c-a67684f2e9a9",
+          "payload_id": "845dc149-5ce9-5bde-8262-c5d899ab29c8",
+          "payload_name": "SS-SIG-2 - Remote-access and tunnel tool inventory",
+          "payload_output_parsers": [
+            {
+              "output_parser_contract_output_elements": [
+                {
+                  "contract_output_element_id": "ade86b7e-6e18-4824-b7d7-2f722fcdcb14",
+                  "contract_output_element_is_finding": true,
+                  "contract_output_element_key": "text",
+                  "contract_output_element_name": "Remote-access tool inventory",
+                  "contract_output_element_regex_groups": [
+                    {
+                      "regex_group_field": "text",
+                      "regex_group_id": "3f3d13d0-06da-44bb-8427-63a5d2c95425",
+                      "regex_group_index_values": "$1$"
+                    }
+                  ],
+                  "contract_output_element_rule": "RMM_INVENTORY:([^\r\n]+)",
+                  "contract_output_element_tags": [],
+                  "contract_output_element_type": "text"
+                }
+              ],
+              "output_parser_id": "d9e7f28a-3287-4894-99cd-5a363e14187a",
+              "output_parser_mode": "STDOUT",
+              "output_parser_type": "REGEX"
+            }
+          ],
+          "payload_platforms": [
+            "Windows"
+          ],
+          "payload_prerequisites": [],
+          "payload_source": "MANUAL",
+          "payload_status": "VERIFIED",
+          "payload_type": "Command"
+        },
+        "injector_contract_payload_status": "VERIFIED",
+        "injector_contract_platforms": [
+          "Windows"
+        ],
+        "injector_contract_providing": [
+          "text"
+        ],
+        "injector_contract_tags": [
+          "7ef506b4-8dd1-5708-bc90-2cd4d0b50dd7",
+          "94dc24a8-b411-5f75-a573-b7a822c16b40"
+        ],
+        "injector_contract_vulnerabilities": []
+      },
+      "inject_tags": [],
+      "inject_teams": [],
+      "inject_title": "5. Inventory the remote-access and tunnelling tools present on the host"
+    }
+  ],
+  "scenario_organizations": [],
+  "scenario_tags": [
+    {
+      "tag_color": "#8b5cf6",
+      "tag_id": "7ef506b4-8dd1-5708-bc90-2cd4d0b50dd7",
+      "tag_name": "ai generated"
+    },
+    {
+      "tag_color": "#8e44ad",
+      "tag_id": "94dc24a8-b411-5f75-a573-b7a822c16b40",
+      "tag_name": "requires:openaev_implant"
+    },
+    {
+      "tag_color": "#b15bff",
+      "tag_id": "a8f99163-a0d1-5403-893a-a1b1a41ca041",
+      "tag_name": "threat:cl-unk-1332"
+    }
+  ],
+  "scenario_teams": [],
+  "scenario_users": [],
+  "scenario_variables": []
+}

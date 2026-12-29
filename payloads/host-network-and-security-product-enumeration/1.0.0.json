@@ -1,0 +1,88 @@
+{
+  "command_content": "$ErrorActionPreference = 'Continue'\n$report = Join-Path $env:TEMP 'oaev-host-survey-report.txt'\n$lines = New-Object System.Collections.ArrayList\nfunction Emit([string]$t) { Write-Output $t; [void]$lines.Add($t) }\nEmit '=== SECTION A: NETWORK CONFIGURATION ==='\n$ips = @()\ntry { $ips = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -and $_.IPAddress -ne '127.0.0.1' }) } catch { $ips = @() }\nif ($ips.Count -gt 0) { foreach ($a in $ips) { Emit ('SURVEY-IPV4 ' + $a.IPAddress) } } else { Emit '[*] SURVEY status=UNAVAILABLE section=ip-address' }\n$routes = @()\ntry { $routes = @(Get-NetRoute -AddressFamily IPv4 -ErrorAction SilentlyContinue | Select-Object -First 20) } catch { $routes = @() }\nif ($routes.Count -gt 0) { foreach ($r in $routes) { Emit ('[*] SURVEY-ROUTE destination=' + $r.DestinationPrefix + ' next_hop=' + $r.NextHop + ' interface=' + $r.InterfaceIndex) } } else { Emit '[*] SURVEY status=UNAVAILABLE section=route-table' }\n$dns = @()\ntry { $dns = @(Get-DnsClientServerAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue) } catch { $dns = @() }\nif ($dns.Count -gt 0) { foreach ($d in $dns) { foreach ($s in @($d.ServerAddresses)) { if ($s) { Emit ('[*] SURVEY-DNS-SERVER ' + $s) } } } } else { Emit '[*] SURVEY status=UNAVAILABLE section=dns-servers' }\nEmit '=== SECTION B: DOMAIN MEMBERSHIP AND REMOTE SYSTEMS ==='\nEmit ('[*] SURVEY-LOCAL-COMPUTER ' + $env:COMPUTERNAME)\n$domain = ''\ntry { $domain = [string](Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction SilentlyContinue).Domain } catch { $domain = '' }\nif ([string]::IsNullOrWhiteSpace($domain)) { $domain = [string]$env:USERDNSDOMAIN }\nif ([string]::IsNullOrWhiteSpace($domain)) { Emit '[*] SURVEY status=UNAVAILABLE section=domain' } else { Emit ('[*] SURVEY-DOMAIN ' + $domain) }\n$ls = [string]$env:LOGONSERVER\nif ([string]::IsNullOrWhiteSpace($ls)) { Emit '[*] SURVEY status=UNAVAILABLE section=logon-server' } else { Emit ('[*] SURVEY-LOGON-SERVER ' + $ls) }\n$nv = $null\ntry { $nv = & net.exe view 2>&1 } catch { $nv = $null }\n$remote = 0\nif ($nv) { foreach ($l in @($nv)) { $t = [string]$l; if ($t -match '^\\\\\\\\([A-Za-z0-9._-]+)') { Emit ('SURVEY-REMOTE-HOST ' + $matches[1]); $remote++ } } }\nif ($remote -eq 0) { Emit '[*] SURVEY status=UNAVAILABLE section=remote-systems' }\nEmit '=== SECTION C: LISTENING TCP SERVICES ==='\n$listen = @()\ntry { $listen = @(Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | Sort-Object -Property LocalPort -Unique) } catch { $listen = @() }\nif ($listen.Count -gt 0) { foreach ($c in $listen) { $pn = 'unknown'; try { $p = Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue; if ($p) { $pn = [string]$p.ProcessName } } catch { $pn = 'unknown' }; Emit ('SURVEY-LISTEN-PORT ' + $c.LocalPort + ' process=' + $pn) } } else { Emit '[*] SURVEY status=UNAVAILABLE section=listening-ports' }\nEmit '=== SECTION D: REGISTERED SECURITY PRODUCTS ==='\n$av = @()\ntry { $av = @(Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction SilentlyContinue) } catch { $av = @() }\nif ($av.Count -gt 0) { foreach ($p in $av) { $dn = [string]$p.displayName; if (-not [string]::IsNullOrWhiteSpace($dn)) { Emit ('[*] SURVEY-SECURITY-PRODUCT ' + $dn) } } } else { Emit '[*] SURVEY status=UNAVAILABLE section=security-center' }\nSet-Content -LiteralPath $report -Value $lines -Encoding ASCII -ErrorAction SilentlyContinue\nif (Test-Path -LiteralPath $report) { Write-Output ('[*] SURVEY-REPORT ' + $report) } else { Write-Output '[*] SURVEY status=BLOCKED stage=write-report' }\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1018",
+    "T1046",
+    "T1082"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$report = Join-Path $env:TEMP 'oaev-host-survey-report.txt'\nif (Test-Path -LiteralPath $report) { Remove-Item -LiteralPath $report -Force -ErrorAction SilentlyContinue }\n$residual = 0\nif (Test-Path -LiteralPath $report) { $residual = 1 }\nWrite-Output ('[*] residual artifacts: ' + $residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Runs a single PowerShell discovery sequence on a Windows server and prints every result under a greppable section header. Section A prints the IPv4 addresses configured on the host, the first twenty IPv4 route-table entries with their next hop and interface index, and the configured DNS server addresses. Section B prints the local computer name, the computer's domain as the system reports it, the logon server from the environment and the host names returned by the local network browse list. Section C prints each listening TCP port with the name of the process that owns it. Section D prints the display names of the security products registered with the system security centre, exactly as the system reports them. The collected output is written to oaev-host-survey-report.txt under %TEMP% and that path is printed. Each query is guarded, so a query that is denied or unavailable prints a status line and the sequence ends with exit code 0. The cleanup command deletes the report file and prints the residual-artifact count. Emulates T1016 (System Network Configuration Discovery) and T1018 (Remote System Discovery) with T1046 (Network Service Discovery) on local listeners and T1518.001 (Security Software Discovery).",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "12ad4cb8-6ec7-5552-b5c4-d2fbd44fd7c3",
+  "payload_name": "Host, network and security-product enumeration",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "port_3",
+          "contract_output_element_name": "Port",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "port",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "SURVEY-LISTEN-PORT ([0-9]+) process=",
+          "contract_output_element_type": "port"
+        },
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "computer_2",
+          "contract_output_element_name": "Computer",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "hostname",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "SURVEY-REMOTE-HOST ([^\r\n]+)",
+          "contract_output_element_type": "computer"
+        },
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "ipv4",
+          "contract_output_element_name": "Ipv4",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "ipv4",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "SURVEY-IPV4 ([^\r\n]+)",
+          "contract_output_element_type": "ipv4"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

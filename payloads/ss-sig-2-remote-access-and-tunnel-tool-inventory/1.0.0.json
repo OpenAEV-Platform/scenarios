@@ -1,0 +1,61 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $root=Join-Path $env:TEMP 'oaev-scattered-sim'; $wd=Join-Path $root 'sig2-rmm'; New-Item -ItemType Directory -Force -Path $wd | Out-Null; Write-Output '[*] T1219/T1204/T1090 SIMULATION - read-only remote-access/tunnel tool inventory; NOTHING is installed, executed or connected'; $tools=[ordered]@{'AnyDesk'='anydesk';'ScreenConnect'='screenconnect';'Splashtop'='splashtop';'TeamViewer'='teamviewer';'Tactical.RMM'='tacticalrmm|tacticalagent|tactical rmm';'Pulseway'='pulseway|pcmonitor';'Level.io'='level\\.io|levelagent|level-windows';'Fleetdeck'='fleetdeck';'Ngrok'='ngrok';'Tailscale'='tailscale';'Teleport'='teleport'}; $procs=@(Get-Process | ForEach-Object { $_.ProcessName }); $uk=@('HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'); $apps=@(Get-ItemProperty -Path $uk | ForEach-Object { $_.DisplayName } | Where-Object { $_ }); $dirs=@(foreach($b in @($env:ProgramFiles,${env:ProgramFiles(x86)},$env:ProgramData,$env:LOCALAPPDATA)){ if($b){ Get-ChildItem -LiteralPath $b -Directory | ForEach-Object { $_.Name } } }); $found=0; foreach($t in $tools.Keys){ $rx=$tools[$t]; $src=@(); if(@($procs -match $rx).Count -gt 0){ $src+='process' }; if(@($apps -match $rx).Count -gt 0){ $src+='uninstall-key' }; if(@($dirs -match $rx).Count -gt 0){ $src+='install-path' }; if($src.Count -gt 0){ $found++; Write-Output ('RMM_INVENTORY:' + $t + '=FOUND via ' + ($src -join '+')) } else { Write-Output ('RMM_INVENTORY:' + $t + '=NOT_FOUND') } }; $markers=@('anydesk-portable','screenconnect-client-setup','splashtop-streamer-portable','ngrok-tunnel-config','tailscale-portable'); foreach($m in $markers){ Set-Content -LiteralPath (Join-Path $wd ($m + '.oaevsim')) -Value ('OAEV INERT MARKER - plain text, NOT executable. Simulates staging of a portable remote-access/tunnel artefact (T1219/T1204/T1090). marker=' + $m) -Encoding ascii }; Write-Output ('[+] INERT_MARKERS_WRITTEN=' + $markers.Count + ' in ' + $wd); Write-Output ('[+] RMM_TOOLS_FOUND=' + $found + '/' + $tools.Count); exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1012",
+    "T1057",
+    "T1204.002"
+  ],
+  "payload_cleanup_command": "$root=Join-Path $env:TEMP 'oaev-scattered-sim'; Remove-Item -LiteralPath (Join-Path $root 'sig2-rmm') -Recurse -Force -ErrorAction SilentlyContinue; if((Test-Path -LiteralPath $root) -and -not (Get-ChildItem -LiteralPath $root -Force -ErrorAction SilentlyContinue)){ Remove-Item -LiteralPath $root -Force -ErrorAction SilentlyContinue }; Write-Output '[*] Cleanup SS-SIG-2: sig2-rmm folder and its .oaevsim markers removed'",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "TLP:CLEAR. Emulates the discovery and staging phase of remote-access software and tunnelling abuse, grounded on CISA/FBI AA23-320A (updated 2025-07-29): T1219 Remote Access Tools, T1204 User Execution, T1090 Proxy. The command takes an inventory of 11 remote-access and tunnel tools named in the advisory, from three sources: the process list via Get-Process, the DisplayName values of the Uninstall keys under HKLM and HKCU, and the top-level folder names under Program Files, Program Files (x86), ProgramData and LocalAppData. It prints one text finding per tool, RMM_INVENTORY:<Tool>=FOUND via process+uninstall-key+install-path or RMM_INVENTORY:<Tool>=NOT_FOUND, and the total as RMM_TOOLS_FOUND. It then writes five plain-text marker files with the .oaevsim extension (anydesk-portable, screenconnect-client-setup, splashtop-streamer-portable, ngrok-tunnel-config, tailscale-portable) under %TEMP%\\oaev-scattered-sim\\sig2-rmm, each holding one label line. Cleanup removes the sig2-rmm folder with its markers, and the namespace folder when it is empty. ATT&CK note: T1219, T1204 (parent) and T1090 are absent from this tenant; linked patterns are T1204.002, T1057 Process Discovery and T1012 Query Registry, the behaviours the inventory performs. Needs a live openaev_implant execution agent.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR"
+    ]
+  },
+  "payload_external_id": "835c80b3-313c-5ded-b43c-a67684f2e9a9",
+  "payload_name": "SS-SIG-2 - Remote-access and tunnel tool inventory",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "text",
+          "contract_output_element_name": "Remote-access tool inventory",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "text",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "RMM_INVENTORY:([^\r\n]+)",
+          "contract_output_element_type": "text"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

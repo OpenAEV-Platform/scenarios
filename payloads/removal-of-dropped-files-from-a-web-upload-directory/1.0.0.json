@@ -1,0 +1,74 @@
+{
+  "command_content": "$ErrorActionPreference='Continue'\n$dir = '#{upload_dir}'\n$prefix = '#{decoy_prefix}'\n$tag = 'OAEV-UPLOAD-DECOY-CL-UNK-1332'\nif (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force -ErrorAction SilentlyContinue | Out-Null }\nif (-not (Test-Path -LiteralPath $dir)) { Write-Output 'DECOY_STATUS=blocked reason=directory_not_created'; Write-Output 'residual artifacts: 0'; exit 0 }\nWrite-Output ('UPLOAD_DIR=' + $dir)\n$names = @(($prefix + 'stage1.txt'), ($prefix + 'stage2.txt'))\n$created = @()\nforeach ($n in $names) {\n  $p = Join-Path $dir $n\n  if ((Test-Path -LiteralPath $p) -and -not (Select-String -LiteralPath $p -SimpleMatch $tag -Quiet)) { Write-Output ('DECOY_STATUS=skipped reason=existing_unrelated_file path=' + $p); continue }\n  Set-Content -LiteralPath $p -Value ($tag + ' decoy written ' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss') + ' UTC') -Encoding ASCII -Force -ErrorAction SilentlyContinue\n  if (Test-Path -LiteralPath $p) { Write-Output ('DECOY_FILE=' + $p); $created += $p } else { Write-Output ('DECOY_STATUS=blocked reason=write_prevented path=' + $p) }\n}\nforeach ($p in $created) {\n  if ((Test-Path -LiteralPath $p) -and (Select-String -LiteralPath $p -SimpleMatch $tag -Quiet)) { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }\n  if (Test-Path -LiteralPath $p) { Write-Output ('REMOVE_STATUS=blocked path=' + $p) } else { Write-Output ('REMOVED=' + $p) }\n}\n$left = 0\nforeach ($p in $created) { if (Test-Path -LiteralPath $p) { $left++ } }\nWrite-Output ('DECOY_FILES_PRESENT=' + $left)\nWrite-Output ('residual artifacts: ' + $left)\nexit 0",
+  "command_executor": "psh",
+  "payload_arguments": [
+    {
+      "default_value": "C:\\ProgramData\\oaev-upload-portal\\uploads",
+      "description": "Absolute path of the upload directory the decoy files are written into and deleted from.",
+      "key": "upload_dir",
+      "type": "text"
+    },
+    {
+      "default_value": "oaev-decoy-",
+      "description": "Name prefix of the two decoy files; the step only ever touches <prefix>stage1.txt and <prefix>stage2.txt inside the configured directory.",
+      "key": "decoy_prefix",
+      "type": "text"
+    }
+  ],
+  "payload_attack_patterns": [
+    "T1070.004"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='Continue'\n$dir = '#{upload_dir}'\n$prefix = '#{decoy_prefix}'\n$tag = 'OAEV-UPLOAD-DECOY-CL-UNK-1332'\n$residual = 0\nforeach ($n in @(($prefix + 'stage1.txt'), ($prefix + 'stage2.txt'))) {\n  $p = Join-Path $dir $n\n  if (Test-Path -LiteralPath $p) {\n    if (Select-String -LiteralPath $p -SimpleMatch $tag -Quiet) { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; if (Test-Path -LiteralPath $p) { Write-Output ('REMOVE_STATUS=blocked path=' + $p); $residual++ } else { Write-Output ('REMOVED=' + $p) } }\n    else { Write-Output ('REMOVE_STATUS=skipped reason=unrelated_file path=' + $p) }\n  } else { Write-Output ('REMOVE_STATUS=absent path=' + $p) }\n}\nif (Test-Path -LiteralPath $dir) { if (@(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue).Count -eq 0) { Remove-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue; if (-not (Test-Path -LiteralPath $dir)) { Write-Output ('REMOVED=' + $dir) } else { Write-Output ('DIR_KEPT=' + $dir + ' reason=remove_prevented') } } else { Write-Output ('DIR_KEPT=' + $dir + ' reason=not_empty') } }\nWrite-Output ('residual artifacts: ' + $residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates an operator clearing the files dropped earlier in an internet-facing document-upload folder of a Windows web server. The step creates the configured upload directory when it is absent, writes two plain-text .txt files whose names are built from the configured decoy prefix and each hold a sentinel line with a UTC timestamp, prints their full paths, then deletes each of the two files by its literal path after confirming it carries the sentinel, printing one REMOVED= line per file. It ends with DECOY_FILES_PRESENT= and the residual artifact count. Only the two file names it just wrote inside the configured directory are deleted; a same-named file without the sentinel is reported and kept. The built-in cleanup deletes any of the two files still present and removes the directory when it is empty.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "372c8a49-0f3c-5c31-9c26-24f9018e89df",
+  "payload_name": "Removal of dropped files from a web upload directory",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "REMOVED=([^\r\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

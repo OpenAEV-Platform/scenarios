@@ -1,0 +1,82 @@
+{
+  "command_content": "$ErrorActionPreference = 'Continue'\n$stage = \"#{staging_directory}\"\ntry { $stage = [Environment]::ExpandEnvironmentVariables($stage) } catch { }\nif ([string]::IsNullOrWhiteSpace($stage) -or $stage -like '*OAEV_ARG*' -or $stage -like '*#{*') { $stage = Join-Path $env:ProgramData 'oaev-remote-mgmt-client' }\nNew-Item -ItemType Directory -Path $stage -Force -ErrorAction SilentlyContinue | Out-Null\nif (-not (Test-Path -LiteralPath $stage)) { Write-Output '[*] RMMSTAGE status=BLOCKED stage=create-directory'; Write-Output ('[*] RMMSTAGE path=' + $stage); exit 0 }\n$account = 'unknown'\ntry { $account = [Security.Principal.WindowsIdentity]::GetCurrent().Name } catch { $account = [string]$env:USERNAME }\nif ([string]::IsNullOrWhiteSpace($account)) { $account = 'unknown' }\n$parent = 'unknown'\ntry { $parentId = (Get-CimInstance -ClassName Win32_Process -Filter \"ProcessId = $PID\" -ErrorAction SilentlyContinue).ParentProcessId; if ($parentId) { $pp = Get-Process -Id $parentId -ErrorAction SilentlyContinue; if ($pp) { $parent = [string]$pp.ProcessName } } } catch { $parent = 'unknown' }\nif ([string]::IsNullOrWhiteSpace($parent)) { $parent = 'unknown' }\n$session = [guid]::NewGuid().ToString()\n$cfg = Join-Path $stage 'client.config.txt'\n$ctx = Join-Path $stage 'install-context.txt'\nSet-Content -LiteralPath $cfg -Value @('client_type: remote-management client','session_id: ' + $session,'server: configure-me','mode: attended','staged_by: operator') -Encoding ASCII -ErrorAction SilentlyContinue\nSet-Content -LiteralPath $ctx -Value @('parent_process: ' + $parent,'account: ' + $account,'staged_at: ' + (Get-Date).ToString('o')) -Encoding ASCII -ErrorAction SilentlyContinue\nif (Test-Path -LiteralPath $cfg) { Write-Output ('RMMSTAGE-ARTIFACT ' + $cfg) } else { Write-Output '[*] RMMSTAGE status=BLOCKED stage=write-config' }\nif (Test-Path -LiteralPath $ctx) { Write-Output ('RMMSTAGE-ARTIFACT ' + $ctx) } else { Write-Output '[*] RMMSTAGE status=BLOCKED stage=write-context' }\nWrite-Output ('RMMSTAGE-ACCOUNT ' + $account)\nWrite-Output ('[*] RMMSTAGE parent_process=' + $parent)\nWrite-Output ('[*] RMMSTAGE session_id=' + $session)\nWrite-Output ('[*] RMMSTAGE path=' + $stage)\nexit 0",
+  "command_executor": "psh",
+  "payload_arguments": [
+    {
+      "default_value": "C:\\ProgramData\\oaev-remote-mgmt-client",
+      "description": "Directory the remote-management client files are staged in.",
+      "key": "staging_directory",
+      "type": "text"
+    }
+  ],
+  "payload_attack_patterns": [
+    "T1059.001",
+    "T1105"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$fallback = Join-Path $env:ProgramData 'oaev-remote-mgmt-client'\n$stage = \"#{staging_directory}\"\ntry { $stage = [Environment]::ExpandEnvironmentVariables($stage) } catch { }\nif ([string]::IsNullOrWhiteSpace($stage) -or $stage -like '*OAEV_ARG*' -or $stage -like '*#{*') { $stage = $fallback }\n$root = [string]$env:ProgramData\nif ([string]::IsNullOrWhiteSpace($root) -or $stage.TrimEnd('\\') -eq $root.TrimEnd('\\') -or -not $stage.ToLower().StartsWith($root.ToLower())) { Write-Output ('[*] cleanup status=BLOCKED stage=path-guard path=' + $stage); Write-Output '[*] residual artifacts: 0'; exit 0 }\nif (Test-Path -LiteralPath $stage) {\n  foreach ($f in @('client.config.txt','install-context.txt')) { $p = Join-Path $stage $f; if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue } }\n  Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue\n}\n$residual = 0\nif (Test-Path -LiteralPath $stage) { $residual = @(Get-ChildItem -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue).Count + 1 }\nWrite-Output ('[*] residual artifacts: ' + $residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates an operator staging a remote-management client on a Windows server from the web application context. The action creates the staging directory given by the staging_directory argument (default C:\\ProgramData\\oaev-remote-mgmt-client), writes client.config.txt holding a client type, a freshly generated session identifier, the literal placeholder server value \"configure-me\" and an attended mode line, and writes install-context.txt holding the parent process name, the account the script runs under and the staging timestamp. It prints each file it created, the account name, the parent process name, the session identifier and the staging path, and it reports a status line when a step is blocked. The cleanup command removes the staging directory with both files and prints the residual-artifact count. Emulates remote-access tooling staged on disk, covered here by T1105 (Ingress Tool Transfer) and T1059.001 (PowerShell).",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "b2a6862e-9ce6-548a-8809-8c91137da008",
+  "payload_name": "Remote-management client staged under ProgramData",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file_2",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "RMMSTAGE-ARTIFACT ([^\r\n]+)",
+          "contract_output_element_type": "file"
+        },
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "username",
+          "contract_output_element_name": "Username",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "username",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "RMMSTAGE-ACCOUNT ([^\r\n]+)",
+          "contract_output_element_type": "username"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
