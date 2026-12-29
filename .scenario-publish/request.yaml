@@ -1,0 +1,31 @@
+mode: new
+external_id: 3f9c1d47-8a62-4e05-b7d3-20c9ae84f615
+domain: intrusion-sets
+slug: cl-cri-1313-rogue-rmm-delivery-chain
+issue: 616
+generated_by: "scenario-publish pipeline"
+threat:
+  intrusion_sets:
+    - CL-CRI-1313
+  ttps:
+    - T1204.002
+    - T1219
+    - T1036.004
+    - T1036.005
+    - T1547.001
+    - T1053.005
+    - T1059.001
+    - T1082
+    - T1518.001
+sources:
+  - url: https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/
+    tlp: "TLP:CLEAR"
+    title: "Abuse with RMMs: The Needle in a Haystack (Palo Alto Networks Unit 42)"
+  - url: https://cert.orange.pl/aktualnosci/dystrybucja-strojanizowanego-oprogramowania-rmm-z-wykorzystaniem-modeli-ai/
+    tlp: "TLP:CLEAR"
+    title: "Dystrybucja strojanizowanego oprogramowania RMM z wykorzystaniem modeli AI (CERT Orange Polska)"
+targets:
+  - placeholder: windows-endpoints
+    description: "The asset group of Windows endpoints, each running an OpenAEV agent, that the four steps run on. Provide the group of hosts you are authorized to test before launching the scenario."
+executors:
+  - openaev
