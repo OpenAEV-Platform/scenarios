@@ -1,0 +1,41 @@
+{
+  "command_content": "$ErrorActionPreference = 'SilentlyContinue'\n$global:LASTEXITCODE = 0\n$runKeyPath   = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'\n$runValueName = 'RuntimeComponentsUpdate'\n$runValueData = 'cmd.exe /c echo OAEV_SIM_RUNKEY'\n$taskName     = 'RuntimeComponentsMaintenance'\n$taskCommand  = 'cmd.exe /c echo OAEV_SIM_TASK'\n\nWrite-Output '[*] writing Run-key value and registering one-shot scheduled task'\n\nNew-ItemProperty -LiteralPath $runKeyPath -Name $runValueName -Value $runValueData -PropertyType String -Force -ErrorAction SilentlyContinue | Out-Null\n$rv = (Get-ItemProperty -LiteralPath $runKeyPath -Name $runValueName -ErrorAction SilentlyContinue).$runValueName\nif ($rv -eq $runValueData) { Write-Output 'PERSIST_RUNKEY=created' } else { Write-Output 'PERSIST_RUNKEY=blocked' }\n\n$when = (Get-Date).AddDays(1).ToString('MM/dd/yyyy')\n$global:LASTEXITCODE = 0\n& schtasks.exe /Create /TN $taskName /TR $taskCommand /SC ONCE /ST 23:59 /SD $when /F 2>&1 | Out-Null\nif ($LASTEXITCODE -ne 0) {\n    $global:LASTEXITCODE = 0\n    & schtasks.exe /Create /TN $taskName /TR $taskCommand /SC ONCE /ST 23:59 /F 2>&1 | Out-Null\n}\n$global:LASTEXITCODE = 0\n& schtasks.exe /Query /TN $taskName 2>&1 | Out-Null\nif ($LASTEXITCODE -eq 0) { Write-Output 'PERSIST_TASK=created' } else { Write-Output 'PERSIST_TASK=blocked' }\n\nWrite-Output 'PERSIST_STATUS=done'\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1036.005",
+    "T1053.005",
+    "T1547.001"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$global:LASTEXITCODE = 0\n$runKeyPath   = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'\n$runValueName = 'RuntimeComponentsUpdate'\n$taskName     = 'RuntimeComponentsMaintenance'\n\nif ($null -ne (Get-ItemProperty -LiteralPath $runKeyPath -Name $runValueName -ErrorAction SilentlyContinue)) {\n    Remove-ItemProperty -LiteralPath $runKeyPath -Name $runValueName -Force -ErrorAction SilentlyContinue\n}\n\n$global:LASTEXITCODE = 0\n& schtasks.exe /Query /TN $taskName 2>&1 | Out-Null\nif ($LASTEXITCODE -eq 0) { & schtasks.exe /Delete /TN $taskName /F 2>&1 | Out-Null }\n\n$residual = 0\nif ($null -ne (Get-ItemProperty -LiteralPath $runKeyPath -Name $runValueName -ErrorAction SilentlyContinue)) { $residual++ }\n$global:LASTEXITCODE = 0\n& schtasks.exe /Query /TN $taskName 2>&1 | Out-Null\nif ($LASTEXITCODE -eq 0) { $residual++ }\n\nWrite-Output \"[*] residual artifacts: $residual\"\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the persistence stage of an intrusion chain that hands execution to the task scheduler. Writes the value \"RuntimeComponentsUpdate\" under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run holding the string \"cmd.exe /c echo OAEV_SIM_RUNKEY\", and registers the scheduled task \"RuntimeComponentsMaintenance\" with a maintenance-style name running \"cmd.exe /c echo OAEV_SIM_TASK\" on a ONCE trigger set for 23:59 of the following day, a single future run. Both objects are read back and reported as PERSIST_RUNKEY=created|blocked and PERSIST_TASK=created|blocked, followed by PERSIST_STATUS=done. The cleanup command removes the Run value and the scheduled task and prints the residual artifact count; run it after the scenario.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "2db7a4c4-d199-5d08-8290-0c2134d42cfd",
+  "payload_name": "Run-key value and maintenance-named one-shot task",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

@@ -1,0 +1,62 @@
+{
+  "command_content": "$ErrorActionPreference = 'Continue'\n$root = Join-Path $env:ProgramData 'oaev-rmm-sim'\n$dir  = Join-Path $root 'Runtime Components\\Support Client'\nNew-Item -Path $dir -ItemType Directory -Force -ErrorAction SilentlyContinue | Out-Null\nif (-not (Test-Path -LiteralPath $dir)) {\n  Write-Output ('RMM_MASQ_PATH=' + $dir)\n  Write-Output 'RMM_MASQ_FILES=0'\n  Write-Output 'RMM_MASQ_STATUS=blocked stage=create_directory'\n  exit 0\n}\n$names = @('client-config.oaevsim','client-session-notes.oaevsim','client-install-log.oaevsim','SupportClientSetup.oaevsim')\n$count = 0\nforeach ($n in $names) {\n  $f = Join-Path $dir $n\n  Set-Content -LiteralPath $f -Value 'OAEV-SIM-MARKER simulation artifact written by an authorized adversary emulation test (T1036.005)' -Encoding ASCII -ErrorAction SilentlyContinue\n  if (Test-Path -LiteralPath $f) { $count = $count + 1 } else { Write-Output ('RMM_MASQ_BLOCKED_FILE=' + $n) }\n}\nWrite-Output ('RMM_MASQ_PATH=' + $dir)\nWrite-Output ('RMM_MASQ_FILES=' + $count)\nWrite-Output 'RMM_MASQ_STATUS=done'\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1036.005",
+    "T1059.001",
+    "T1204.002"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$root = Join-Path $env:ProgramData 'oaev-rmm-sim'\nif (Test-Path -LiteralPath $root) {\n  Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue\n}\n$residual = 0\nif (Test-Path -LiteralPath $root) { $residual = 1 }\nWrite-Output ('cleanup path: ' + $root)\nWrite-Output ('residual artifacts: ' + $residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Creates the directory %ProgramData%\\oaev-rmm-sim\\Runtime Components\\Support Client, a layout that imitates a runtime-library install folder, and writes four plain-text marker files in it: client-config.oaevsim, client-session-notes.oaevsim, client-install-log.oaevsim and SupportClientSetup.oaevsim, each holding one marker line. It then prints the install path, the number of files written and a final status line (RMM_MASQ_PATH, RMM_MASQ_FILES, RMM_MASQ_STATUS); a write a security control stops is reported as a status line. The cleanup command removes the whole %ProgramData%\\oaev-rmm-sim tree and prints the residual artifact count. Emulates MITRE ATT&CK T1036.005 (Match Legitimate Name or Location) executed through PowerShell (T1059.001), with the staged setup file standing for the installer footprint of T1204.002.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "bdb4228a-da31-58ce-ad72-39ffcf19cdb3",
+  "payload_name": "Unsanctioned remote-management client install footprint",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "RMM_MASQ_PATH=([^\r\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
