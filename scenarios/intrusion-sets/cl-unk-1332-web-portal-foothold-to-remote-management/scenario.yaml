@@ -1,0 +1,65 @@
+schema_version: 1
+external_id: 5b8c2d41-7a6e-4f39-9c05-1e73a8d42b60
+version: 1.0.0
+status: VERIFIED
+name: Web-Portal Foothold to Unsanctioned Remote Management and Server-Side Discovery (Windows)
+description: |-
+  A document-upload portal on a Windows web server is used as the entry point of a long-dwell intrusion, replayed as six steps on a Windows host, after the public reporting on the activity cluster CL-UNK-1332 ("Abuse with RMMs: The Needle in a Haystack", Unit 42).
+
+  Steps: a text file carrying a marker string is written into an upload directory under ProgramData and read back; the system transfer utility curl.exe fetches one small file over HTTPS into the temporary directory; a folder holding a remote-management client configuration is created under ProgramData, with a generated session identifier and a server field set to the literal text configure-me; the host is enumerated - network configuration, routing, DNS, domain membership, listening TCP services and the security products registered with the system - into a report file; the remote-access and tunnelling tools present on the host are inventoried; two decoy files are created in the upload directory and deleted again, as an operator clearing dropped files.
+
+  Side effects and cleanup: each step writes files under ProgramData or in the temporary directory and removes them in its own cleanup phase - the upload directory and its marker file, the downloaded file, the client configuration folder, the enumeration report and the decoy files. Run the cleanup phase of every inject; if a run is interrupted, delete the two directories created under ProgramData and the report and downloaded files left in the temporary directory.
+
+  Target: the injects run on an endpoint through the agent. Before running the scenario, set as target the asset group of Windows servers you are authorized to test, each running an agent.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  intrusion_sets:
+  - CL-UNK-1332
+  ttps:
+  - T1190
+  - T1074.001
+  - T1105
+  - T1059.001
+  - T1018
+  - T1046
+  - T1082
+  - T1070.004
+sources:
+- url: https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/
+  tlp: TLP:CLEAR
+  title: 'Abuse with RMMs: The Needle in a Haystack - Palo Alto Networks Unit 42'
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 12ad4cb8-6ec7-5552-b5c4-d2fbd44fd7c3
+  version: 1.0.0
+  sha256: 3669fcfbc9de30d6b3edcef40bfbffd5c9676b89e5b08b8e9abfa5f4aaf2a867
+- id: 372c8a49-0f3c-5c31-9c26-24f9018e89df
+  version: 1.0.0
+  sha256: a688604679f30363be7678a7851b0a733c912ad6a4be4b5a5708400a76c1dfc6
+- id: 835c80b3-313c-5ded-b43c-a67684f2e9a9
+  version: 1.0.0
+  sha256: 21694017bc95ea81aacfc6a18d60e2d7223d1d914dc6a521fe0fb1158b43bad8
+- id: 93c6d6ec-898b-53f3-9f38-bc8b27520916
+  version: 1.0.0
+  sha256: f6c504f52e3a84fb816c5769122db0634b4259a39c8df22b5ba8473115b5a328
+- id: b2a6862e-9ce6-548a-8809-8c91137da008
+  version: 1.0.0
+  sha256: bfc5563b2eaad7b7c9d7424f078068aa3f6f4c1d5235ca70978c70dc446d63ab
+- id: ec343df1-7390-5e0d-ac1f-39e02e4a5ed1
+  version: 1.0.0
+  sha256: 5ff01b827cdf01dbb3e4cf31eb8480116b4a2afdecac81ea28882bc538961823
+targets:
+- placeholder: windows-web-servers
+  description: The asset group of Windows web servers you are authorized to test, each running an agent; it replaces the manual target host.example.com of the injects.
+generated_by: scenario-publish pipeline

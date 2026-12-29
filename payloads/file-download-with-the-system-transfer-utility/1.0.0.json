@@ -1,0 +1,74 @@
+{
+  "command_content": "$ErrorActionPreference='Continue'\n$url = '#{download_url}'\n$allowed = '#{allowed_hosts}'\n$dest = Join-Path $env:TEMP 'oaev-transfer-sample.bin'\nWrite-Output ('DOWNLOAD_URL=' + $url)\n$uri = $null\ntry { $uri = [System.Uri]$url } catch { $uri = $null }\nif ($uri -eq $null) { Write-Output 'DOWNLOAD_STATUS=skipped reason=url_not_parsable'; Write-Output 'residual artifacts: 0'; exit 0 }\nif ($uri.Scheme -ne 'https') { Write-Output 'DOWNLOAD_STATUS=skipped reason=scheme_not_https'; Write-Output 'residual artifacts: 0'; exit 0 }\n$target = $uri.Host.ToLower()\nWrite-Output ('DOWNLOAD_HOST=' + $target)\n$list = @()\nforeach ($a in ($allowed -split '[,; ]+')) { $t = $a.Trim().ToLower(); if ($t -ne '') { $list += $t } }\nif ($list.Count -eq 0) { $list = @('example.com') }\n$allowedOk = $false\nforeach ($a in $list) { if ($target -eq $a -or $target.EndsWith('.' + $a)) { $allowedOk = $true } }\nif (-not $allowedOk) { Write-Output 'DOWNLOAD_STATUS=skipped reason=host_not_in_allowlist'; Write-Output 'residual artifacts: 0'; exit 0 }\n$transfer = Join-Path $env:SystemRoot 'System32\\curl.exe'\nif (-not (Test-Path -LiteralPath $transfer)) { Write-Output 'DOWNLOAD_STATUS=skipped reason=transfer_utility_absent'; Write-Output 'residual artifacts: 0'; exit 0 }\n& $transfer --silent --show-error --fail --max-time 30 --output $dest $url 2>&1 | ForEach-Object { Write-Output ('TRANSFER_LOG=' + $_) }\n$code = $LASTEXITCODE\nif (Test-Path -LiteralPath $dest) {\n  $len = (Get-Item -LiteralPath $dest -ErrorAction SilentlyContinue).Length\n  Write-Output ('DOWNLOADED_FILE=' + $dest)\n  Write-Output ('BYTES=' + $len)\n  Write-Output ('DOWNLOAD_STATUS=completed exit=' + $code)\n  Write-Output 'residual artifacts: 1'\n} else {\n  Write-Output ('DOWNLOAD_STATUS=no_file exit=' + $code)\n  Write-Output 'residual artifacts: 0'\n}\nexit 0",
+  "command_executor": "psh",
+  "payload_arguments": [
+    {
+      "default_value": "https://example.com/index.html",
+      "description": "HTTPS URL fetched by the transfer utility. Only lab or documentation hosts are authorised; the host must pass the allowed_hosts check.",
+      "key": "download_url",
+      "type": "text"
+    },
+    {
+      "default_value": "example.com",
+      "description": "Comma-separated hosts the request may be sent to. A URL host is accepted when it equals one of them or ends with a dot followed by it.",
+      "key": "allowed_hosts",
+      "type": "text"
+    }
+  ],
+  "payload_attack_patterns": [
+    "T1105"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='Continue'\n$dest = Join-Path $env:TEMP 'oaev-transfer-sample.bin'\nif (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Force -ErrorAction SilentlyContinue; if (Test-Path -LiteralPath $dest) { Write-Output ('REMOVE_STATUS=blocked path=' + $dest) } else { Write-Output ('REMOVED=' + $dest) } } else { Write-Output ('REMOVE_STATUS=absent path=' + $dest) }\n$residual = 0\nif (Test-Path -LiteralPath $dest) { $residual = 1 }\nWrite-Output ('residual artifacts: ' + $residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates an intrusion stage that pulls a file onto a Windows server with the transfer utility shipped in System32. The step makes one outbound HTTPS GET request to the configured URL and writes the response body to a file in the user temporary folder. The URL and an allowlist of hosts are contract arguments, both defaulting to the reserved documentation domain example.com; the request is sent only when the scheme is https and the URL host equals an allowlisted host or ends with a dot followed by it, and otherwise the step prints DOWNLOAD_STATUS=skipped with the reason and ends. The transfer runs with a 30-second time limit and prints DOWNLOAD_URL=, DOWNLOAD_HOST=, DOWNLOADED_FILE=, BYTES= and DOWNLOAD_STATUS= lines. The written file stays in the temporary folder for the duration of the step and the built-in cleanup deletes it and prints the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "93c6d6ec-898b-53f3-9f38-bc8b27520916",
+  "payload_name": "File download with the system transfer utility",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "DOWNLOADED_FILE=([^\r\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

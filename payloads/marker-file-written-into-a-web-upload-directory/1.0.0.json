@@ -1,0 +1,75 @@
+{
+  "command_content": "$ErrorActionPreference='Continue'\n$dir = '#{upload_dir}'\n$name = '#{marker_file_name}'\n$tag = 'OAEV-UPLOAD-MARKER-CL-UNK-1332'\nif (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force -ErrorAction SilentlyContinue | Out-Null }\nif (-not (Test-Path -LiteralPath $dir)) { Write-Output 'MARKER_STATUS=blocked reason=directory_not_created'; Write-Output 'residual artifacts: 0'; exit 0 }\nWrite-Output ('UPLOAD_DIR=' + $dir)\n$path = Join-Path $dir $name\nif ((Test-Path -LiteralPath $path) -and -not (Select-String -LiteralPath $path -SimpleMatch $tag -Quiet)) { Write-Output ('MARKER_STATUS=skipped reason=existing_unrelated_file path=' + $path); Write-Output 'residual artifacts: 0'; exit 0 }\n$line = $tag + ' written ' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss') + ' UTC'\nSet-Content -LiteralPath $path -Value $line -Encoding ASCII -Force -ErrorAction SilentlyContinue\nif (-not (Test-Path -LiteralPath $path)) { Write-Output ('MARKER_STATUS=blocked reason=write_prevented path=' + $path); Write-Output 'residual artifacts: 0'; exit 0 }\n$item = Get-Item -LiteralPath $path -ErrorAction SilentlyContinue\nWrite-Output ('MARKER_FILE=' + $path)\nWrite-Output ('BYTES=' + $item.Length)\nWrite-Output ('FIRST_LINE=' + (Get-Content -LiteralPath $path -TotalCount 1 -ErrorAction SilentlyContinue))\nWrite-Output 'MARKER_STATUS=written'\nWrite-Output 'residual artifacts: 1'\nexit 0",
+  "command_executor": "psh",
+  "payload_arguments": [
+    {
+      "default_value": "C:\\ProgramData\\oaev-upload-portal\\uploads",
+      "description": "Absolute path of the upload directory the marker file is written into.",
+      "key": "upload_dir",
+      "type": "text"
+    },
+    {
+      "default_value": "upload-marker.txt",
+      "description": "File name of the plain-text marker file written into the upload directory.",
+      "key": "marker_file_name",
+      "type": "text"
+    }
+  ],
+  "payload_attack_patterns": [
+    "T1074.001",
+    "T1190"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='Continue'\n$dir = '#{upload_dir}'\n$name = '#{marker_file_name}'\n$tag = 'OAEV-UPLOAD-MARKER-CL-UNK-1332'\n$path = Join-Path $dir $name\nif (Test-Path -LiteralPath $path) { if (Select-String -LiteralPath $path -SimpleMatch $tag -Quiet) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue; if (Test-Path -LiteralPath $path) { Write-Output ('REMOVE_STATUS=blocked path=' + $path) } else { Write-Output ('REMOVED=' + $path) } } else { Write-Output ('REMOVE_STATUS=skipped reason=unrelated_file path=' + $path) } } else { Write-Output ('REMOVE_STATUS=absent path=' + $path) }\n$residual = 0\nif (Test-Path -LiteralPath $path) { if (Select-String -LiteralPath $path -SimpleMatch $tag -Quiet) { $residual = 1 } }\nif (Test-Path -LiteralPath $dir) { if (@(Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue).Count -eq 0) { Remove-Item -LiteralPath $dir -Force -ErrorAction SilentlyContinue; if (-not (Test-Path -LiteralPath $dir)) { Write-Output ('REMOVED=' + $dir) } else { Write-Output ('DIR_KEPT=' + $dir + ' reason=remove_prevented') } } else { Write-Output ('DIR_KEPT=' + $dir + ' reason=not_empty') } }\nWrite-Output ('residual artifacts: ' + $residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates a file landing in an internet-facing document-upload folder of a Windows web server during a long-dwell intrusion. Creates the configured upload directory under ProgramData when it is absent, writes one plain-text .txt file holding a single sentinel marker line and a UTC timestamp, then reads the file back and prints its full path, its size in bytes and its first line as greppable status lines (UPLOAD_DIR=, MARKER_FILE=, BYTES=, FIRST_LINE=, MARKER_STATUS=). The file content is one line of text with a .txt extension. A file already present at that path without the sentinel is reported and left as it is. The built-in cleanup deletes the sentinel file, deletes the directory when it is empty and prints the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "ec343df1-7390-5e0d-ac1f-39e02e4a5ed1",
+  "payload_name": "Marker file written into a web upload directory",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "MARKER_FILE=([^\r\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
