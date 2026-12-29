@@ -1,0 +1,49 @@
+schema_version: 1
+external_id: 5d2a7f14-8c63-4b9e-a0f7-2e1b6c9d3845
+version: 1.0.0
+status: VERIFIED
+name: CaravanCrawler - Automated Perimeter Exposure Sweep of Internet-Facing Services
+description: |-
+  In October 2026, Group-IB documented a single operator driving an open-source multi-agent penetration-testing framework across every IPv4 prefix announced for Uzbekistan in roughly sixteen hours. The sweep reached thousands of hosts and logged access to government, financial, telecom, hosting and enterprise systems, using publicly disclosed flaws in internet-facing products, default credentials on management interfaces, and secrets committed to a self-hosted code forge.
+
+  This scenario replays the perimeter-exposure stage of that sweep: two vulnerability checks fired back to back from the platform, the way the operator's tooling chained them. It measures how quickly an automated probe of known-exploited perimeter flaws is seen by the defender.
+
+  Inject 1 (CVE-2024-24919) sends one POST request to the /clients/MyCRL path of a remote-access gateway with a path-traversal body; on a vulnerable host the gateway answers with the contents of /etc/passwd, which the check matches on.
+
+  Inject 2 (CVE-2021-34473) sends two GET requests to the Autodiscover path of a mail server; on a vulnerable host the response carries the internal MAPI-HTTP endpoint and the OwaADUserNotFoundException marker that identifies the server-side request forgery entry point.
+
+  Both checks use Nuclei templates from projectdiscovery/nuclei-templates pinned to commit 243ea17f97aa656d40c34fa04639e72f3d44466f.
+
+  Target: each inject has one manual target, host.example.com. Before running the scenario, replace it with the FQDN or IP of the perimeter host you are authorized to check.
+severity: high
+category: vulnerability-exploitation
+main_focus: incident-response
+type: time-based
+platforms:
+- Generic
+threat:
+  cves:
+  - CVE-2024-24919
+  - CVE-2021-34473
+  intrusion_sets:
+  - CaravanCrawler
+  ttps:
+  - T1595.002
+  - T1596.005
+  - T1190
+  - T1046
+sources:
+- url: https://www.group-ib.com/blog/caravancrawler-ai-agents-uzbekistan/
+  tlp: TLP:CLEAR
+  title: 'CaravanCrawler: AI Agents Break Into Systems Across Uzbekistan in 16 Hours'
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_nuclei
+  executors: []
+payloads: []
+targets:
+- placeholder: perimeter-host
+  description: The FQDN or IP address of the perimeter host you are authorized to check - the remote-access gateway for inject 1, the mail server for inject 2 - in place of the manual target host.example.com carried by each inject.
+generated_by: scenario-publish pipeline
