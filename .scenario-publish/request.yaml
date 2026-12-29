@@ -1,0 +1,24 @@
+mode: new
+external_id: b7d4c1e8-3f52-4a96-9c0d-25e8b7f1a4d3
+domain: vulnerabilities
+slug: pentaho-ba-server-cve-2021-31602
+issue: 610
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2021-31602
+  ttps:
+    - T1190
+sources:
+  - url: https://socradar.io/blog/ecuador-civil-registry-ebay-ibuypower-mouser/
+    tlp: "TLP:CLEAR"
+    title: "Ecuador Registry, eBay, US Sanctions Files, iBUYPOWER, Mouser, Shopify Stores, and Zero-Day Broker (SOCRadar)"
+  - url: https://seclists.org/fulldisclosure/2021/Nov/13
+    tlp: "TLP:CLEAR"
+    title: "Full Disclosure: Pentaho BA Server multiple vulnerabilities"
+  - url: https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/243ea17f97aa656d40c34fa04639e72f3d44466f/http/cves/2021/CVE-2021-31602.yaml
+    tlp: "TLP:CLEAR"
+    title: "Nuclei template CVE-2021-31602 (projectdiscovery/nuclei-templates, pinned commit)"
+targets:
+  - placeholder: pentaho-host
+    description: "The FQDN or IP address of the Hitachi Vantara Pentaho or Pentaho Business Intelligence Server you are authorized to check. It replaces the manual target host.example.com of the scan inject."
