@@ -1,0 +1,67 @@
+schema_version: 1
+external_id: 3f9c1d47-8a62-4e05-b7d3-20c9ae84f615
+version: 1.0.0
+status: VERIFIED
+name: Rogue Remote-Management Client Delivery Chain on Windows Endpoints
+description: |-
+  An intrusion chain that reaches Windows endpoints through a trojanized software download and then uses an unsanctioned remote-management client as the operator channel. Four endpoint steps replay the install footprint, the persistence and the host profiling of that chain.
+
+  Step 1 creates a folder tree under ProgramData whose name imitates a runtime-library layout and writes plain-text marker files in it, including one that stands for a staged installer. Step 2 inventories remote-access and tunnel tools from the process list, the uninstall registry keys and the install folders, and writes plain-text marker files under the user TEMP folder. Step 3 writes a Run value named RuntimeComponentsUpdate under HKCU and registers a scheduled task named RuntimeComponentsMaintenance that runs an echo command once, at a time set after the run. Step 4 reads the host profile, the installed software list and the antimalware products the host reports.
+
+  Each step ships a cleanup that removes what it created: the ProgramData folder tree, the TEMP marker folder, the Run value and the scheduled task. Run the cleanup after the scenario, whether or not a control stopped a step.
+
+  Techniques: T1204.002, T1219, T1036.005, T1036.004, T1547.001, T1053.005, T1059.001, T1082, T1518.001.
+
+  Prerequisites: Community edition, injector openaev_implant, executor psh, and an OpenAEV agent on each target endpoint.
+
+  Target: every inject runs on an endpoint through the agent. Before running the scenario, select the asset group of Windows endpoints you are authorized to test.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  intrusion_sets:
+  - CL-CRI-1313
+  ttps:
+  - T1204.002
+  - T1219
+  - T1036.004
+  - T1036.005
+  - T1547.001
+  - T1053.005
+  - T1059.001
+  - T1082
+  - T1518.001
+sources:
+- url: https://unit42.paloaltonetworks.com/rmm-abuse-threat-hunting/
+  tlp: TLP:CLEAR
+  title: 'Abuse with RMMs: The Needle in a Haystack (Palo Alto Networks Unit 42)'
+- url: https://cert.orange.pl/aktualnosci/dystrybucja-strojanizowanego-oprogramowania-rmm-z-wykorzystaniem-modeli-ai/
+  tlp: TLP:CLEAR
+  title: Dystrybucja strojanizowanego oprogramowania RMM z wykorzystaniem modeli AI (CERT Orange Polska)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 09d3e117-7457-5f86-a2f4-382fc64bcd1b
+  version: 1.0.0
+  sha256: d98fe9f602d1324cabc4f1a807b9193bc7739c1ad403b45df6c41fd49b1c3ece
+- id: 2db7a4c4-d199-5d08-8290-0c2134d42cfd
+  version: 1.0.0
+  sha256: b55354d92e2214d1865fa00d2ac7b23c092ba95b3f7513d26b6dc2188de17922
+- id: 835c80b3-313c-5ded-b43c-a67684f2e9a9
+  version: 1.0.0
+  sha256: 21694017bc95ea81aacfc6a18d60e2d7223d1d914dc6a521fe0fb1158b43bad8
+- id: bdb4228a-da31-58ce-ad72-39ffcf19cdb3
+  version: 1.0.0
+  sha256: 98dc863251add5b531d5290cf6bbc6f6ed2c439514b44067a736858d5aa3e3e0
+targets:
+- placeholder: windows-endpoints
+  description: The asset group of Windows endpoints, each running an OpenAEV agent, that the four steps run on. Provide the group of hosts you are authorized to test before launching the scenario.
+generated_by: scenario-publish pipeline
