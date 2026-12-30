@@ -1,0 +1,75 @@
+{
+  "command_content": "$ErrorActionPreference = 'Continue'\nWrite-Output ('TSQLDISCO_HOST ' + [Environment]::MachineName)\nWrite-Output ('TSQLDISCO_USER ' + [Environment]::UserName)\n$os = Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction SilentlyContinue\nif ($os) { Write-Output ('[*] os=' + $os.Caption + ' version=' + $os.Version + ' build=' + $os.BuildNumber + ' arch=' + $os.OSArchitecture) } else { Write-Output '[*] os=unavailable' }\n$cs = Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction SilentlyContinue\nif ($cs) { Write-Output ('[*] system domain=' + $cs.Domain + ' model=' + $cs.Model + ' memory_mb=' + [math]::Round($cs.TotalPhysicalMemory/1MB)) }\n$procs = @(Get-Process -ErrorAction SilentlyContinue)\nWrite-Output ('[*] process_count=' + $procs.Count)\nforeach ($p in @($procs | Sort-Object -Property WorkingSet64 -Descending | Select-Object -First 15)) { Write-Output ('[+] process pid=' + $p.Id + ' name=' + $p.ProcessName + ' ws_mb=' + [math]::Round($p.WorkingSet64/1MB)) }\nforeach ($rk in @('HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run','HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run')) { if (Test-Path -LiteralPath $rk) { $props = Get-ItemProperty -LiteralPath $rk -ErrorAction SilentlyContinue; if ($props) { foreach ($pr in @($props.PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' })) { Write-Output ('[+] run_key hive=' + $rk + ' value=' + $pr.Name) } } } else { Write-Output ('[*] run_key_absent hive=' + $rk) } }\n$apps = @(Get-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName })\nWrite-Output ('[*] installed_software_count=' + $apps.Count)\nforeach ($a in @($apps | Select-Object -First 20)) { Write-Output ('[+] installed name=' + $a.DisplayName + ' version=' + $a.DisplayVersion) }\n$cv = Get-ItemProperty -LiteralPath 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion' -ErrorAction SilentlyContinue\nif ($cv) { Write-Output ('[*] registry_build product=' + $cv.ProductName + ' build=' + $cv.CurrentBuild) }\nWrite-Output '[*] discovery batch completed'\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1012",
+    "T1057",
+    "T1082"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$res = 0\nWrite-Output ('residual artifacts: ' + $res)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Runs the discovery batch an operator executes in the shell context obtained on a database server after T-SQL abuse. It prints the host name and the executing user name, reads operating system caption, version, build number and architecture through CIM, reads computer-system domain, model and physical memory, enumerates running processes and prints the fifteen largest by working set with their PID and name, reads the machine and user Run keys and prints each value name it finds, lists up to twenty entries of the installed-software uninstall hive with name and version, and reads the CurrentVersion product name and build from the registry. All of it goes to stdout, so the inject trace carries it. The registry and process data are read in place; the cleanup phase recounts the artifacts attributable to this payload, prints the residual count and exits 0. The enumeration leaves process-creation and registry-read telemetry on the endpoint; keep it for the exercise record. Emulates T1057 (Process Discovery), T1082 (System Information Discovery) and T1012 (Query Registry).",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "181f1f91-f51b-5699-a154-99d0b8b7d937",
+  "payload_name": "Windows - database host discovery batch",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "username_2",
+          "contract_output_element_name": "Username",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "username",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "TSQLDISCO_USER ([^\\r\\n]+)",
+          "contract_output_element_type": "username"
+        },
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "computer",
+          "contract_output_element_name": "Computer",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "hostname",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "TSQLDISCO_HOST ([^\\r\\n]+)",
+          "contract_output_element_type": "computer"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

@@ -1,0 +1,65 @@
+schema_version: 1
+external_id: 3f6c1b8a-2d47-4c9e-9b10-7a5e4d2c8f31
+version: 1.0.0
+status: VERIFIED
+name: Post-Compromise T-SQL Abuse on a Database Server Host - Scheduled Task, Run Key and Trace Deletion
+description: |-
+  Post-compromise host activity reported after operators brute-forced a login on an Internet-exposed database server and ran T-SQL batches on the underlying Windows host (FortiGuard Labs, "T-SQL Being Abused to Deliver Malware on Compromised MS SQL Servers").
+
+  Four steps run on a Windows endpoint through the agent:
+  1. Registers a scheduled task whose name imitates a browser update task, whose action is a local command writing a marker file under the temporary directory, and starts it once (T1053.005, T1036.005, T1059.003).
+  2. Writes one value under the current user's Run key, named like an update helper, whose data is a local command line (T1547.001, T1112).
+  3. Prints host and user name, reads operating system and computer-system information, enumerates running processes, reads the machine and user Run keys and the installed-software hive (T1057, T1082, T1012).
+  4. Writes three stage log files and one session-history file under a dedicated directory in the temporary directory, then deletes them one by one and reports, for each, whether the deletion went through (T1070.004, T1070.003).
+
+  Side effects and cleanup: the scheduled task, the Run value, the marker files, the trace directory and its files are created on the endpoint. Each step's cleanup phase removes the objects that step created and prints the number of remaining artifacts. The steps leave process-creation, scheduled-task and registry telemetry on the endpoint; keep it for the exercise record.
+
+  Scope: the host behaviour after login. The campaign's scanning, credential brute force, stored-procedure step and second-stage tooling are context from the cited report.
+
+  Target: select the asset group of Windows endpoints running an agent that you are authorized to test.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  ttps:
+  - T1053.005
+  - T1036.005
+  - T1059.003
+  - T1547.001
+  - T1112
+  - T1057
+  - T1082
+  - T1012
+  - T1070.004
+  - T1070.003
+sources:
+- url: https://feeds.fortinet.com/~/972883538/0/fortinet/blog/threat-research~TSQL-Being-Abused-to-Deliver-Malware-on-Compromised-MS-SQL-Servers
+  tlp: TLP:CLEAR
+  title: FortiGuard Labs - T-SQL Being Abused to Deliver Malware on Compromised MS SQL Servers
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 181f1f91-f51b-5699-a154-99d0b8b7d937
+  version: 1.0.0
+  sha256: fcd1cce460d2caab7182c4eca044e2268d4913036e07f5d0a6f784d2112c6c02
+- id: 3925703b-b60d-5e5d-bbd5-52874b350e96
+  version: 1.0.0
+  sha256: 3b2accbbf9b478dbcb6b9ddf04b7363fc9f875c77f63afe83ac5151f241b8cf0
+- id: 5ac700c3-12e3-5d4c-b2d6-b3b1b5a0703c
+  version: 1.0.0
+  sha256: b63ca06c3099b8ab2ed50fb2ebee222feaaa8bc5d02393c023f945e125a0943a
+- id: 7893cdc9-00cc-50b6-a13e-f6a84566525c
+  version: 1.0.0
+  sha256: 64217cd1af0b9215772ac50f42cb13e9883ebd225144a88c7a8a85b10540c97f
+targets:
+- placeholder: windows-endpoints
+  description: 'The asset group of Windows endpoints running an OpenAEV agent that you are authorized to test. The scenario ships with no target: select this asset group on each of the four injects before running them.'
+generated_by: scenario-publish pipeline

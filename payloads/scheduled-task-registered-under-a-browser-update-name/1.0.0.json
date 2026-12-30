@@ -1,0 +1,41 @@
+{
+  "command_content": "@ECHO OFF\nSETLOCAL ENABLEEXTENSIONS\nSET \"TN=BrowserUpdateTaskMachineUA-AEV\"\nSET \"MARK=%TEMP%\\browser-update-aev-marker.txt\"\nECHO [*] T1053.005 registering scheduled task %TN%\nschtasks /Create /TN \"%TN%\" /TR \"cmd.exe /c echo [+] T1053.005 task action executed>>%MARK%\" /SC ONCE /ST 23:59 /F\nschtasks /Run /TN \"%TN%\" >nul 2>&1\nschtasks /Query /TN \"%TN%\" >nul 2>&1 && ECHO [+] scheduled task present: %TN%\ntimeout /t 3 /nobreak >nul 2>&1\nIF EXIST \"%MARK%\" ECHO [+] marker file written: %MARK%\nECHO [*] T1053.005 step complete\nEXIT /B 0",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1036.005",
+    "T1053.005",
+    "T1059.003"
+  ],
+  "payload_cleanup_command": "@ECHO OFF\nSETLOCAL ENABLEEXTENSIONS\nSET \"TN=BrowserUpdateTaskMachineUA-AEV\"\nSET \"MARK=%TEMP%\\browser-update-aev-marker.txt\"\nSET /A RES=0\nschtasks /Query /TN \"%TN%\" >nul 2>&1 && schtasks /End /TN \"%TN%\" >nul 2>&1\nschtasks /Query /TN \"%TN%\" >nul 2>&1 && schtasks /Delete /TN \"%TN%\" /F >nul 2>&1\nIF EXIST \"%MARK%\" DEL /F /Q \"%MARK%\" >nul 2>&1\nschtasks /Query /TN \"%TN%\" >nul 2>&1 && SET /A RES=RES+1\nIF EXIST \"%MARK%\" SET /A RES=RES+1\nECHO [*] residual artifacts: %RES%\nEXIT /B 0",
+  "payload_cleanup_executor": "cmd",
+  "payload_description": "Creates a local scheduled task named BrowserUpdateTaskMachineUA-AEV, imitating a browser update task name (T1036.005), whose action is a cmd.exe command line (T1059.003) appending a marker line to %TEMP%\\browser-update-aev-marker.txt. The task is registered with schtasks /Create for a single ONCE trigger at 23:59 and started immediately with schtasks /Run to generate task-registration and task-execution telemetry. The built-in cleanup ends the task, deletes it with schtasks /Delete after a schtasks /Query existence probe, removes the marker file, recounts the remaining artifacts and prints the residual count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "3925703b-b60d-5e5d-bbd5-52874b350e96",
+  "payload_name": "Scheduled task registered under a browser update name",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

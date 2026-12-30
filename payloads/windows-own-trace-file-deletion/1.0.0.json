@@ -1,0 +1,61 @@
+{
+  "command_content": "$ErrorActionPreference = 'Continue'\n$stage = Join-Path $env:TEMP 'tsql-abuse-trace'\nNew-Item -ItemType Directory -Path $stage -Force | Out-Null\n$files = New-Object System.Collections.ArrayList\nforeach ($i in 1..3) { $f = Join-Path $stage ('stage-trace-' + $i + '.log'); Set-Content -LiteralPath $f -Value @(('timestamp=' + (Get-Date).ToString('o')), ('stage=' + $i), 'marker=TSQLTRACE') -Encoding ASCII; [void]$files.Add($f) }\n$hist = Join-Path $stage 'session-history.txt'\nSet-Content -LiteralPath $hist -Value @('whoami','tasklist','reg query HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run') -Encoding ASCII\n[void]$files.Add($hist)\nforeach ($f in $files) { Write-Output ('[+] created ' + $f) }\nWrite-Output ('[*] trace_files_before=' + @(Get-ChildItem -LiteralPath $stage -File -ErrorAction SilentlyContinue).Count)\nforeach ($f in $files) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }; if (Test-Path -LiteralPath $f) { Write-Output ('[*] delete_blocked ' + $f) } else { Write-Output ('[+] deleted ' + $f) } }\nWrite-Output ('[*] trace_files_after=' + @(Get-ChildItem -LiteralPath $stage -File -ErrorAction SilentlyContinue).Count)\nWrite-Output ('[*] trace_directory=' + $stage)\nWrite-Output '[*] trace removal step completed'\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1070.003",
+    "T1070.004"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$res = 0\n$stage = Join-Path $env:TEMP 'tsql-abuse-trace'\nif (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }\nif (Test-Path -LiteralPath $stage) { $res = @(Get-ChildItem -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue).Count + 1 }\nWrite-Output ('residual artifacts: ' + $res)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the trace-removal step of a post-compromise host chain on a database server. The payload creates the directory %TEMP%\\tsql-abuse-trace, writes three stage log files and one session-history text file into it, prints the path of each file it created and the file count, then deletes those four files one by one and prints, for each, whether the deletion went through or was stopped, followed by the remaining file count and the directory path. Every file it creates and deletes is inside %TEMP%\\tsql-abuse-trace, and it runs with the rights of the executing context. Cleanup probes that directory, removes it with anything left inside, prints the residual-artifact count and exits 0. Emulates T1070.004 (File Deletion) and T1070.003 (Clear Command History) against the files the payload itself wrote.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "7893cdc9-00cc-50b6-a13e-f6a84566525c",
+  "payload_name": "Windows - own trace file deletion",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "\\[\\+\\] deleted ([^\\r\\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

@@ -1,0 +1,40 @@
+{
+  "command_content": "@ECHO OFF\nSETLOCAL ENABLEEXTENSIONS\nSET \"RUNKEY=HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\"\nSET \"VALNAME=BrowserUpdateHelper-AEV\"\nSET \"MARK=%TEMP%\\browser-update-helper-aev-marker.txt\"\nECHO [*] T1547.001 writing Run value %VALNAME%\nreg add \"%RUNKEY%\" /V \"%VALNAME%\" /t REG_SZ /F /D \"cmd.exe /c echo [+] T1547.001 run value executed>>%MARK%\" >nul 2>&1\nreg query \"%RUNKEY%\" /V \"%VALNAME%\" >nul 2>&1 && ECHO [+] Run value present: %RUNKEY%\\%VALNAME%\nECHO [*] T1112 registry modification step complete\nEXIT /B 0",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1112",
+    "T1547.001"
+  ],
+  "payload_cleanup_command": "@ECHO OFF\nSETLOCAL ENABLEEXTENSIONS\nSET \"RUNKEY=HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\"\nSET \"VALNAME=BrowserUpdateHelper-AEV\"\nSET \"MARK=%TEMP%\\browser-update-helper-aev-marker.txt\"\nSET /A RES=0\nreg query \"%RUNKEY%\" /V \"%VALNAME%\" >nul 2>&1 && reg delete \"%RUNKEY%\" /V \"%VALNAME%\" /F >nul 2>&1\nIF EXIST \"%MARK%\" DEL /F /Q \"%MARK%\" >nul 2>&1\nreg query \"%RUNKEY%\" /V \"%VALNAME%\" >nul 2>&1 && SET /A RES=RES+1\nIF EXIST \"%MARK%\" SET /A RES=RES+1\nECHO [*] residual artifacts: %RES%\nEXIT /B 0",
+  "payload_cleanup_executor": "cmd",
+  "payload_description": "Writes one REG_SZ value named BrowserUpdateHelper-AEV under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run (T1547.001, T1112), its data a local cmd.exe command line appending a marker line to %TEMP%\\browser-update-helper-aev-marker.txt, and confirms the value with reg query. The built-in cleanup probes that exact value with reg query, deletes that value alone with reg delete, removes the marker file, recounts the remaining artifacts and prints the residual count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "5ac700c3-12e3-5d4c-b2d6-b3b1b5a0703c",
+  "payload_name": "Run key value written under an update helper name",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
