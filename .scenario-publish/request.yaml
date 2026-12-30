@@ -25,5 +25,8 @@ sources:
   - url: https://www.fortinet.com/blog/threat-research/analysis-of-ongoing-ousaban-attacks-targeting-the-iberian-peninsula
     tlp: "TLP:CLEAR"
     title: "Analysis of Ongoing Ousaban Attacks Targeting the Iberian Peninsula (FortiGuard Labs)"
+targets:
+  - placeholder: windows-endpoints
+    description: "The asset group of Windows endpoints you are authorized to test, each running an OpenAEV agent with the PowerShell executor. Select it on every inject before running the scenario; the published entry ships with no target."
 executors:
   - openaev
