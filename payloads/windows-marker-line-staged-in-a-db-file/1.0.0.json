@@ -1,0 +1,60 @@
+{
+  "command_content": "$ErrorActionPreference = 'Continue'\n$stage = Join-Path $env:TEMP 'oaev-loader-stage'\n$blob = Join-Path $stage 'settings.db'\n$marker = 'OAEV-EMULATION local data staging marker T1074.001'\nNew-Item -Path $stage -ItemType Directory -Force -ErrorAction SilentlyContinue | Out-Null\nif (-not (Test-Path -LiteralPath $stage)) { Write-Output '[*] status=BLOCKED stage=create_folder'; exit 0 }\nWrite-Output ('[*] STAGE_DIR=' + $stage)\nSet-Content -LiteralPath $blob -Value $marker -Encoding ASCII -ErrorAction SilentlyContinue\nif (-not (Test-Path -LiteralPath $blob)) { Write-Output '[*] status=BLOCKED stage=write_file'; exit 0 }\nWrite-Output ('[*] STAGE_FILE=' + $blob)\n$raw = Get-Content -LiteralPath $blob -Raw -ErrorAction SilentlyContinue\nif ([string]::IsNullOrWhiteSpace($raw)) { Write-Output '[*] status=BLOCKED stage=read_file'; exit 0 }\nWrite-Output ('STAGE: ' + $raw.Trim() + ' bytes=' + $raw.Trim().Length)\nWrite-Output '[*] status=COMPLETED stage=stage_file'\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1074.001"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'Continue'\n$stage = Join-Path $env:TEMP 'oaev-loader-stage'\n$blob = Join-Path $stage 'settings.db'\nRemove-Item -LiteralPath $blob -Force -ErrorAction SilentlyContinue\nRemove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue\n$res = 0\nif (Test-Path -LiteralPath $blob) { $res = $res + 1 }\nif (Test-Path -LiteralPath $stage) { $res = $res + 1 }\nWrite-Output ('[*] residual artifacts: ' + $res)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the data-staging step of a loader placed in the folder of a legitimate software installation. Creates a staging folder named oaev-loader-stage under the user temp path, writes an ASCII emulation marker line into a file named settings.db inside that folder, reads the file back and prints its content and its length as a single STAGE status line. Each step a control stops is reported as a status=BLOCKED line. Covers ATT&CK T1074.001 (Local Data Staging). The cleanup removes the settings.db file and the staging folder and reports the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "85e2eeff-c809-5750-bd97-34ac28797a64",
+  "payload_name": "Windows - Marker Line Staged in a .db File",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "STAGE_FILE=([^\r\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

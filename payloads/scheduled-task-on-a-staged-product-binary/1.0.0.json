@@ -1,0 +1,40 @@
+{
+  "command_content": "@echo off\nsetlocal\nset \"LAB=C:\\ProgramData\\oaev-loader-lab\"\nset \"TASKNAME=OAEV-AudioHelperUpdate\"\nset \"MARKER=LOADER-TASK-MARKER\"\nif not exist \"%LAB%\\\" mkdir \"%LAB%\" >nul 2>&1\nif exist \"%LAB%\\\" goto folderok\nset \"LAB=%TEMP%\\oaev-loader-lab\"\necho [*] staging path under ProgramData unavailable, using the user temp path\nif not exist \"%LAB%\\\" mkdir \"%LAB%\" >nul 2>&1\n:folderok\nif exist \"%LAB%\\\" echo [+] staging folder ready: %LAB%\nif not exist \"%LAB%\\\" echo [!] staging folder creation blocked or failed: %LAB%\nset \"BIN=%LAB%\\audiosvc-helper.exe\"\ncopy /y \"%ComSpec%\" \"%BIN%\" >nul 2>&1\nif exist \"%BIN%\" echo [+] product-looking binary staged: %BIN%\nif not exist \"%BIN%\" echo [!] binary copy blocked or failed: %BIN%\nschtasks /Create /TN \"%TASKNAME%\" /TR \"\\\"%BIN%\\\" /c echo %MARKER%\" /SC ONCE /ST 23:30 /SD 01/01/2031 /F >nul 2>&1\nschtasks /Query /TN \"%TASKNAME%\" >nul 2>&1 && goto queryback\necho [*] dated one-time trigger refused, retrying with an alternate date format\nschtasks /Create /TN \"%TASKNAME%\" /TR \"\\\"%BIN%\\\" /c echo %MARKER%\" /SC ONCE /ST 23:30 /SD 2031/01/01 /F >nul 2>&1\nschtasks /Query /TN \"%TASKNAME%\" >nul 2>&1 && goto queryback\necho [*] alternate date format refused, retrying with the default start date\nschtasks /Create /TN \"%TASKNAME%\" /TR \"\\\"%BIN%\\\" /c echo %MARKER%\" /SC ONCE /ST 23:30 /F >nul 2>&1\n:queryback\nschtasks /Query /TN \"%TASKNAME%\" /FO LIST\nset \"REG=no\"\nschtasks /Query /TN \"%TASKNAME%\" >nul 2>&1 && set \"REG=yes\"\necho TASK-STAGE: folder=%LAB% binary=%BIN% task=%TASKNAME% registered=%REG%\nif \"%REG%\"==\"no\" echo [!] scheduled task registration blocked or failed - recorded as the measurement\necho [+] scheduled task staging step completed\nexit /b 0",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1053.005",
+    "T1059.003"
+  ],
+  "payload_cleanup_command": "@echo off\nsetlocal\nset \"TASKNAME=OAEV-AudioHelperUpdate\"\nset \"LAB1=C:\\ProgramData\\oaev-loader-lab\"\nset \"LAB2=%TEMP%\\oaev-loader-lab\"\nschtasks /Query /TN \"%TASKNAME%\" >nul 2>&1 && schtasks /Delete /TN \"%TASKNAME%\" /F >nul 2>&1\nif exist \"%LAB1%\\audiosvc-helper.exe\" del /f /q \"%LAB1%\\audiosvc-helper.exe\" >nul 2>&1\nif exist \"%LAB2%\\audiosvc-helper.exe\" del /f /q \"%LAB2%\\audiosvc-helper.exe\" >nul 2>&1\nif exist \"%LAB1%\\\" rmdir /q \"%LAB1%\" >nul 2>&1\nif exist \"%LAB2%\\\" rmdir /q \"%LAB2%\" >nul 2>&1\nset /a RES=0\nschtasks /Query /TN \"%TASKNAME%\" >nul 2>&1 && set /a RES=RES+1\nif exist \"%LAB1%\\audiosvc-helper.exe\" set /a RES=RES+1\nif exist \"%LAB2%\\audiosvc-helper.exe\" set /a RES=RES+1\nif exist \"%LAB1%\\\" set /a RES=RES+1\nif exist \"%LAB2%\\\" set /a RES=RES+1\necho [*] residual artifacts: %RES%\nexit /b 0",
+  "payload_cleanup_executor": "cmd",
+  "payload_description": "Creates a product-looking staging folder (C:\\ProgramData\\oaev-loader-lab, falling back to the same folder name under the user temp path when ProgramData cannot be written), copies the local command interpreter named by %ComSpec% into it as audiosvc-helper.exe, and registers a one-time scheduled task named OAEV-AudioHelperUpdate whose action runs that copied binary with an argument echoing the marker LOADER-TASK-MARKER, with a start date in 2031 so the measured behaviour is the registration itself. The step queries the task back with schtasks /Query and prints the greppable line \"TASK-STAGE: folder=... binary=... task=... registered=yes|no\", recording a blocked copy or a blocked registration as the measured outcome and ending on exit code 0. The cleanup queries the task before deleting it, removes the copied binary and the staging folder in both locations, re-probes each artifact, prints \"residual artifacts: N\" and ends on exit code 0.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "71871d24-082e-57e0-8542-74b9cad8ad14",
+  "payload_name": "Scheduled task on a staged product binary",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

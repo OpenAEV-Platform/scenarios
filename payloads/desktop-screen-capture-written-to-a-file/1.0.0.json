@@ -1,0 +1,28 @@
+{
+  "command_content": "$ErrorActionPreference = 'SilentlyContinue'\n$out = Join-Path $env:TEMP 'oaev-loader-screen-capture.png'\nAdd-Type -AssemblyName System.Windows.Forms -ErrorAction SilentlyContinue\nAdd-Type -AssemblyName System.Drawing -ErrorAction SilentlyContinue\n$captured = 'no'\ntry {\n  $bounds = [System.Windows.Forms.SystemInformation]::VirtualScreen\n  $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)\n  $graphic = [System.Drawing.Graphics]::FromImage($bitmap)\n  $graphic.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)\n  $bitmap.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)\n  $graphic.Dispose()\n  $bitmap.Dispose()\n  if (Test-Path -LiteralPath $out) { $captured = 'yes' }\n} catch {\n  Write-Output ('SCREENCAP-STAGE: status=skipped reason=' + $_.Exception.GetType().Name)\n}\nWrite-Output ('SCREENCAP-STAGE: file=' + $out + ' captured=' + $captured)\nWrite-Output 'SCREENCAP-STAGE: status=complete'\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1113"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$out = Join-Path $env:TEMP 'oaev-loader-screen-capture.png'\nif (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue }\n$res = 0\nif (Test-Path -LiteralPath $out) { $res = $res + 1 }\nWrite-Output ('[*] residual artifacts: ' + $res)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the screen-capture command of a .NET infostealer on a Windows endpoint (ATT&CK T1113 Screen Capture). The command loads the Windows Forms and Drawing assemblies, reads the virtual-screen bounds, copies the desktop into a bitmap with the .NET Graphics.CopyFromScreen method and saves the image as a PNG file under the user temp directory (oaev-loader-screen-capture.png). When the execution context provides no interactive desktop, or a security control stops the capture, the step reports a SCREENCAP-STAGE status line naming the reason and ends on exit code 0, so the measured outcome is the attempt itself. The cleanup removes the image file, re-probes it and prints the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_external_id": "49854da7-706a-5dab-b91c-acbb35a27ffe",
+  "payload_name": "Desktop screen capture written to a file",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
