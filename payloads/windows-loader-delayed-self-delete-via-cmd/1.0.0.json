@@ -1,0 +1,40 @@
+{
+  "command_content": "@echo off\nsetlocal enableextensions\nset \"STAGE=%TEMP%\\oaev-loader-stage\"\nset \"SCRATCH=%STAGE%\\selfdel-marker.txt\"\nset \"DELAY=5\"\nif not exist \"%STAGE%\" mkdir \"%STAGE%\" >nul 2>&1\nif not exist \"%STAGE%\" echo SELFDELETE-STAGE: status=blocked reason=staging_dir_not_created\nif exist \"%STAGE%\" >\"%SCRATCH%\" echo OAEV-SELFDEL-MARKER loader staging file T1070.004\nif not exist \"%SCRATCH%\" echo SELFDELETE-STAGE: status=blocked reason=marker_write_prevented path=%SCRATCH%\nif exist \"%SCRATCH%\" echo SELFDELETE-STAGE: scratch=%SCRATCH% scheduled=%DELAY%s\nif exist \"%SCRATCH%\" start \"\" /b /d \"%STAGE%\" cmd.exe /c \"timeout /t %DELAY% /nobreak >nul 2>&1 || ping -n 6 127.0.0.1 >nul 2>&1 & if exist selfdel-marker.txt del /f /q selfdel-marker.txt >nul 2>&1\"\nif exist \"%SCRATCH%\" echo SELFDELETE-CHILD: shell=cmd.exe target=%SCRATCH% delay=%DELAY%s\ntimeout /t 12 /nobreak >nul 2>&1 || ping -n 13 127.0.0.1 >nul 2>&1\nif exist \"%SCRATCH%\" echo SELFDELETE-RESULT: scratch_present=yes path=%SCRATCH%\nif not exist \"%SCRATCH%\" echo SELFDELETE-RESULT: scratch_present=no path=%SCRATCH%\necho SELFDELETE-STAGE: status=complete\nexit /b 0",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1059.003",
+    "T1070.004"
+  ],
+  "payload_cleanup_command": "@echo off\nsetlocal enableextensions\nset \"STAGE=%TEMP%\\oaev-loader-stage\"\nset \"SCRATCH=%STAGE%\\selfdel-marker.txt\"\nset /a RES=0\nif exist \"%SCRATCH%\" del /f /q \"%SCRATCH%\" >nul 2>&1\nif exist \"%STAGE%\" rmdir \"%STAGE%\" >nul 2>&1\nif exist \"%SCRATCH%\" set /a RES=RES+1\nif exist \"%STAGE%\" set /a RES=RES+1\necho [*] residual artifacts: %RES%\nexit /b 0",
+  "payload_cleanup_executor": "cmd",
+  "payload_description": "Emulates the self-removal stage of a loader staged in a user-writable application folder. The step creates the staging folder %TEMP%\\oaev-loader-stage, writes one marker text file (selfdel-marker.txt) into it, then starts a child cmd.exe process with start /b that waits five seconds and deletes that single marker file by name from the staging folder, reproducing the indicator-removal shape in which a process removes the file it dropped after a short delay (File Deletion, T1070.004, carried out through the Windows Command Shell, T1059.003). It prints greppable SELFDELETE-STAGE, SELFDELETE-CHILD and SELFDELETE-RESULT lines carrying the scratch path, the scheduled delay and whether the file is still present after the parent waits twelve seconds, and ends on exit code 0 on every path. The built-in cleanup removes the marker file and the staging folder when they are still present and prints the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "48c6b988-717d-5d15-ba09-2e4b38f217d0",
+  "payload_name": "Windows loader delayed self-delete via cmd",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
