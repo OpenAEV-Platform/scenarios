@@ -1,0 +1,57 @@
+schema_version: 1
+external_id: 3d6b1f82-9c47-4a05-b1e8-7f2a5c40d93e
+version: 1.0.0
+status: VERIFIED
+name: ClingSTUN Edge-Device Initial Access - CVE-2024-21887 Gateway Command Injection Exposure Check
+description: |-
+  ClingSTUN is a Linux back-connect proxy backdoor that turns Internet-facing routers, NAS appliances and VPN gateways into remotely controlled proxy nodes. It lands on them by exploiting known, unpatched device flaws. This scenario replays one of the documented entry points of that campaign as a reconnaissance check.
+
+  The scenario runs one step: an upstream Nuclei template for CVE-2024-21887, a command injection in Ivanti Connect Secure and Policy Secure gateways, pinned to commit 83c103e4d418bc85dbb91d9274e33b9ebd24cab1 of projectdiscovery/nuclei-templates. The template sends GET requests that combine a path traversal with an injected shell command. On a vulnerable gateway the server runs that command, which issues a request to the Nuclei out-of-band interaction service; the template matches on that out-of-band callback, so the scanning environment needs egress to that service for the check to report. The template's tags are: packetstorm,cve,cve2024,kev,rce,ivanti,vkev,vuln.
+
+  Scope: only the initial-access reconnaissance stage is replayed.
+
+  Target: the inject has one manual target, host.example.com. Before running the scenario, replace it with the FQDN or IP of the gateway you are authorized to scan.
+
+  Sources: the FortiGuard Labs analysis of the ClingSTUN backdoor, and the vendor advisory covering CVE-2023-46805 and CVE-2024-21887.
+severity: critical
+category: vulnerability-exploitation
+main_focus: incident-response
+type: time-based
+platforms:
+- Generic
+threat:
+  cves:
+  - CVE-2024-21887
+  ttps:
+  - T1595.002
+  - T1190
+sources:
+- url: https://feeds.fortinet.com/~/971007764/0/fortinet/blog/threat-research~ClingSTUN-Linux-Backdoor-Abuses-Public-STUN-Infrastructure
+  tlp: TLP:CLEAR
+  title: FortiGuard Labs - ClingSTUN Linux backdoor abuses public STUN infrastructure
+- url: https://forums.ivanti.com/s/article/CVE-2023-46805-Authentication-Bypass-CVE-2024-21887-Command-Injection-for-Ivanti-Connect-Secure-and-Ivanti-Policy-Secure-Gateways
+  tlp: TLP:CLEAR
+  title: Ivanti advisory - CVE-2023-46805 authentication bypass and CVE-2024-21887 command injection
+- url: https://www.tenable.com/security/research/tra-2023-11
+  tlp: TLP:CLEAR
+  title: Tenable Research Advisory TRA-2023-11 - TP-Link Archer AX21 command injection
+- url: https://nvd.nist.gov/vuln/detail/CVE-2024-21887
+  tlp: TLP:CLEAR
+  title: NVD - CVE-2024-21887 (Ivanti Connect Secure and Policy Secure command injection)
+- url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
+  tlp: TLP:CLEAR
+  title: CISA Known Exploited Vulnerabilities Catalog
+- url: https://raw.githubusercontent.com/projectdiscovery/nuclei-templates/83c103e4d418bc85dbb91d9274e33b9ebd24cab1/http/cves/2024/CVE-2024-21887.yaml
+  tlp: TLP:CLEAR
+  title: projectdiscovery nuclei-templates - http/cves/2024/CVE-2024-21887.yaml at commit 83c103e4
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_nuclei
+  executors: []
+payloads: []
+targets:
+- placeholder: ivanti-gateway
+  description: The FQDN or IP of an Ivanti Connect Secure or Policy Secure gateway you are authorized to scan, which replaces the manual target host.example.com of the inject.
+generated_by: scenario-publish pipeline
