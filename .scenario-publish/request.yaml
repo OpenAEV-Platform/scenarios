@@ -1,0 +1,45 @@
+mode: new
+external_id: 3f8c1a62-7d54-4e9b-9a03-c1e6b2d84f57
+domain: vulnerabilities
+slug: cve-2026-142748-nemesiis-autohunt-worm
+issue: 628
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-142748
+  ttps:
+    - T1595.001
+    - T1190
+    - T1105
+sources:
+  - url: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748
+    tlp: "TLP:CLEAR"
+    title: "Microsoft MSRC security update guide: CVE-2026-142748"
+  - url: https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-142748
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities catalog entry for CVE-2026-142748"
+  - url: https://www.eset.com/blog/en/research/iis-servers-siege-week-nemesiis-exploitation/
+    tlp: "TLP:CLEAR"
+    title: "ESET Research: IIS servers under siege, inside a week of mass NemesIIS exploitation"
+  - url: https://www.bleepingcomputer.com/news/security/hackers-automate-nemesiis-exploitation-with-self-spreading-malware/
+    tlp: "TLP:CLEAR"
+    title: "BleepingComputer: hackers automate NemesIIS exploitation with self-spreading malware"
+  - url: https://blogs.jpcert.or.jp/en/2026/12/ai_using_nemesiis.html
+    tlp: "TLP:CLEAR"
+    title: "JPCERT/CC: attacks using AI agents to exploit a .NET Framework vulnerability"
+  - url: https://blog.qualys.com/vulnerabilities-threat-research/2026/12/09/nemesiis-cve-2026-142748-find-and-fix-exploited-asp-net-servers-now
+    tlp: "TLP:CLEAR"
+    title: "Qualys Threat Research Unit: find and fix exploited ASP.NET servers now"
+  - url: https://cert.europa.eu/publications/security-advisories/2026-024/
+    tlp: "TLP:CLEAR"
+    title: "CERT-EU security advisory 2026-024 on the NemesIIS IIS and ASP.NET vulnerabilities"
+  - url: https://www.slcyber.io/research/nemesiis
+    tlp: "TLP:CLEAR"
+    title: "Searchlight Cyber: original NemesIIS research"
+targets:
+  - placeholder: scan-target-host
+    description: "The FQDN or IP address of the IIS / ASP.NET host you are authorized to test. It replaces the manual target host.example.com of the port scan inject and of the CVE check inject."
+  - placeholder: windows-endpoints
+    description: "The asset group of Windows endpoints carrying an OpenAEV agent, where the next-stage download step runs. It replaces the manual target host.example.com of that inject."
+executors:
+  - openaev
