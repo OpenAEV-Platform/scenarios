@@ -1,0 +1,27 @@
+mode: new
+external_id: 3f6c1b8a-2d47-4c9e-9b10-7a5e4d2c8f31
+domain: techniques
+slug: post-compromise-tsql-abuse-windows-host
+issue: 633
+generated_by: "scenario-publish pipeline"
+threat:
+  ttps:
+    - T1053.005
+    - T1036.005
+    - T1059.003
+    - T1547.001
+    - T1112
+    - T1057
+    - T1082
+    - T1012
+    - T1070.004
+    - T1070.003
+sources:
+  - url: https://feeds.fortinet.com/~/972883538/0/fortinet/blog/threat-research~TSQL-Being-Abused-to-Deliver-Malware-on-Compromised-MS-SQL-Servers
+    tlp: "TLP:CLEAR"
+    title: "FortiGuard Labs - T-SQL Being Abused to Deliver Malware on Compromised MS SQL Servers"
+executors:
+  - openaev
+targets:
+  - placeholder: windows-endpoints
+    description: "The asset group of Windows endpoints running an OpenAEV agent that you are authorized to test. The scenario ships with no target: select this asset group on each of the four injects before running them."
