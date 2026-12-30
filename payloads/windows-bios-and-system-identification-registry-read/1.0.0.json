@@ -1,0 +1,25 @@
+{
+  "command_content": "@echo off\nreg query \"HKEY_LOCAL_MACHINE\\HARDWARE\\DESCRIPTION\\System\" /v SystemBiosVersion || echo [*] value absent on this machine: SystemBiosVersion\nreg query \"HKEY_LOCAL_MACHINE\\HARDWARE\\DESCRIPTION\\System\" /v VideoBiosVersion || echo [*] value absent on this machine: VideoBiosVersion\nreg query \"HKEY_LOCAL_MACHINE\\HARDWARE\\DESCRIPTION\\System\\BIOS\" /v SystemManufacturer || echo [*] value absent on this machine: SystemManufacturer\nreg query \"HKEY_LOCAL_MACHINE\\HARDWARE\\DESCRIPTION\\System\\BIOS\" /v SystemProductName || echo [*] value absent on this machine: SystemProductName\necho [+] status=COMPLETED stage=bios_and_system_identification_read\nexit /b 0",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1082"
+  ],
+  "payload_description": "Reads the BIOS and system identification values Windows stores under HKLM\\HARDWARE\\DESCRIPTION\\System and HKLM\\HARDWARE\\DESCRIPTION\\System\\BIOS and prints each of them to standard output. A commodity remote access trojan runs this survey right after it gains a foothold, to fingerprint the machine and to decide whether it is running on an analysis system (T1082 System Information Discovery). Each lookup reports the value it found, or that the value is absent on this machine, and the step ends with code 0, so a machine that stores only part of these values is still a completed read. The step changes nothing and needs no cleanup phase.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION"
+  ],
+  "payload_external_id": "0f986b13-a32e-5e9c-82fd-034c905e13bc",
+  "payload_name": "Windows - BIOS and System Identification Registry Read",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

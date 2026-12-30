@@ -1,0 +1,40 @@
+{
+  "command_content": "$ErrorActionPreference='Continue'\n$key='HKCU:\\Software\\OAEV-NVALT-SIM'\n$run='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'\n$vname='OAEV-NVALT-SIM'\ntry { if (-not (Test-Path -LiteralPath $key)) { $null=New-Item -Path $key -Force -ErrorAction Stop } } catch { Write-Output '[*] status=BLOCKED stage=create_config_key'; exit 0 }\nWrite-Output ('[*] configuration key in place: '+$key)\n$cfg='OAEV-NVALT-SIM stage config marker'\ntry { New-ItemProperty -LiteralPath $key -Name 'StageConfig' -Value $cfg -PropertyType String -Force -ErrorAction Stop | Out-Null } catch { Write-Output '[*] status=BLOCKED stage=write_config_value'; exit 0 }\nWrite-Output '[*] configuration value stored under the sim key'\ntry { New-ItemProperty -LiteralPath $run -Name $vname -Value 'cmd.exe /c echo OAEV-NVALT-SIM-AUTORUN' -PropertyType String -Force -ErrorAction Stop | Out-Null } catch { Write-Output '[*] status=BLOCKED stage=write_autorun_value'; exit 0 }\nWrite-Output '[*] user-level autorun value written, removed again by the cleanup phase'\n$cfgBack=(Get-ItemProperty -LiteralPath $key -Name 'StageConfig' -ErrorAction SilentlyContinue).StageConfig\n$runBack=(Get-ItemProperty -LiteralPath $run -Name $vname -ErrorAction SilentlyContinue).$vname\nif ([string]::IsNullOrWhiteSpace($cfgBack)) { Write-Output '[*] status=NO_MARKER stage=read_config_value' } else { Write-Output ('[+] stored configuration value StageConfig -> '+$cfgBack) }\nif ([string]::IsNullOrWhiteSpace($runBack)) { Write-Output '[*] status=NO_MARKER stage=read_autorun_value' } else { Write-Output ('[+] autorun value '+$vname+' -> '+$runBack) }\nWrite-Output '[+] status=COMPLETED stage=run_key_persistence_and_registry_config'\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1112",
+    "T1547.001"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='Continue'\n$key='HKCU:\\Software\\OAEV-NVALT-SIM'\n$run='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'\n$vname='OAEV-NVALT-SIM'\nif ((Test-Path -LiteralPath $run) -and ($null -ne (Get-ItemProperty -LiteralPath $run -Name $vname -ErrorAction SilentlyContinue))) { Remove-ItemProperty -LiteralPath $run -Name $vname -Force -ErrorAction SilentlyContinue }\nif (Test-Path -LiteralPath $key) { Remove-Item -LiteralPath $key -Recurse -Force -ErrorAction SilentlyContinue }\n$left=0\nif ((Test-Path -LiteralPath $run) -and ($null -ne (Get-ItemProperty -LiteralPath $run -Name $vname -ErrorAction SilentlyContinue))) { $left=$left+1 }\nif (Test-Path -LiteralPath $key) { $left=$left+1 }\nWrite-Output ('[+] cleanup done, residual artifacts: '+$left)\nif ($left -gt 0) { Write-Output '[!] revert incomplete, remove the remaining autorun value or sim key by hand' }\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Creates the registry key HKCU\\Software\\OAEV-NVALT-SIM and writes the string value StageConfig in it holding a clear-text marker, then writes an autorun value named OAEV-NVALT-SIM under HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run whose data is the literal command cmd.exe /c echo OAEV-NVALT-SIM-AUTORUN. This is the user-level autorun registration and configuration storage a commodity remote access trojan performs after it lands (T1547.001, T1112). Both values are read back and printed. The cleanup phase removes the autorun value and the sim key, counts what remains and prints the count; should that phase not run, remove them with Remove-ItemProperty -LiteralPath 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'OAEV-NVALT-SIM' and Remove-Item -LiteralPath 'HKCU:\\Software\\OAEV-NVALT-SIM' -Recurse.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "b4a52139-ba2b-5d58-95b3-a624db114724",
+  "payload_name": "Run Key Persistence and Registry Config Write (Windows)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

@@ -1,0 +1,67 @@
+schema_version: 1
+external_id: 3c9f41a7-8d52-4b6e-9a01-7e4d26fb58c3
+version: 1.0.0
+status: VERIFIED
+name: Python Loader to Commodity RAT - Nvalt and PureHVNC Host Behaviour Emulation
+description: |-
+  Emulates on a Windows endpoint the host behaviour of a commodity phishing chain in which a Python-based remote monitoring downloader installs a commercial remote access trojan. Mail delivery is context only; the scenario starts once the first stage runs on the machine.
+
+  Four steps run on the targeted Windows endpoint, at least 60 seconds apart.
+
+  1. Creates the directory oaev-nvalt-sim under the local application data folder with two text stage marker files and a one-line Python stage file, reads the second marker back and prints it, and runs the stage file through a Python interpreter when one is on the path (T1105, T1059).
+  2. Creates HKCU\Software\OAEV-NVALT-SIM with the string value StageConfig holding a clear-text marker, and an autorun value OAEV-NVALT-SIM under HKCU\Software\Microsoft\Windows\CurrentVersion\Run holding the literal command cmd.exe /c echo OAEV-NVALT-SIM-AUTORUN (T1547.001, T1112).
+  3. Reads BIOS and system identification values from the registry and prints them (T1082).
+  4. Sends two HTTPS GET requests on a register-style and a poll-style path with a marker user-agent, replaying a remote access trojan's job polling (T1219, T1572).
+
+  Side effects and cleanup: steps 1 and 2 create the files, directory, registry key and autorun value named above; each cleanup phase removes what its step created and prints how many artifacts remain. Remove any leftovers by hand.
+
+  Target: step 4 reaches host.example.com. Before running the scenario, replace it with the FQDN or IP of a host you are authorized to send requests to.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  ttps:
+  - T1105
+  - T1059
+  - T1547.001
+  - T1112
+  - T1082
+  - T1071.001
+  - T1219
+  - T1572
+sources:
+- url: https://feeds.fortinet.com/~/976502435/0/fortinet/blog/threat-research~Malicious-Customer-Complaints-Deliver-a-New-RMM-Tool-and-PureHVNC-RAT
+  tlp: TLP:CLEAR
+  title: Malicious Customer Complaints Deliver a New RMM Tool and PureHVNC RAT (FortiGuard Labs)
+- url: https://www.fortinet.com/blog/threat-research/purehvnc-deployed-via-python-multi-stage-loader
+  tlp: TLP:CLEAR
+  title: PureHVNC Deployed via Python Multi-stage Loader (Fortinet)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 0f986b13-a32e-5e9c-82fd-034c905e13bc
+  version: 1.0.0
+  sha256: 7692f7c09405a672ea2dd6785e4d40d32fe382888c4ee75999e5d81b5a93e521
+- id: 163f9725-510c-500a-8c6f-81d263d6299a
+  version: 1.0.0
+  sha256: bc8cbb3a54a858be975428fa4704bc6fa971b9299b33102dea1b389f52cc0c1f
+- id: 2eb174ac-e3a1-564b-93fe-a03a7b017a7d
+  version: 1.0.0
+  sha256: 321a78ebb51ec44baaebc0d6b54b034f4d23d3d57f91979cf647f63f8e1917c6
+- id: b4a52139-ba2b-5d58-95b3-a624db114724
+  version: 1.0.0
+  sha256: feade280b07c624a0d11830c5519d384b22a3cede4ff5bccd7dceae9e50c96be
+targets:
+- placeholder: windows-endpoints
+  description: The Windows endpoints, or the asset group of Windows endpoints, running an OpenAEV agent on which steps 1 to 4 run. Provide your own authorised endpoints; the scenario ships with none.
+- placeholder: job-poll-host
+  description: The FQDN or IP address you are authorised to send HTTPS requests to, replacing the manual target host.example.com that step 4 sends its two GET requests to.
+generated_by: scenario-publish pipeline
