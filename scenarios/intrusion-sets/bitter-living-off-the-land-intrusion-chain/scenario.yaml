@@ -1,0 +1,72 @@
+schema_version: 1
+external_id: 9f3c71d4-6b28-4a5e-8d01-7c4e2fb9a063
+version: 1.0.0
+status: VERIFIED
+name: BITTER Living-off-the-Land Intrusion Chain - Indirect Execution, Msiexec and Scheduled Task
+description: |-
+  Emulates the host stages of an espionage intrusion chain that drives native Windows binaries: indirect command execution through the ftp client's shell escape, a quiet msiexec installation from a temporary folder, a recurring scheduled task, security product enumeration, host and process discovery collected into a file, and one web request carrying a client identifier derived from the user and computer names.
+
+  What the steps do on the endpoint: step 1 writes an FTP script file and a marker file under the temporary folder and runs the local ftp client against that script; step 2 writes a package-style .msi file under the temporary folder and launches msiexec with silent-install arguments against it; step 3 registers a recurring scheduled task in the current user's context that runs the command shell; step 4 queries the Windows Security Center namespace and the service and process lists; step 5 writes the collected user, host, process and folder listing into one file under the temporary folder; step 6 sends one HTTP request to the loopback address with a hashed client identifier in a header.
+
+  Cleanup: each step that creates something removes it when it finishes - the files written under the temporary folder are deleted and the scheduled task is removed. Let each inject's cleanup complete before the endpoint is shut down.
+
+  Target: the injects run on Windows endpoints through the agent. Before running the scenario, replace the target of each inject with the asset group of your own authorized Windows endpoints.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  intrusion_sets:
+  - BITTER
+  ttps:
+  - T1202
+  - T1059.003
+  - T1218.007
+  - T1036.005
+  - T1053.005
+  - T1518.001
+  - T1047
+  - T1082
+  - T1057
+  - T1083
+  - T1033
+  - T1071.001
+sources:
+- url: https://www.fortinet.com/blog/threat-research
+  tlp: TLP:CLEAR
+  title: FortiGuard Labs Threat Research blog, publisher of the analysis BITTER Expands Its Arsenal with PapRAT
+- url: https://feeds.fortinet.com/~/972208619/0/fortinet/blog/threat-research~BITTER-Expands-Its-Arsenal-with-PapRAT
+  tlp: TLP:CLEAR
+  title: BITTER Expands Its Arsenal with PapRAT - FortiGuard Labs Threat Research
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 178e565f-e6d5-50d2-b16a-bb6632d66468
+  version: 1.0.0
+  sha256: 760c1d633c8cb416a4717eb8cf4e425cc56c51b3edc11f22039f654513aec75c
+- id: 41bbe2f7-ed80-5ddb-a066-e4b52aad51f6
+  version: 1.0.0
+  sha256: 4fe37b349da92e6393d899f7464c8cc02f274851b4fef88156d455b423e76475
+- id: 530849c7-0193-55f5-b8bf-c4cb4408a888
+  version: 1.0.0
+  sha256: 527c9fdab11750b80b9d082a13dcd7f441789694c52dbf48d371d3d96c2c63d5
+- id: 60b9cec6-6313-56dd-8890-6bcb774433fc
+  version: 1.0.0
+  sha256: e4e96c17395773824ef67ff81331c2c6e8f9c65ae206bbc41fcb259d23bda2c5
+- id: c89e9759-de7b-5b87-b5cc-afa0f67a9118
+  version: 1.0.0
+  sha256: ef16962a8bf0e838c94fe01b8738e16c2d4d9c3d49e94e5a361008fc38cc7fa8
+- id: e5a839fb-b424-5919-82c6-a7608b4b958a
+  version: 1.0.0
+  sha256: 39fdbb1937a628d18f96f65a1a7dcaa3e81a3a1a1e96f75ac50e07f695ca14bb
+targets:
+- placeholder: windows-endpoints
+  description: The asset group of your own authorized Windows endpoints running an OpenAEV agent, to set as the target of each of the six injects before the scenario is run; the entry ships with no asset.
+generated_by: scenario-publish pipeline

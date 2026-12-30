@@ -1,0 +1,40 @@
+{
+  "command_content": "@echo off\nset \"FTPSCRIPT=%TEMP%\\oaev-ftp-indirect-exec.txt\"\nset \"MARKER=%TEMP%\\oaev-ftp-indirect-marker.txt\"\nif exist \"%MARKER%\" del /f /q \"%MARKER%\" >nul 2>&1\nif exist \"%FTPSCRIPT%\" del /f /q \"%FTPSCRIPT%\" >nul 2>&1\n> \"%FTPSCRIPT%\" echo !cmd /c echo T1202-INDIRECT-EXEC-MARKER^> \"%MARKER%\"\n>> \"%FTPSCRIPT%\" echo quit\necho [*] ftp script file: %FTPSCRIPT%\nif not exist \"%SystemRoot%\\System32\\ftp.exe\" (echo [*] status=UNAVAILABLE component=ftp-client) else (ftp -n -s:\"%FTPSCRIPT%\")\nif exist \"%MARKER%\" (echo [+] marker file content: & type \"%MARKER%\") else (echo [*] status=BLOCKED stage=indirect-exec)\nexit /b 0",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1059",
+    "T1059.003"
+  ],
+  "payload_cleanup_command": "@echo off\nset \"FTPSCRIPT=%TEMP%\\oaev-ftp-indirect-exec.txt\"\nset \"MARKER=%TEMP%\\oaev-ftp-indirect-marker.txt\"\nif exist \"%FTPSCRIPT%\" del /f /q \"%FTPSCRIPT%\" >nul 2>&1\nif exist \"%MARKER%\" del /f /q \"%MARKER%\" >nul 2>&1\nset RES=0\nif exist \"%FTPSCRIPT%\" set /a RES=RES+1\nif exist \"%MARKER%\" set /a RES=RES+1\necho [*] residual artifacts: %RES%\nexit /b 0",
+  "payload_cleanup_executor": "cmd",
+  "payload_description": "Writes an FTP client script file under %TEMP% whose lines use the shell-escape directive of the native Windows ftp client, then runs ftp.exe locally with -n -s: against that script file so the escaped line is executed by the Windows command shell and writes a short marker string into a second %TEMP% file. The marker file content is printed so the execution chain is observable. Exercises indirect command execution through a signed system binary (T1202) and Windows Command Shell execution (T1059.003). Both %TEMP% files are removed by the cleanup, which reports the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "60b9cec6-6313-56dd-8890-6bcb774433fc",
+  "payload_name": "Indirect command execution via an ftp client script",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

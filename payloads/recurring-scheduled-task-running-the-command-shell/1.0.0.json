@@ -1,0 +1,40 @@
+{
+  "command_content": "@echo off\nECHO [*] Registering scheduled task AdversaryEmulation-MaintenanceCheck for the current user\nschtasks /Create /SC MINUTE /MO 1439 /TN \"AdversaryEmulation-MaintenanceCheck\" /TR \"cmd.exe /c echo maintenance check\" /ST 23:45 /F\nECHO [*] schtasks create exit code: %ERRORLEVEL%\nECHO [*] Querying the registered task\nschtasks /Query /TN \"AdversaryEmulation-MaintenanceCheck\"\nECHO [+] Scheduled task registration step completed\nexit /b 0",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1053.005",
+    "T1059.003"
+  ],
+  "payload_cleanup_command": "@echo off\nschtasks /Query /TN \"AdversaryEmulation-MaintenanceCheck\" >nul 2>&1 && schtasks /Delete /TN \"AdversaryEmulation-MaintenanceCheck\" /F >nul 2>&1\nSET RES=0\nschtasks /Query /TN \"AdversaryEmulation-MaintenanceCheck\" >nul 2>&1 && SET /A RES=RES+1\nECHO [*] residual artifacts: %RES%\nexit /b 0",
+  "payload_cleanup_executor": "cmd",
+  "payload_description": "Registers a recurring scheduled task named AdversaryEmulation-MaintenanceCheck in the current user's context with schtasks /Create, on a 1439-minute interval starting at 23:45, whose action is the native cmd.exe running a short echo command. The step then queries the task back with schtasks /Query and prints the result, so the registration is observable in the output. The cleanup queries the task and deletes it, removing the registration from the host, and reports the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "41bbe2f7-ed80-5ddb-a066-e4b52aad51f6",
+  "payload_name": "Recurring scheduled task running the command shell",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
