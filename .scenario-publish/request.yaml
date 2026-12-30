@@ -1,0 +1,37 @@
+mode: new
+external_id: 9f2c7b14-6a83-4d25-b0e7-3c81d5a9e462
+domain: vulnerabilities
+slug: apache-axis-cve-2026-90436
+issue: 622
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-90436
+  ttps:
+    - T1595.002
+    - T1190
+sources:
+  - url: https://www.bleepingcomputer.com/news/security/citrix-urges-customers-to-rotate-api-keys-access-tokens-after-cloud-breach/
+    tlp: "TLP:CLEAR"
+    title: "Citrix urges customers to rotate API keys, access tokens after cloud breach"
+  - url: https://community.citrix.com/techzone-blogs/110_security-updates/notice-of-security-incident-citrix-endpoint-management-cloud-service-r1675/
+    tlp: "TLP:CLEAR"
+    title: "Notice of security incident - Citrix Endpoint Management cloud service"
+  - url: https://support.citrix.com/external/article/CTX697472
+    tlp: "TLP:CLEAR"
+    title: "Citrix security advisory CTX697472 for CVE-2026-90436"
+  - url: https://www.rapid7.com/blog/post/etr-rapid7-detected-exploitation-of-cve-2026-90436-against-atlassian-confluence-data-center-n-able-n-central-also-exploited/
+    tlp: "TLP:CLEAR"
+    title: "Rapid7: exploitation of CVE-2026-90436 against Confluence Data Center and N-able N-central"
+  - url: https://therecord.media/citrix-cyberattack-breach-cloud
+    tlp: "TLP:CLEAR"
+    title: "Citrix says breach exposed customers' device management credentials"
+  - url: https://github.com/apache/axis-axis1-java/commit/41f3b4e8d04e310ca81f86b92630ab2c11d608bd
+    tlp: "TLP:CLEAR"
+    title: "Apache Axis patch commit for CVE-2026-90436"
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2026-90436
+    tlp: "TLP:CLEAR"
+    title: "NVD entry for CVE-2026-90436"
+targets:
+  - placeholder: axis-host
+    description: "The FQDN or IP of the authorized host exposing Apache Axis 1.x that the Nuclei scan sends its requests to. It replaces the manual target host.example.com of the scan inject."
