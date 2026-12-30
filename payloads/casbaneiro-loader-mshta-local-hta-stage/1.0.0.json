@@ -1,0 +1,61 @@
+{
+  "command_content": "$ErrorActionPreference='Continue'\n$t=$env:TEMP\n$r=-join ((48..57)+(97..102) | Get-Random -Count 8 | ForEach-Object {[char]$_})\n$log=Join-Path $t ('casb-hta-'+$r+'.log')\n$hta=Join-Path $t ('casb-stage-'+$r+'.hta')\n$logJs=$log.Replace('\\','\\\\')\n$h='<html><head><title>stage</title><hta:application id=\"app\" caption=\"no\" showintaskbar=\"no\" sysmenu=\"no\" scroll=\"no\" windowstate=\"minimize\" /></head><body><script language=\"JScript\">try{var fso=new ActiveXObject(\"Scripting.FileSystemObject\");var f=fso.OpenTextFile(\"'+$logJs+'\",8,true);f.WriteLine(\"CASB_HTA_STAGE_MARKER='+$r+'\");f.Close();}catch(e){}window.close();</script></body></html>'\ntry { Set-Content -LiteralPath $hta -Value $h -Encoding ASCII -ErrorAction Stop } catch { Write-Output '[*] status=BLOCKED stage=write_stage_file'; exit 0 }\nWrite-Output ('[*] HTA script stage written: '+$hta)\n$mshta=Join-Path $env:SystemRoot 'System32\\mshta.exe'\nif (-not (Test-Path -LiteralPath $mshta)) { Write-Output '[*] status=SKIPPED stage=interpreter_absent'; Write-Output ('CASB_HTA_FILE='+$hta); exit 0 }\n$state='unknown'\ntry { $p=Start-Process -FilePath $mshta -ArgumentList ('\"'+$hta+'\"') -PassThru -WindowStyle Hidden -ErrorAction Stop; Wait-Process -Id $p.Id -Timeout 20 -ErrorAction SilentlyContinue; try { $p.Refresh() } catch { }; if ($p.HasExited) { $state=('exit_code='+$p.ExitCode) } else { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; $state='timeout_stopped' } } catch { $state='blocked'; Write-Output ('[*] status=BLOCKED stage=start_interpreter reason='+$_.Exception.GetType().Name) }\nStart-Sleep -Seconds 1\n$marker=''\nif (Test-Path -LiteralPath $log) { $marker=@(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue | Where-Object { $_ -like '*CASB_HTA_STAGE_MARKER*' })[0] }\nif ([string]::IsNullOrWhiteSpace($marker)) { Write-Output ('[*] status=NO_MARKER mshta_state='+$state) } else { Write-Output ('[+] mshta_state='+$state+' '+$marker.Trim()) }\nWrite-Output ('CASB_HTA_FILE='+$hta)\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1059.007",
+    "T1204.002"
+  ],
+  "payload_cleanup_command": "$t=$env:TEMP\nGet-CimInstance -ClassName Win32_Process -Filter \"Name='mshta.exe'\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*casb-stage-*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }\nGet-ChildItem -LiteralPath $t -Filter 'casb-stage-*.hta' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue\nGet-ChildItem -LiteralPath $t -Filter 'casb-hta-*.log' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue\n$left=@(Get-ChildItem -LiteralPath $t -Filter 'casb-stage-*.hta' -ErrorAction SilentlyContinue).Count + @(Get-ChildItem -LiteralPath $t -Filter 'casb-hta-*.log' -ErrorAction SilentlyContinue).Count\nWrite-Output ('[+] cleanup done, residual artifacts: '+$left)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the Casbaneiro (Metamorfo) loader-chain stage in which mshta.exe runs a locally written HTML Application (ATT&CK T1218.005, T1059.007). The payload writes an .hta file into %TEMP% whose JScript block appends one greppable marker line to a %TEMP% log file and then closes the HTA window, starts it with mshta.exe, waits for that process to exit and prints the mshta exit state, the marker read back from the log and the path of the dropped .hta file. Artefacts: %TEMP%\\casb-stage-<id>.hta and %TEMP%\\casb-hta-<id>.log. The cleanup command removes both files, stops any mshta process still holding the stage file and prints the residual artefact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "e8f880b7-2991-58f8-a537-3a857495e0a8",
+  "payload_name": "Casbaneiro loader - mshta local HTA stage",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "CASB_HTA_FILE=([^\r\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

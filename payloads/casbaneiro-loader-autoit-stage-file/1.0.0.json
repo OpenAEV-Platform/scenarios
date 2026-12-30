@@ -1,0 +1,61 @@
+{
+  "command_content": "$ErrorActionPreference='Continue'\n$dir=Join-Path $env:PUBLIC 'casb-stage'\n$r=-join ((48..57)+(97..102) | Get-Random -Count 8 | ForEach-Object {[char]$_})\ntry { if (-not (Test-Path -LiteralPath $dir)) { $null=New-Item -ItemType Directory -LiteralPath $dir -ErrorAction Stop } } catch { Write-Output '[*] status=BLOCKED stage=create_staging_folder'; exit 0 }\nWrite-Output ('[*] Staging folder in place: '+$dir)\n$plain='CASB_AUTOIT_STAGE=stage-ready marker='+$r\n$lines=@('; AutoIt3 loader stage header','#NoTrayIcon','#RequireAdmin false','; stage string',('$sData = \"'+$plain+'\"'))\n$f=Join-Path $dir ('loader-'+$r+'.au3.txt')\ntry { Set-Content -LiteralPath $f -Value $lines -Encoding ASCII -ErrorAction Stop } catch { Write-Output '[*] status=BLOCKED stage=write_stage_file'; exit 0 }\nWrite-Output ('[*] AutoIt-style stage file written: '+$f)\n$raw=@(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)\n$line=@($raw | Where-Object { $_ -like '*$sData*' })[0]\nif ([string]::IsNullOrWhiteSpace($line)) { Write-Output '[*] status=NO_MARKER stage=read_stage_file' } else { Write-Output ('[+] '+($line -replace '.*\"(.+)\".*','$1')) }\nWrite-Output ('CASB_AUTOIT_FILE='+$f)\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1059",
+    "T1074.001"
+  ],
+  "payload_cleanup_command": "$dir=Join-Path $env:PUBLIC 'casb-stage'\nif (Test-Path -LiteralPath $dir) { Get-ChildItem -LiteralPath $dir -Filter 'loader-*.au3.txt' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue; Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }\n$left=0\nif (Test-Path -LiteralPath $dir) { $left=1 }\nWrite-Output ('[+] cleanup done, residual artifacts: '+$left)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the Casbaneiro (Metamorfo) loader breadcrumb left under %PUBLIC% by its AutoIt stage (ATT&CK T1059.010, T1074.001). The payload creates the folder %PUBLIC%\\casb-stage, writes loader-<id>.au3.txt holding an AutoIt-style script header and a stage marker string generated at run time in clear text, reads the file back and prints the marker line together with the stage file path. Artefact: %PUBLIC%\\casb-stage with its stage file; the cleanup command removes the folder and its contents and prints the residual artefact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "2d6a4a7f-dc5a-562a-9a3a-3c2c86017889",
+  "payload_name": "Casbaneiro loader - AutoIt stage file",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "CASB_AUTOIT_FILE=([^\r\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

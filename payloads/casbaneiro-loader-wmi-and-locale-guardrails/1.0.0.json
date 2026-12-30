@@ -1,0 +1,61 @@
+{
+  "command_content": "$ErrorActionPreference='Continue'\n$cs=$null; $bios=$null\ntry { $cs=Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction Stop } catch { Write-Output '[*] status=BLOCKED stage=wmi_computersystem' }\ntry { $bios=Get-CimInstance -ClassName Win32_BIOS -ErrorAction Stop } catch { Write-Output '[*] status=BLOCKED stage=wmi_bios' }\n$man=''; $mod=''; $host_name=$env:COMPUTERNAME\nif ($cs) { $man=[string]$cs.Manufacturer; $mod=[string]$cs.Model; if (-not [string]::IsNullOrWhiteSpace([string]$cs.Name)) { $host_name=[string]$cs.Name } }\n$bv=''\nif ($bios) { $bv=(([string]$bios.Manufacturer)+' '+([string]$bios.SMBIOSBIOSVersion)+' '+([string]$bios.Version)).Trim() }\n$pat='vmware|virtualbox|vbox|qemu|kvm|xen|hyper-v|hyperv|parallels|bochs|innotek|virtual machine'\n$ind=0\nif ($man -match $pat) { $ind++ }\nif ($mod -match $pat) { $ind++ }\nif ($bv -match $pat) { $ind++ }\n$procPat='vmtoolsd|vboxservice|vboxtray|vmwaretray|vmwareuser|qemu-ga|xenservice|prl_tools'\n$hits=@()\ntry { $hits=@(Get-CimInstance -ClassName Win32_Process -ErrorAction Stop | Where-Object { $_.Name -match $procPat } | Select-Object -ExpandProperty Name -Unique) } catch { Write-Output '[*] status=BLOCKED stage=wmi_process' }\n$ind=$ind+$hits.Count\n$loc=''; $ui=''\ntry { $loc=[string](Get-WinSystemLocale -ErrorAction Stop).Name } catch { $loc=[string][System.Globalization.CultureInfo]::CurrentCulture.Name }\ntry { $ui=[string][System.Globalization.CultureInfo]::InstalledUICulture.Name } catch { $ui='' }\n$targets=@('es-ar','es-bo','es-cl','es-co','es-cr','es-do','es-ec','es-gt','es-hn','es-mx','es-ni','es-pa','es-pe','es-py','es-sv','es-uy','es-ve','pt-br')\n$dec='stop'\nif (($targets -contains $loc.ToLower()) -or ($targets -contains $ui.ToLower())) { $dec='continue' }\nWrite-Output ('[*] CASB_SYSTEM manufacturer='+$man+' model='+$mod)\nWrite-Output ('[*] CASB_BIOS='+$bv)\nWrite-Output ('[*] CASB_VIRT_INDICATORS='+$ind+' processes='+($hits -join ','))\nWrite-Output ('[*] CASB_SYSTEM_LOCALE='+$loc+' ui_culture='+$ui)\nWrite-Output ('CASB_HOST='+$host_name)\nWrite-Output ('GUARDRAIL_DECISION='+$dec)\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1047",
+    "T1082"
+  ],
+  "payload_cleanup_command": "Write-Output '[+] cleanup done, residual artifacts: 0'\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the environment guardrails the Casbaneiro (Metamorfo) loader evaluates before it continues its chain (ATT&CK T1047, T1497.001, T1480, T1614.001). The payload queries Win32_ComputerSystem, Win32_BIOS and Win32_Process through CIM for virtualisation-indicating manufacturer, model, BIOS and process values, reads the system locale and the installed UI culture, then prints the host name, the collected values, the count of virtualisation indicators and a decision line of the form GUARDRAIL_DECISION=continue or GUARDRAIL_DECISION=stop depending on whether the locale is one of the targeted LATAM locales. It exits 0 for either decision. The cleanup command prints the residual artefact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "e0d68729-9240-59ec-a177-66eb5d886302",
+  "payload_name": "Casbaneiro loader - WMI and locale guardrails",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "computer",
+          "contract_output_element_name": "Computer",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "computer_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "CASB_HOST=([^\r\n]+)",
+          "contract_output_element_type": "computer"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

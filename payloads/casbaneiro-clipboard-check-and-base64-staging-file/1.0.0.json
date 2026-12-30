@@ -1,0 +1,61 @@
+{
+  "command_content": "$ErrorActionPreference='Continue'\n$type = 'none'\n$len = 0\ntry {\n  $clip = Get-Clipboard -Format Text -ErrorAction SilentlyContinue\n  if ($clip) { $type = 'text'; $len = (($clip -join \"`n\")).Length }\n} catch { $type = 'unavailable' }\n$clip = $null\nWrite-Output ('[+] CLIPBOARD_CHECK type=' + $type + ' length=' + $len)\n$plain = $env:COMPUTERNAME + '|casbaneiro-stage-marker'\n$enc = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($plain))\n$staging = Join-Path $env:TEMP 'casbaneiro-stage.b64'\ntry {\n  Set-Content -LiteralPath $staging -Value $enc -Encoding ASCII -ErrorAction Stop\n  Write-Output ('STAGING_FILE=' + $staging)\n  Write-Output ('[+] STAGING_ENCODING=base64 chars=' + $enc.Length)\n} catch {\n  Write-Output ('[*] STAGING_FILE status=BLOCKED reason=' + $_.Exception.GetType().Name)\n}\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1027.013",
+    "T1074.001"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'\n$staging = Join-Path $env:TEMP 'casbaneiro-stage.b64'\nif (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Force -ErrorAction SilentlyContinue }\n$res = 0\nif (Test-Path -LiteralPath $staging) { $res = $res + 1 }\nWrite-Output ('[*] cleanup done, residual artifacts: ' + $res)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Clipboard inspection and local data staging emulation (T1115, T1132.001). Queries the clipboard and prints its type and character count. It then base64-encodes a fixed string the payload builds itself from the host name and a constant label, writes the encoded string to the staging file casbaneiro-stage.b64 in the temporary folder and prints a marker line with the file path and the encoded length, reproducing the staging step of a LATAM banking-trojan loader chain. The cleanup deletes the staging file and reports the residual artifact count. In a headless execution context the clipboard query reports type=unavailable, which is an expected outcome.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "42cd5212-67b4-560e-bfe4-bd779918b643",
+  "payload_name": "Casbaneiro - clipboard check and base64 staging file",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "STAGING_FILE=([^\\r\\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
