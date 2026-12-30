@@ -1,0 +1,42 @@
+{
+  "command_content": "$ErrorActionPreference = 'Continue'\n$ua = 'OAEV-NVALT-SIM/1.0'\n$uris = @('https://host.example.com/agent/register','https://host.example.com/agent/poll')\nWrite-Output '[*] web-protocol job-poll emulation: 2 GET requests'\nforeach ($u in $uris) {\n  Write-Output ('[*] request uri=' + $u + ' method=GET user_agent=' + $ua + ' timeout_s=15')\n  try {\n    $r = Invoke-WebRequest -Uri $u -Method GET -UserAgent $ua -TimeoutSec 15 -UseBasicParsing\n    Write-Output ('[+] POLL_STATUS uri=' + $u + ' http_status=' + [int]$r.StatusCode + ' result=responded')\n  } catch {\n    $code = $null\n    try { $code = [int]$_.Exception.Response.StatusCode } catch { $code = $null }\n    if ($code) { Write-Output ('[+] POLL_STATUS uri=' + $u + ' http_status=' + $code + ' result=responded-non-200') }\n    else { $cls = 'Exception'; try { $cls = $_.Exception.GetType().Name } catch { $cls = 'Exception' }; Write-Output ('[+] POLL_STATUS uri=' + $u + ' http_status=none error_class=' + $cls + ' result=no-response') }\n  }\n}\nWrite-Output '[+] status=COMPLETED stage=https_job_poll requests_sent=2'\nexit 0\n",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1219",
+    "T1572"
+  ],
+  "payload_cleanup_command": "Write-Output 'residual artifacts: 0'\nexit 0\n",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Sends two HTTPS GET requests to an example host, on a register-style path and a poll-style path, with a fixed marker user-agent and a 15 second timeout. This replays the job-polling request shape a commodity remote access trojan uses to ask its operator for work (T1071.001 Web Protocols; the tenant carries no T1071.001 attack pattern, so T1219 and T1572 are attached). Each response code, including an error, is written to standard output and the step ends successfully.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "NDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "NDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "163f9725-510c-500a-8c6f-81d263d6299a",
+  "payload_name": "HTTPS Job Poll Emulation to Example Host (Windows)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
