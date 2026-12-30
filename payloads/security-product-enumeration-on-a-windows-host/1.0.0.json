@@ -1,0 +1,74 @@
+{
+  "command_content": "$kw = 'antivirus|endpoint|protect|secur|threat|sensor|defen'\n$avCount = 0; $svcCount = 0; $procCount = 0\nWrite-Output '[*] SECPROD-SURVEY section=security-center'\ntry { $av = @(Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction SilentlyContinue); if ($av.Count -gt 0) { foreach ($p in $av) { $dn = [string]$p.displayName; $st = 'unknown'; try { $st = '0x' + ('{0:X}' -f [int]$p.productState) } catch { $st = 'unknown' }; if (-not [string]::IsNullOrWhiteSpace($dn)) { Write-Output ('[+] SECPROD-REGISTERED name=' + $dn + ' state=' + $st); $avCount++ } } } else { Write-Output '[*] SECPROD-SURVEY status=UNAVAILABLE section=security-center' } } catch { Write-Output '[*] SECPROD-SURVEY status=BLOCKED section=security-center' }\nWrite-Output '[*] SECPROD-SURVEY section=services'\ntry { $svc = @(Get-Service -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Running' -and ((([string]$_.Name) -match $kw) -or (([string]$_.DisplayName) -match $kw)) } | Select-Object -First 25); if ($svc.Count -gt 0) { foreach ($s in $svc) { Write-Output ('[+] SECPROD-SERVICE name=' + [string]$s.Name + ' display=' + [string]$s.DisplayName); $svcCount++ } } else { Write-Output '[*] SECPROD-SURVEY status=NO-MATCH section=services' } } catch { Write-Output '[*] SECPROD-SURVEY status=BLOCKED section=services' }\nWrite-Output '[*] SECPROD-SURVEY section=processes'\ntry { $procs = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { ((([string]$_.ProcessName) -match $kw) -or (([string]$_.Description) -match $kw)) } | Select-Object -First 25); if ($procs.Count -gt 0) { foreach ($p in $procs) { Write-Output ('[+] SECPROD-PROCESS name=' + [string]$p.ProcessName + ' pid=' + [string]$p.Id); $procCount++ } } else { Write-Output '[*] SECPROD-SURVEY status=NO-MATCH section=processes' } } catch { Write-Output '[*] SECPROD-SURVEY status=BLOCKED section=processes' }\nWrite-Output ('[*] SECPROD-SUMMARY registered_products=' + $avCount + ' matching_services=' + $svcCount + ' matching_processes=' + $procCount)\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1047",
+    "T1057"
+  ],
+  "payload_cleanup_command": "Write-Output '[*] residual artifacts: 0'\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Runs a single PowerShell discovery sequence on a Windows host and prints every result under a greppable marker. It queries the Windows Security Center WMI namespace root\\SecurityCenter2 for the AntiVirusProduct instances registered on the host and prints each display name with its product state code, exactly as the system reports them. It then lists the running services and the running processes whose name, display name or description matches generic protection keywords (antivirus, endpoint, protect, secur, threat, sensor, defen) and prints each match with its service display name or its process identifier. A final summary line prints the number of registered products, matching services and matching processes. Each query is guarded, so a query that is unavailable or denied prints a status line and the sequence ends with exit code 0. The cleanup command prints the residual-artifact count. Emulates T1518.001 (Security Software Discovery) with T1057 (Process Discovery) and T1047 (Windows Management Instrumentation).",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "e5a839fb-b424-5919-82c6-a7608b4b958a",
+  "payload_name": "Security product enumeration on a Windows host",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "text",
+          "contract_output_element_name": "Text",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "text",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "SECPROD-REGISTERED name=(.+?) state=",
+          "contract_output_element_type": "text"
+        },
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "text_2",
+          "contract_output_element_name": "Text",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "text",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "SECPROD-SERVICE name=([^ \r\n]+)",
+          "contract_output_element_type": "text"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
