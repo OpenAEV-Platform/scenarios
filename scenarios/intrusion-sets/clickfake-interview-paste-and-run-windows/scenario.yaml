@@ -1,0 +1,70 @@
+schema_version: 1
+external_id: 4f2c7d16-9b84-4e31-a7c5-2d60e8f3b914
+version: 1.0.0
+status: VERIFIED
+name: ClickFake Interview - Fake Job Interview Paste-and-Run to Run Key Persistence (Windows)
+description: |-
+  A fake cryptocurrency job-interview website shows the candidate a camera error and tells them to open the Windows Run dialog, paste a command and press Enter. Public reporting on the ClickFake Interview campaign, attributed to a North Korean cluster, describes what follows: the pasted command chains a download utility, PowerShell archive expansion and the Windows script host from one parent within a few seconds, then a user autorun value keeps the chain alive across logons.
+
+  This scenario replays that Windows sequence with local commands and marker files.
+
+  Step 1 stands in for the pasted command and writes a marker file under %TEMP%\oaev-terminalfix. Step 2 adds one entry to the Run dialog history under the user Explorer key, with a local echo command as its data. Step 3 creates %TEMP%\oaev-clickfake, compresses a marker file into driver-update.zip on the host, expands it with PowerShell into an unpacked folder, and runs a script from there with the Windows script host, which appends one line to a marker file. Step 4 writes the value ClickFakeInterviewEmu under the user Run key, again with a local echo command as its data. Step 5 sweeps the host and reports what remains.
+
+  Side effects and removal: the run leaves files under %TEMP%\oaev-terminalfix and %TEMP%\oaev-clickfake, one Run dialog history value and the autorun value ClickFakeInterviewEmu. Every step carries its own cleanup, and step 5 sweeps both registry values and both directories again and prints the residual count.
+
+  Target: Windows endpoints that run an execution agent and that you are authorized to test.
+
+  Sources: Sekoia, Unit 42 and the dmpdump research blog published the campaign analysis this emulation is derived from.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  intrusion_sets:
+  - Lazarus Group
+  ttps:
+  - T1204.004
+  - T1059.001
+  - T1059.007
+  - T1036.005
+  - T1547.001
+  - T1070.004
+sources:
+- url: https://www.sekoia.com/blog/clickfake-interview-campaign-by-lazarus
+  tlp: TLP:CLEAR
+  title: ClickFake Interview campaign analysis (Sekoia Threat Detection and Research)
+- url: https://unit42.paloaltonetworks.com/two-campaigns-by-north-korea-bad-actors-target-job-hunters/
+  tlp: TLP:CLEAR
+  title: Two campaigns by North Korean threat actors targeting job hunters (Unit 42)
+- url: https://dmpdump.github.io/posts/NorthKorea_Backdoor_Stealer/
+  tlp: TLP:CLEAR
+  title: Analysis of the North Korean backdoor and stealer used after the lure (dmpdump)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 0d13c811-f13a-568e-95a6-8210acfe6de5
+  version: 1.0.0
+  sha256: 11ec747174d5cc1924a325a5cfa4a61b1000eb22412fd9858f171ee7f276a077
+- id: 716eb55c-3dfd-5676-af7a-88e831eb5601
+  version: 1.0.0
+  sha256: c3a512196dc3df8bf67a9de649e1f22eb8ed3fc67ef8def544a9d892f02af73d
+- id: 761db1c0-ce3f-54f8-88e3-662ea8746af8
+  version: 1.0.0
+  sha256: 4aa445acbfc081d3b05b5d7a6c839f6249cb6ce92c1ed06080c8c7a187d515d0
+- id: 8d58842c-d9ce-5dc4-a685-fc5073adb1be
+  version: 1.0.0
+  sha256: 63460e669d8050aa5a1b6a22b0fe2a9ebc8962fab64a2a2d1ce33ccbdc3de980
+- id: c8b8e4b2-6002-5818-8e25-3703423ad794
+  version: 1.0.0
+  sha256: a605ebfa40811eafbb524de38f7bb409d422ae9f42189bac9f2340c8afdf81f6
+targets:
+- placeholder: windows-endpoints
+  description: 'The Windows endpoints you are authorized to test, each running an OpenAEV execution agent. All five steps run on them: they write marker files under two %TEMP% folders and two user-hive registry values, which each step cleanup and the final sweep remove.'
+generated_by: scenario-publish pipeline

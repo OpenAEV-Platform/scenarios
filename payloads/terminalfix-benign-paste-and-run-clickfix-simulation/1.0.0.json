@@ -1,0 +1,40 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $wd = Join-Path $env:TEMP 'oaev-terminalfix'; New-Item -ItemType Directory -Path $wd -Force | Out-Null; $f = Join-Path $wd 'clickfix-paste.txt'; Set-Content -Path $f -Value 'OAEV-TERMINALFIX-CLICKFIX-PASTE' -Force; Write-Output ('OAEV-TERMINALFIX-CLICKFIX-PASTE marker written: ' + $f); Write-Output 'OAEV-TERMINALFIX-CLICKFIX-PASTE paste-and-run simulation complete (inert, no command executed)'",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1059.001",
+    "T1204.004"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'; $wd = Join-Path $env:TEMP 'oaev-terminalfix'; Remove-Item -Path (Join-Path $wd 'clickfix-paste.txt') -Force -ErrorAction SilentlyContinue; Remove-Item -Path $wd -Recurse -Force -ErrorAction SilentlyContinue; $left=@(Get-ChildItem -Path $wd -ErrorAction SilentlyContinue).Count; Write-Output ('OAEV-TERMINALFIX cleanup residual artifacts: ' + $left)",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Safe-by-design adversary emulation of a ClickFix paste-and-run lure (T1204.004 User Execution: Malicious Copy and Paste / T1059.001 PowerShell). Inert: creates a shared staging folder under %TEMP%\\oaev-terminalfix, writes a benign greppable marker file clickfix-paste.txt containing OAEV-TERMINALFIX-CLICKFIX-PASTE and echoes the marker. No actual command is downloaded or executed, no network, no persistence, no state change beyond the marker file. Idempotent. The contract cleanup removes the marker file and the staging folder.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "761db1c0-ce3f-54f8-88e3-662ea8746af8",
+  "payload_name": "TerminalFix - Benign paste-and-run ClickFix simulation",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

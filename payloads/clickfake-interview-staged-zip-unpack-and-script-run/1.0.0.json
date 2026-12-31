@@ -1,0 +1,41 @@
+{
+  "command_content": "$ErrorActionPreference = 'SilentlyContinue'\n$ProgressPreference = 'SilentlyContinue'\n$base = Join-Path $env:TEMP 'oaev-clickfake'\n$unpacked = Join-Path $base 'unpacked'\n$zip = Join-Path $base 'driver-update.zip'\n$notes = Join-Path $base 'interview-notes.txt'\n$runMarker = Join-Path $base 'run-marker.txt'\n$js = Join-Path $unpacked 'driver-update.js'\n$stamp = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss')\n$sw = [string][char]47 + [string][char]47\n\nNew-Item -ItemType Directory -Path $base -Force | Out-Null\nif (Test-Path -LiteralPath $base) { Write-Output ('[+] step 1 working directory ready: ' + $base) } else { Write-Output '[!] step 1 working directory missing' }\n\nSet-Content -LiteralPath $notes -Value ('clickfake interview emulation marker ' + $stamp) -Encoding ASCII\nif (Test-Path -LiteralPath $notes) { Write-Output ('[+] step 2 marker file written: ' + $notes) } else { Write-Output '[!] step 2 marker file not written' }\n\nif (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue }\n$items = @(Get-ChildItem -LiteralPath $base -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq 'interview-notes.txt' })\nif ($items.Count -gt 0) { Compress-Archive -LiteralPath ($items | ForEach-Object { $_.FullName }) -DestinationPath $zip -Force -ErrorAction SilentlyContinue }\nif (Test-Path -LiteralPath $zip) { Write-Output ('[+] step 3 local archive created: ' + $zip) } else { Write-Output '[!] step 3 archive not created' }\n\nif (Test-Path -LiteralPath $unpacked) { Remove-Item -LiteralPath $unpacked -Recurse -Force -ErrorAction SilentlyContinue }\nif (Test-Path -LiteralPath $zip) { Expand-Archive -LiteralPath $zip -DestinationPath $unpacked -Force -ErrorAction SilentlyContinue }\nif (Test-Path -LiteralPath $unpacked) { Write-Output ('[+] step 4 archive expanded to: ' + $unpacked) } else { Write-Output '[!] step 4 archive not expanded' }\n\nif (Test-Path -LiteralPath $unpacked) {\n  $jsTarget = $runMarker.Replace('\\', '\\\\')\n  $jsLines = @('// emulation helper: appends one marker line to a local text file', 'var fso = new ActiveXObject(\"Scripting.FileSystemObject\");', ('var target = \"' + $jsTarget + '\";'), 'var f = fso.OpenTextFile(target, 8, true);', ('f.WriteLine(\"clickfake interview script marker ' + $stamp + '\");'), 'f.Close();')\n  Set-Content -LiteralPath $js -Value $jsLines -Encoding ASCII\n  if (Test-Path -LiteralPath $js) { Write-Output ('[+] step 5a script written: ' + $js) } else { Write-Output '[!] step 5a script not written' }\n  try {\n    $proc = Start-Process -FilePath 'wscript.exe' -ArgumentList @(($sw + 'B'), ($sw + 'NOLOGO'), ('\"' + $js + '\"')) -PassThru -WindowStyle Hidden -ErrorAction SilentlyContinue\n    if ($proc) { Wait-Process -Id $proc.Id -Timeout 30 -ErrorAction SilentlyContinue; Write-Output ('[+] step 5b script host launched, pid=' + $proc.Id) } else { Write-Output '[*] step 5b script host launch blocked or unavailable' }\n  } catch { Write-Output '[*] step 5b script host launch blocked by a control' }\n  if (Test-Path -LiteralPath $runMarker) { Write-Output ('[+] step 5c run marker present: ' + $runMarker) } else { Write-Output '[*] step 5c run marker absent (script host did not write)' }\n}\n\nWrite-Output '[+] step 6 emulation complete'\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1036.005",
+    "T1059.001",
+    "T1059.007"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$base = Join-Path $env:TEMP 'oaev-clickfake'\n$stale = @(Get-CimInstance -ClassName Win32_Process -Filter \"Name='wscript.exe'\" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*oaev-clickfake*' })\nforeach ($p in $stale) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }\nif (Test-Path -LiteralPath $base) { Remove-Item -LiteralPath $base -Recurse -Force -ErrorAction SilentlyContinue }\n$residual = 0\nif (Test-Path -LiteralPath $base) { $residual = (@(Get-ChildItem -LiteralPath $base -Recurse -Force -ErrorAction SilentlyContinue).Count + 1) }\nWrite-Output ('[*] residual artifacts: ' + $residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the host-side process lineage of a fake job-interview paste-and-run lure. A PowerShell session creates a working directory under %TEMP%, writes a plain text marker file, compresses it locally into an archive named after a common driver update, expands that archive with Expand-Archive, writes a small script file in the unpacked folder that appends one marker line to a local text file, and runs it with the Windows script host in batch mode with no banner so the child process appears in telemetry. The value measured is whether the powershell.exe to archive expansion to wscript.exe lineage out of a user temporary directory is blocked or alerted on. Re-runnable; the cleanup stops any script host process started from the working directory, removes that directory and reports the residual artefact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "716eb55c-3dfd-5676-af7a-88e831eb5601",
+  "payload_name": "ClickFake Interview - staged zip unpack and script run",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

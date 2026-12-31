@@ -1,0 +1,40 @@
+{
+  "command_content": "$ErrorActionPreference = 'Stop'\n$key = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU'\n$dir = Join-Path $env:TEMP 'oaev-clickfake'\n$marker = Join-Path $dir 'runmru-marker.txt'\n$data = 'cmd.exe /c echo clickfake-emulation-marker >> \"' + $marker + '\"\\1'\nif (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }\nNew-ItemProperty -Path $key -Name 'z' -Value $data -PropertyType String -Force | Out-Null\n$read = (Get-ItemProperty -Path $key -Name 'z').z\nWrite-Output ('[*] RunMRU key: ' + $key)\nWrite-Output ('[*] RunMRU value z = ' + $read)\nif ($read -eq $data) { Write-Output '[+] Run dialog history lure artefact present' } else { Write-Output '[-] Run dialog history lure artefact mismatch' }\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1059.001",
+    "T1204.004"
+  ],
+  "payload_cleanup_command": "$key = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\RunMRU'\n$dir = Join-Path $env:TEMP 'oaev-clickfake'\n$res = 0\nif (Test-Path -LiteralPath $key) { Remove-ItemProperty -LiteralPath $key -Name 'z' -Force -ErrorAction SilentlyContinue }\nRemove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue\nif (Test-Path -LiteralPath $key) { $p = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue; if ($p -and ($p.PSObject.Properties.Name -contains 'z')) { $res = $res + 1 } }\nif (Test-Path -LiteralPath $dir) { $res = $res + 1 }\nWrite-Output ('[*] residual artifacts: ' + $res)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the Run-dialog history artefact left by a paste-and-run lure: the user is told to press Win+R and paste a command, so the string lands in the RunMRU key. The step writes a single RunMRU value \"z\" whose data is a benign local echo into a marker file under the user TEMP directory, with the RunMRU \"\\1\" suffix, then reads the value back and prints it. No URL, no remote host, no downloader, no script interpreter chaining and nothing executed from the Run dialog: only the registry artefact is produced. Idempotent and re-runnable. Cleanup removes that single value and the marker directory, then prints the residual artefact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "0d13c811-f13a-568e-95a6-8210acfe6de5",
+  "payload_name": "ClickFake Interview - Win+R RunMRU lure artefact",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
