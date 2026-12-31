@@ -1,0 +1,27 @@
+{
+  "command_content": "for file_extension in *.key *.pem *.p12 *.pfx; do find / -xdev -name \"$file_extension\" -type f -print 2>/dev/null; done\n",
+  "command_executor": "sh",
+  "payload_attack_patterns": [
+    "T1552.004"
+  ],
+  "payload_description": "Searches one mounted filesystem from the root for files named *.key, *.pem, *.p12 and *.pfx and prints the path of every match to the step output. The traversal stays on the root filesystem and the command returns the paths only.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_external_id": "dec29a64-575f-5415-83b8-1369063b8758",
+  "payload_name": "Find TLS private key paths on Linux and macOS",
+  "payload_platforms": [
+    "Linux",
+    "MacOS"
+  ],
+  "payload_type": "Command"
+}
