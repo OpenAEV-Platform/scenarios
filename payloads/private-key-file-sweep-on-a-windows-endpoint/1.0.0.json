@@ -1,0 +1,26 @@
+{
+  "command_content": "dir c:\\*.key /b /s 2>nul | findstr /e /i \".key\" & echo PRIVATE_KEY_SWEEP=complete & exit /b 0\n",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1552.004"
+  ],
+  "payload_description": "Recursively lists every file whose name ends in .key on the C: drive and prints the path of each match to the step output, then prints a completion marker so a sweep that matches no file still returns a result.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_external_id": "ce4f2bf1-8b49-51a3-ad8b-292c3f7ba95e",
+  "payload_name": "Private key file sweep on a Windows endpoint",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
