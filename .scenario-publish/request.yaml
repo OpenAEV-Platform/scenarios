@@ -1,0 +1,27 @@
+mode: new
+external_id: 3f9c57ad-6b21-4e3c-9d84-1a7e2b60cf35
+domain: intrusion-sets
+slug: checkout-script-tampering-card-data-exfiltration
+issue: 649
+generated_by: "scenario-publish pipeline"
+threat:
+  intrusion_sets:
+    - QuickFetch
+  ttps:
+    - T1195.002
+    - T1059.007
+    - T1056.003
+    - T1480
+    - T1573.002
+    - T1041
+    - T1583.001
+    - T1583.006
+sources:
+  - url: "https://socradar.io/blog/digicert-breach-quickfetch-card-skimmer/"
+    tlp: "TLP:CLEAR"
+    title: "DigiCert Breach: QuickFetch Card Skimmer Found on Shopping Cart via OneLink"
+  - url: "https://sansec.io/research/quickfetch-supply-chain-attacks"
+    tlp: "TLP:CLEAR"
+    title: "QuickFetch supply chain attacks"
+executors:
+  - openaev
