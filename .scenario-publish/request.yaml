@@ -1,0 +1,28 @@
+mode: new
+external_id: 3f9c2b17-6d84-4a51-9e30-7c5a8d41b602
+domain: vulnerabilities
+slug: ui-tars-mcp-cve-2026-81735
+issue: 644
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-81735
+  ttps:
+    - T1190
+    - T1046
+sources:
+  - url: "https://www.vulncheck.com/advisories/ui-tars-desktop-agent-infra-mcp-servers-bind-every-interface-without-authentication-exposing-arbitrary-command-execution"
+    tlp: "TLP:CLEAR"
+    title: "VulnCheck advisory: UI-TARS Desktop @agent-infra MCP servers bind every interface without authentication, exposing arbitrary command execution"
+  - url: "https://pluto.security/blog/cvss-10-in-bytedance/"
+    tlp: "TLP:CLEAR"
+    title: "Pluto Security: CVSS 10 in ByteDance"
+  - url: "https://www.bleepingcomputer.com/news/security/hackers-exploit-critical-rce-flaw-in-bytedance-ai-agent/"
+    tlp: "TLP:CLEAR"
+    title: "BleepingComputer: Hackers exploit critical RCE flaw in ByteDance AI agent"
+  - url: "https://github.com/bytedance/UI-TARS-desktop/commit/c2ad42e3eb9b27830db41a3e6f51ca7179d9b168"
+    tlp: "TLP:CLEAR"
+    title: "bytedance/UI-TARS-desktop: upstream fix commit defaulting the listen host to the loopback address"
+targets:
+  - placeholder: mcp-http-server
+    description: "Replaces the manual target host.example.com of both injects. Provide the FQDN or IP, and the port, of an MCP HTTP server you are authorized to test; the @agent-infra packages listen on port 8080 by default."
