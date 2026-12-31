@@ -1,0 +1,41 @@
+{
+  "command_content": "set -u\nD=/tmp/checkout-vendor-emulation\nF=\"$D/vendor-settings.js\"\nR=\"$D/vendor-settings.js.orig\"\nif [ ! -d \"$D\" ]; then\n  echo \"[*] STATUS=ALREADY_REMOVED path=$D\"\n  echo \"[+] CLEANUP=DIRECTORY_REMOVED path=$D\"\n  exit 0\nfi\nif [ -f \"$R\" ]; then\n  cp -p \"$R\" \"$F\"\n  CUR=$(sha256sum \"$F\" | awk '{print $1}')\n  REF=$(sha256sum \"$R\" | awk '{print $1}')\n  echo \"[*] SHA256_RESTORED=$CUR\"\n  echo \"[*] SHA256_REFERENCE=$REF\"\n  if [ \"$CUR\" = \"$REF\" ]; then echo \"[+] STATUS=RESTORED file=$F\"; else echo \"[!] STATUS=MISMATCH file=$F\"; fi\nelse\n  echo \"[*] STATUS=NO_REFERENCE_FILE path=$R\"\nfi\nrm -rf /tmp/checkout-vendor-emulation\nif [ -d \"$D\" ]; then echo \"[!] CLEANUP=DIRECTORY_PRESENT path=$D\"; else echo \"[+] CLEANUP=DIRECTORY_REMOVED path=$D\"; fi\nexit 0",
+  "command_executor": "bash",
+  "payload_attack_patterns": [
+    "T1059",
+    "T1070.004"
+  ],
+  "payload_cleanup_command": "set -u\nD=/tmp/checkout-vendor-emulation\nrm -rf /tmp/checkout-vendor-emulation\nif [ -d \"$D\" ]; then echo \"[!] CLEANUP=DIRECTORY_PRESENT path=$D\"; else echo \"[+] CLEANUP=DIRECTORY_REMOVED path=$D\"; fi\nexit 0",
+  "payload_cleanup_executor": "bash",
+  "payload_description": "Restores /tmp/checkout-vendor-emulation/vendor-settings.js from its reference copy vendor-settings.js.orig, compares the sha256 of the restored file with the sha256 of the reference copy, prints RESTORED when the two checksums are equal and MISMATCH when they differ, then removes the directory /tmp/checkout-vendor-emulation entirely. The command prints ALREADY_REMOVED and succeeds when that directory is already gone.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "LOGGING"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "LOGGING": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "2298b809-dad4-5655-8d89-e8836741186d",
+  "payload_name": "Restoration of an altered checkout settings file",
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}

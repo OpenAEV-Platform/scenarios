@@ -1,0 +1,42 @@
+{
+  "command_content": "#!/bin/bash\n# Emulates a checkout page pulling a helper script from a third-party host.\nHOST=\"host.example.com\"\nURL=\"https://${HOST}/static/checkout-helper/v1/loader.js\"\nREFERER=\"https://${HOST}/cart/payment\"\nUA=\"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36\"\necho \"[+] REQUEST=GET url=${URL}\"\necho \"[+] REFERER=${REFERER}\"\nRESP=$(curl -sS -i -m 15 -A \"${UA}\" -H \"Referer: ${REFERER}\" -H \"Accept: application/javascript\" \"${URL}\" 2>&1)\nRC=$?\nif [ ${RC} -eq 0 ]; then\n  echo \"[+] STATUS=$(printf '%s' \"${RESP}\" | head -n 1 | tr -d '\\r')\"\n  echo \"[+] BODY_HEAD=$(printf '%s' \"${RESP}\" | tail -n +2 | head -c 200 | tr -d '\\r\\n')\"\nelse\n  echo \"[+] STATUS=NO_RESPONSE curl_exit=${RC}\"\n  echo \"[+] DETAIL=$(printf '%s' \"${RESP}\" | head -c 200 | tr -d '\\r\\n')\"\nfi\necho \"[+] REQUEST_COMPLETE=1\"\nexit 0",
+  "command_executor": "bash",
+  "payload_attack_patterns": [
+    "T1059"
+  ],
+  "payload_cleanup_command": "#!/bin/bash\necho \"[+] CLEANUP=DONE\"\nexit 0",
+  "payload_cleanup_executor": "bash",
+  "payload_description": "Sends one GET request for a checkout helper script path, https://host.example.com/static/checkout-helper/v1/loader.js, carrying a Referer header pointing at a cart payment page and a browser User-Agent, then prints the status line and the first bytes of the response. On a host serving such a loader the response body is the target-specific loader script; on another host the request returns that host's answer for an unknown path. Replace host.example.com in the command with a web host you are authorized to test.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "LOGGING"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "NDR",
+      "SIEM",
+      "XDR"
+    ],
+    "LOGGING": [
+      "EDR",
+      "NDR",
+      "SIEM",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "435cd9e6-79eb-5595-a44e-93a998e0c795",
+  "payload_name": "Checkout helper script requested from an outside host",
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}
