@@ -1,0 +1,41 @@
+mode: new
+external_id: 7b1d4c3a-9e52-4f08-ac61-2d7f8b5e0a94
+domain: vulnerabilities
+slug: halopsa-cve-2026-160777
+issue: 651
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-160777
+    - CVE-2026-160778
+  ttps:
+    - T1190
+executors:
+  - openaev
+targets:
+  - placeholder: halopsa-host
+    description: "The FQDN or IP address of the self-hosted HaloPSA instance you are authorized to assess; it replaces host.example.com in the command of both steps."
+  - placeholder: linux-endpoints
+    description: "The asset group of Linux endpoints running an OpenAEV agent that execute the two commands and reach that instance; it replaces the manual target host.example.com of each inject."
+sources:
+  - url: https://www.bleepingcomputer.com/news/security/halopsa-urges-self-hosted-users-to-go-offline-amid-zero-day-attacks/
+    tlp: "TLP:CLEAR"
+    title: "HaloPSA urges self-hosted users to go offline amid zero-day attacks"
+  - url: https://www.huntress.com/blog/halo2shell-halopsa
+    tlp: "TLP:CLEAR"
+    title: "Public Halo2Shell exploit gives unauthenticated attackers SYSTEM access on HaloPSA servers"
+  - url: https://www.vulncheck.com/advisories/halopsa-2.250.115-and-beta-2.264.9-unauthenticated-authentication-bypass-via-slack-import-in-api-tickets
+    tlp: "TLP:CLEAR"
+    title: "VulnCheck advisory: HaloPSA unauthenticated authentication bypass via Slack import in /api/Tickets (CVE-2026-160777)"
+  - url: https://www.vulncheck.com/advisories/halopsa-2.250.115-and-beta-2.264.9-missing-authorization-via-knowledge-base-article-vote-in-api-kbarticle-vote
+    tlp: "TLP:CLEAR"
+    title: "VulnCheck advisory: HaloPSA missing authorization via knowledge base article vote in /api/kbarticle/vote (CVE-2026-160778)"
+  - url: https://status.haloservicesolutions.com/pages/incident/63ef45da7ee94905308a1a4a/6b318584f2a4d403d2308306
+    tlp: "TLP:CLEAR"
+    title: "Halo Service Solutions status page incident notice"
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2026-160777
+    tlp: "TLP:CLEAR"
+    title: "NVD entry for CVE-2026-160777"
+  - url: https://nvd.nist.gov/vuln/detail/CVE-2026-160778
+    tlp: "TLP:CLEAR"
+    title: "NVD entry for CVE-2026-160778"
