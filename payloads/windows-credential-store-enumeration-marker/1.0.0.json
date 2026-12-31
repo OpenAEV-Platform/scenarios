@@ -1,0 +1,60 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'\n$ProgressPreference='SilentlyContinue'\n$m='OAEV-CREDSTORE-ENUM-T1555003'\nWrite-Output ('[*] '+$m+' credential store location enumeration')\n$paths=@((Join-Path $env:LOCALAPPDATA 'Microsoft\\Credentials'),(Join-Path $env:APPDATA 'Microsoft\\Credentials'),(Join-Path $env:LOCALAPPDATA 'Microsoft\\Vault'),(Join-Path $env:APPDATA 'Microsoft\\Protect'),(Join-Path $env:LOCALAPPDATA 'Google\\Chrome\\User Data\\Default\\Login Data'),(Join-Path $env:LOCALAPPDATA 'Microsoft\\Edge\\User Data\\Default\\Login Data'),(Join-Path $env:APPDATA 'Mozilla\\Firefox\\Profiles'))\n$present=0\nforeach($p in $paths){\n  if(Test-Path -LiteralPath $p){\n    $present=$present+1\n    $n=1\n    $it=Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue\n    if($it -and $it.PSIsContainer){ $n=@(Get-ChildItem -LiteralPath $p -Force -Recurse -File -ErrorAction SilentlyContinue).Count }\n    Write-Output ('CREDSTORE_PATH='+$p)\n    Write-Output ('[+] entry count='+$n+' at '+$p)\n  }\n}\n$vaults=0\n$vc=Join-Path $env:SystemRoot 'System32\\vaultcmd.exe'\nif(Test-Path -LiteralPath $vc){ try { $vaults=@(& $vc /list 2>$null | Select-String -Pattern 'Vault').Count } catch { Write-Output ('[!] '+$m+' vault container listing BLOCKED') } }\nWrite-Output ('[+] credential store locations present: '+$present)\nWrite-Output ('[+] vault containers registered: '+$vaults)\nWrite-Output ('[*] '+$m+' enumeration complete')\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1555.003"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'\n$residual=0\nWrite-Output '[*] cleanup done for the credential store enumeration step'\nWrite-Output ('[*] residual artifacts: '+$residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the credential-store reconnaissance step of a post-exploitation chain on a web server: the step enumerates which Windows and browser credential-store locations exist on the host, counts the entries each location holds and the vault containers registered for the user, and prints one marker line per location found, which it reports as findings. Values stay in place and the step reports presence and counts as its output. The cleanup prints the residual-artifact count. Emulates MITRE ATT&CK T1555.003 (Credentials from Web Browsers).",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "f14efad5-1937-55e5-b4c2-8acaba5aa684",
+  "payload_name": "Windows - Credential store enumeration marker",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "CREDSTORE_PATH=([^\\r\\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
