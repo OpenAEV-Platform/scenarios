@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference = 'SilentlyContinue'\n$stage = Join-Path $env:TEMP 'browser-collection-emulation'\n$removed = 0\ntry {\n  if (-not (Test-Path -LiteralPath $stage)) {\n    Write-Output \"ARTEFACT_REMOVAL=complete removed=0 residual artifacts: 0\"\n    exit 0\n  }\n  $items = @(Get-ChildItem -LiteralPath $stage -Recurse -Force | Sort-Object -Property FullName -Descending)\n  foreach ($i in $items) {\n    Write-Output (\"removing=\" + $i.FullName)\n    Remove-Item -LiteralPath $i.FullName -Force -Recurse\n    if (-not (Test-Path -LiteralPath $i.FullName)) { $removed = $removed + 1 }\n  }\n  Write-Output (\"removing=\" + $stage)\n  Remove-Item -LiteralPath $stage -Force -Recurse\n  if (-not (Test-Path -LiteralPath $stage)) { $removed = $removed + 1 }\n} catch {\n  Write-Output (\"status=step error \" + $_.Exception.Message)\n}\n$residual = 0\nif (Test-Path -LiteralPath $stage) { $residual = @(Get-ChildItem -LiteralPath $stage -Recurse -Force).Count + 1 }\nWrite-Output \"ARTEFACT_REMOVAL=complete removed=$removed residual artifacts: $residual\"\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1070.004"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$stage = Join-Path $env:TEMP 'browser-collection-emulation'\nif (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }\n$residual = 0\nif (Test-Path -LiteralPath $stage) { $residual = @(Get-ChildItem -LiteralPath $stage -Recurse -Force).Count + 1 }\nWrite-Output \"[*] residual artifacts: $residual\"\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the cleanup step an intruder runs after a collection stage: the removal of the files it left behind. The step is hard-scoped to the single staging folder %TEMP%\\browser-collection-emulation created by the collection steps. It enumerates the files and folders it contains, prints one removing= line per full path, removes each of them, removes the staging folder itself and ends with the marker ARTEFACT_REMOVAL=complete removed=N residual artifacts: N. When the staging folder is already gone the step reports removed=0 residual artifacts: 0, so it can run twice in a row. The file-removal activity on the staged artefacts is the signal a control is expected to raise. Cleanup re-asserts that the staging folder is gone and prints the residual-artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "92b26058-cc7b-5f02-8cde-e507532985f8",
+  "payload_name": "Collection Staging Artefact Removal (Windows)",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

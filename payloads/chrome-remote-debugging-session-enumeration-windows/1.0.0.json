@@ -1,0 +1,40 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'\n$stage = Join-Path $env:TEMP 'browser-collection-emulation'\nif(-not (Test-Path -LiteralPath $stage)){ New-Item -ItemType Directory -Force -Path $stage | Out-Null }\n$profileDir = Join-Path $stage 'debug-profile'\n$candidates = @()\nif($env:ProgramFiles){ $candidates += (Join-Path $env:ProgramFiles 'Google\\Chrome\\Application\\chrome.exe') }\nif(${env:ProgramFiles(x86)}){ $candidates += (Join-Path ${env:ProgramFiles(x86)} 'Google\\Chrome\\Application\\chrome.exe') }\nif($env:LOCALAPPDATA){ $candidates += (Join-Path $env:LOCALAPPDATA 'Google\\Chrome\\Application\\chrome.exe') }\n$browser = $null\nforeach($c in $candidates){ if(Test-Path -LiteralPath $c -PathType Leaf){ $browser = $c; break } }\nif(-not $browser){ Write-Output 'CHROME_REMOTE_DEBUG=chrome not present'; Write-Output 'CHROME_REMOTE_DEBUG=complete targets=0'; exit 0 }\n$portBusy = $false\ntry{ $probe = New-Object System.Net.Sockets.TcpClient; $iar = $probe.BeginConnect('127.0.0.1',9222,$null,$null); if($iar.AsyncWaitHandle.WaitOne(1000,$false) -and $probe.Connected){ $portBusy = $true }; $probe.Close() } catch { $portBusy = $false }\nif($portBusy){ Write-Output 'CHROME_REMOTE_DEBUG=port 9222 already in use, skipped'; Write-Output 'CHROME_REMOTE_DEBUG=complete targets=0'; exit 0 }\nif(Test-Path -LiteralPath $profileDir){ Remove-Item -LiteralPath $profileDir -Recurse -Force }\nNew-Item -ItemType Directory -Force -Path $profileDir | Out-Null\n$argList = @('--headless=new','--remote-debugging-address=127.0.0.1','--remote-debugging-port=9222',('--user-data-dir=' + $profileDir),'--no-first-run','--no-default-browser-check','about:blank')\n$proc = $null\ntry{ $proc = Start-Process -FilePath $browser -ArgumentList $argList -PassThru } catch { $proc = $null }\nif(-not $proc){ Write-Output 'CHROME_REMOTE_DEBUG=launch refused'; Remove-Item -LiteralPath $profileDir -Recurse -Force; Write-Output 'CHROME_REMOTE_DEBUG=complete targets=0'; exit 0 }\n$ready = $false\nfor($i=0; $i -lt 15; $i++){\n  Start-Sleep -Seconds 1\n  if($proc.HasExited){ break }\n  try{ $v = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:9222/json/version' -TimeoutSec 2; if($v.StatusCode -eq 200){ $ready = $true; break } } catch { }\n}\n$targetCount = 0\nif($ready -and -not $proc.HasExited){\n  try{\n    $resp = Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:9222/json/list' -TimeoutSec 5\n    $items = @($resp.Content | ConvertFrom-Json)\n    $targetCount = $items.Count\n    $types = (($items | ForEach-Object { $_.type } | Where-Object { $_ } | Sort-Object -Unique) -join ',')\n    Write-Output 'CHROME_REMOTE_DEBUG_ENDPOINT=127.0.0.1:9222 state=listening'\n    Write-Output ('CHROME_REMOTE_DEBUG_TARGET_TYPES=' + $types)\n  } catch { Write-Output 'CHROME_REMOTE_DEBUG_ENDPOINT=127.0.0.1:9222 state=listening query=failed' }\n} else { Write-Output 'CHROME_REMOTE_DEBUG_ENDPOINT=127.0.0.1:9222 state=no answer' }\nif(-not $proc.HasExited){ Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }\nfor($k=0; $k -lt 5; $k++){ Start-Sleep -Seconds 1; if(-not (Test-Path -LiteralPath $profileDir)){ break }; Remove-Item -LiteralPath $profileDir -Recurse -Force }\nWrite-Output ('CHROME_REMOTE_DEBUG=complete targets=' + $targetCount)\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1539",
+    "T1555.003"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'\n$stage = Join-Path $env:TEMP 'browser-collection-emulation'\n$profileDir = Join-Path $stage 'debug-profile'\n$mark = 'browser-collection-emulation\\debug-profile'\nforeach($p in @(Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($mark) })){ Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }\nStart-Sleep -Seconds 2\nfor($k=0; $k -lt 5; $k++){ if(-not (Test-Path -LiteralPath $profileDir)){ break }; Remove-Item -LiteralPath $profileDir -Recurse -Force; Start-Sleep -Seconds 1 }\n$residual = 0\nif(Test-Path -LiteralPath $profileDir){ $residual = $residual + 1 }\n$residual = $residual + @(Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($mark) }).Count\nif(Test-Path -LiteralPath $stage){ if(@(Get-ChildItem -LiteralPath $stage -Force).Count -eq 0){ Remove-Item -LiteralPath $stage -Force } }\nif(Test-Path -LiteralPath $stage){ if(@(Get-ChildItem -LiteralPath $stage -Force).Count -eq 0){ $residual = $residual + 1 } }\nWrite-Output ('residual artifacts: ' + $residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates adversary use of the Chrome DevTools remote-debugging interface to reach browser session material on a Windows endpoint. Creates the staging folder %TEMP%\\browser-collection-emulation with a throwaway profile directory inside it, checks that loopback port 9222 is free, then starts the installed chrome.exe headless against that throwaway profile with the remote-debugging listener bound to 127.0.0.1:9222 and the page about:blank. It waits up to 15 seconds for the DevTools version endpoint to answer, queries the target list over loopback and reports the number of DevTools targets and their distinct type values, then stops the process it started by its own process id and deletes the throwaway profile directory, ending with the line CHROME_REMOTE_DEBUG=complete targets=<n>. When the browser is not installed or the port is already bound, it records that state instead. The cleanup stops any browser process still running against the throwaway profile, removes that directory recursively, removes the staging folder once it is empty and prints the residual-artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "c3f1799a-365e-5e86-81aa-92df2ee248bb",
+  "payload_name": "Chrome Remote Debugging Session Enumeration - Windows",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

@@ -1,0 +1,60 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'\n$stage = Join-Path $env:TEMP 'browser-collection-emulation'\nif(-not (Test-Path -LiteralPath $stage)){ New-Item -ItemType Directory -Force -Path $stage | Out-Null }\n$report = Join-Path $stage 'credential-store-access.txt'\n$lines = New-Object System.Collections.Generic.List[string]\n$targets = New-Object System.Collections.Generic.List[string]\n$targets.Add((Join-Path $env:LOCALAPPDATA 'Google\\Chrome\\User Data\\Default\\Login Data'))\n$targets.Add((Join-Path $env:LOCALAPPDATA 'Microsoft\\Edge\\User Data\\Default\\Login Data'))\n$ffRoot = Join-Path $env:APPDATA 'Mozilla\\Firefox\\Profiles'\nif(Test-Path -LiteralPath $ffRoot){ foreach($p in @(Get-ChildItem -LiteralPath $ffRoot -Directory -Force)){ $targets.Add((Join-Path $p.FullName 'logins.json')); $targets.Add((Join-Path $p.FullName 'key4.db')) } }\n$n = 0\nforeach($t in $targets){\n  if(Test-Path -LiteralPath $t -PathType Leaf){\n    $size = (Get-Item -LiteralPath $t -Force).Length\n    $hex = 'unavailable'\n    $fs = $null\n    try{\n      $fs = [System.IO.File]::Open($t,[System.IO.FileMode]::Open,[System.IO.FileAccess]::Read,[System.IO.FileShare]::ReadWrite)\n      $buf = New-Object byte[] 16\n      $read = $fs.Read($buf,0,16)\n      if($read -gt 0){ $hex = (($buf[0..($read-1)] | ForEach-Object { $_.ToString('x2') }) -join '') }\n    } catch { $hex = 'unavailable' } finally { if($fs){ $fs.Close(); $fs.Dispose() } }\n    $n = $n + 1\n    $lines.Add('path=' + $t + ' size=' + $size + ' header=' + $hex)\n  } else {\n    $lines.Add('path=' + $t + ' status=not present')\n  }\n}\n$lines.Add('BROWSER_CREDENTIAL_STORE_ACCESS=complete files=' + $n)\nSet-Content -LiteralPath $report -Value $lines -Encoding ascii\n$lines | ForEach-Object { Write-Output $_ }\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1555.003"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'\n$stage = Join-Path $env:TEMP 'browser-collection-emulation'\n$report = Join-Path $stage 'credential-store-access.txt'\nif(Test-Path -LiteralPath $report){ Remove-Item -LiteralPath $report -Force }\n$residual = 0\nif(Test-Path -LiteralPath $report){ $residual = $residual + 1 }\nif(Test-Path -LiteralPath $stage){ if(@(Get-ChildItem -LiteralPath $stage -Force).Count -eq 0){ Remove-Item -LiteralPath $stage -Force } }\nif(Test-Path -LiteralPath $stage){ if(@(Get-ChildItem -LiteralPath $stage -Force).Count -eq 0){ $residual = $residual + 1 } }\nWrite-Output ('residual artifacts: ' + $residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates T1555.003 access to browser credential stores on a Windows endpoint. Creates the staging folder %TEMP%\\browser-collection-emulation, then for the Chrome and Edge \"Login Data\" databases and for every logins.json and key4.db under the Firefox profiles directory it opens a read handle, takes the first 16 bytes of file-format header, closes the handle and records one line per store holding the full path, the size in bytes and the hex of the header. The same lines go to the console and to credential-store-access.txt in the staging folder, followed by the summary line BROWSER_CREDENTIAL_STORE_ACCESS=complete files=<n>. A store that is absent is recorded as status=not present. The cleanup deletes credential-store-access.txt, deletes the staging folder once it is empty and prints the residual-artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "d8a3b243-9ecb-57a6-9573-939443bb9742",
+  "payload_name": "Browser Credential Store Access - Windows",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "path=([^\\r\\n]+) size=\\d+ header=",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
