@@ -1,0 +1,24 @@
+mode: new
+external_id: 9e3c7b14-2d58-4f6a-b0c7-5a1d84f3e6b2
+domain: techniques
+slug: teampcp-poisoned-build-tooling-credential-sweep-persistence
+issue: 660
+generated_by: "scenario-publish pipeline"
+threat:
+  ttps:
+    - T1552.001
+    - T1552.004
+    - T1543.002
+    - T1546.004
+    - T1036.005
+    - T1059
+    - T1059.006
+executors:
+  - openaev
+sources:
+  - url: "https://www.cloudsek.com/blog/the-scanner-was-the-weapon-36-months-of-precision-supply-chain-attacks-against-devsecops-infrastructure"
+    tlp: "TLP:CLEAR"
+    title: "CloudSEK - The Scanner Was the Weapon: 36 Months of Precision Supply Chain Attacks Against DevSecOps Infrastructure"
+  - url: "https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-github-action-cve-2025-30066"
+    tlp: "TLP:CLEAR"
+    title: "CISA - Supply Chain Compromise of Third-Party GitHub Action (CVE-2025-30066)"
