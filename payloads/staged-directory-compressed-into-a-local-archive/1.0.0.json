@@ -1,0 +1,64 @@
+{
+  "command_content": "$ErrorActionPreference = 'Stop'\n$dir = Join-Path $env:TEMP 'oaev-synkloader-staged-collection'\n$zip = Join-Path $env:TEMP 'oaev-synkloader-staged-collection.zip'\nWrite-Output ('STAGED_DIR=' + $dir)\nWrite-Output ('ARCHIVE=' + $zip)\ntry {\n  if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }\n  New-Item -ItemType Directory -Path $dir -Force | Out-Null\n  $n = 0\n  foreach ($f in @('collection-note-01.txt','collection-note-02.txt','collection-note-03.txt')) {\n    $p = Join-Path $dir $f\n    Set-Content -LiteralPath $p -Value ('sample staged text written by this emulation step - ' + $f) -Encoding ASCII -Force\n    if (Test-Path -LiteralPath $p) { $n = $n + 1 }\n  }\n  Write-Output ('STAGED_FILES=' + $n)\n  if ($n -eq 0) { Write-Output 'ARCHIVE_STATUS=BLOCKED stage=write'; exit 0 }\n} catch {\n  Write-Output 'STAGED_FILES=0'\n  Write-Output 'ARCHIVE_STATUS=BLOCKED stage=write'\n  exit 0\n}\ntry {\n  if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue }\n  $items = @(Get-ChildItem -LiteralPath $dir -File)\n  if ($items.Count -eq 0) { Write-Output 'ARCHIVE_STATUS=BLOCKED stage=enumerate'; exit 0 }\n  Compress-Archive -LiteralPath ($items | ForEach-Object { $_.FullName }) -DestinationPath $zip -Force\n  if (Test-Path -LiteralPath $zip) {\n    Write-Output ('ARCHIVE_BYTES=' + (Get-Item -LiteralPath $zip).Length)\n    Write-Output ('ARCHIVE_CREATED=' + $zip)\n    Write-Output 'ARCHIVE_STATUS=CREATED'\n  } else {\n    Write-Output 'ARCHIVE_STATUS=BLOCKED stage=archive'\n  }\n} catch {\n  Write-Output 'ARCHIVE_STATUS=BLOCKED stage=archive'\n}\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1560.001"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$dir = Join-Path $env:TEMP 'oaev-synkloader-staged-collection'\n$zip = Join-Path $env:TEMP 'oaev-synkloader-staged-collection.zip'\nif (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue }\nif (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }\n$residual = 0\nif (Test-Path -LiteralPath $zip) { $residual = $residual + 1 }\nif (Test-Path -LiteralPath $dir) { $residual = $residual + 1 }\nWrite-Output ('residual artifacts: ' + $residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Self-contained Windows emulation of Archive Collected Data (T1560.001): the step creates its own small staging directory under %TEMP% (three short plain-text files it writes itself, no user data), enumerates them with Get-ChildItem -LiteralPath and compresses the resolved full paths into a local .zip with Compress-Archive -LiteralPath. Takes no arguments: every path is built inside the command with Join-Path $env:TEMP. Prints greppable status lines (STAGED_DIR=, STAGED_FILES=, ARCHIVE=, ARCHIVE_CREATED=, ARCHIVE_BYTES=, ARCHIVE_STATUS=) and exits 0 on every branch, so a blocked write or a blocked archive is reported as ARCHIVE_STATUS=BLOCKED instead of failing the step. The cleanup removes the archive and the staging directory, re-tests both paths and prints the residual count.",
+  "payload_domains": [
+    {
+      "domain_color": "#9933CC",
+      "domain_name": "Data Exfiltration"
+    },
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "56e6aaee-91f0-5152-910f-c5e532ed4400",
+  "payload_name": "Staged directory compressed into a local archive",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "ARCHIVE_CREATED=([^\r\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

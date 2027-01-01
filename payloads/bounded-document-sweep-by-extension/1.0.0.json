@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference = 'SilentlyContinue'\n$root = $env:USERPROFILE\n$maxFiles = 200\n$maxSeconds = 60\n$maxDepth = 3\n$exts = @('.pst','.ost','.docx','.xlsx','.pdf','.bak','.sql','.dwg','.csv','.zip','.pptx','.accdb')\n$counts = @{}\nforeach ($e in $exts) { $counts[$e] = 0 }\n$sw = [System.Diagnostics.Stopwatch]::StartNew()\n$matched = 0\n$status = 'done'\nif (-not $root -or -not (Test-Path -LiteralPath $root)) {\n  foreach ($e in $exts) { Write-Output ('SWEEP_EXT ' + $e + ' count=0') }\n  Write-Output 'SWEEP_STATUS=done matched=0 elapsed_s=0'\n  exit 0\n}\n$dirs = New-Object System.Collections.ArrayList\n[void]$dirs.Add($root)\n$level = @($root)\nfor ($d = 1; $d -le $maxDepth; $d++) {\n  if ($sw.Elapsed.TotalSeconds -gt $maxSeconds) { $status = 'time_limit'; break }\n  $next = @()\n  foreach ($p in $level) {\n    if ($sw.Elapsed.TotalSeconds -gt $maxSeconds) { $status = 'time_limit'; break }\n    foreach ($s in @(Get-ChildItem -LiteralPath $p -Directory -Force -ErrorAction SilentlyContinue | Where-Object { -not $_.Attributes.ToString().Contains('ReparsePoint') })) {\n      $next += $s.FullName\n      [void]$dirs.Add($s.FullName)\n    }\n  }\n  if ($status -eq 'time_limit') { break }\n  $level = $next\n}\nforeach ($p in $dirs) {\n  if ($sw.Elapsed.TotalSeconds -gt $maxSeconds) { $status = 'time_limit'; break }\n  if ($matched -ge $maxFiles) { $status = 'file_limit'; break }\n  foreach ($f in @(Get-ChildItem -LiteralPath $p -File -Force -ErrorAction SilentlyContinue)) {\n    if ($matched -ge $maxFiles) { $status = 'file_limit'; break }\n    $ext = ([string]$f.Extension).ToLowerInvariant()\n    if ($counts.ContainsKey($ext)) {\n      $counts[$ext] = $counts[$ext] + 1\n      $matched = $matched + 1\n    }\n  }\n}\nforeach ($e in $exts) { Write-Output ('SWEEP_EXT ' + $e + ' count=' + $counts[$e]) }\nWrite-Output ('SWEEP_STATUS=' + $status + ' matched=' + $matched + ' elapsed_s=' + [int]$sw.Elapsed.TotalSeconds)\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1083"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\nWrite-Output 'residual artifacts: 0'\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the collection-oriented file discovery stage of an intrusion: a sweep of the user profile for the document, mail-archive, database-backup, accounting and CAD extensions a data-theft operation typically collects (.pst, .ost, .docx, .xlsx, .pdf, .bak, .sql, .dwg, .csv, .zip, .pptx, .accdb). The sweep walks the directory tree under the user profile with Get-ChildItem and is bounded three ways: it stays under the profile root, it descends at most three directory levels, and it stops after 200 matched files or 60 seconds, reporting which bound it hit. The output is one SWEEP_EXT count line per extension and a final SWEEP_STATUS line with the match total and the elapsed seconds. The step exits 0 when nothing matches, which is a valid result. The directory walk may appear in endpoint telemetry; the cleanup prints the residual artifact count and exits 0.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "4f62446b-3c40-580b-80c0-59b82f37f704",
+  "payload_name": "Bounded document sweep by extension",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
