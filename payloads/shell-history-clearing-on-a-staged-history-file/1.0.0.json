@@ -1,0 +1,39 @@
+{
+  "command_content": "LABDIR=/dev/shm\n[ -w \"$LABDIR\" ] || LABDIR=/tmp\nSTAGED=\"$LABDIR/.lab_shell_history\"\necho \"[*] staged history file clearing starting\"\necho \"[*] staged history file: $STAGED\"\nprintf '%s\\n' \"id\" \"uname -a\" \"ls -la /etc\" \"cat /etc/os-release\" \"ps aux\" \"df -h\" > \"$STAGED\" 2>/dev/null\nif [ ! -f \"$STAGED\" ]; then\n  echo \"[*] staged history file could not be created: $STAGED\"\n  echo \"[*] staged history file clearing complete\"\n  exit 0\nfi\nLINES=$(wc -l < \"$STAGED\" 2>/dev/null | tr -d ' ')\nBYTES=$(wc -c < \"$STAGED\" 2>/dev/null | tr -d ' ')\necho \"[*] staged history lines: $LINES\"\necho \"[*] staged history bytes: $BYTES\"\n: > \"$STAGED\" 2>/dev/null\nAFTER=$(wc -c < \"$STAGED\" 2>/dev/null | tr -d ' ')\necho \"[*] staged history bytes after truncation: $AFTER\"\nrm -f \"$STAGED\" 2>/dev/null\nif [ -e \"$STAGED\" ]; then\n  echo \"[*] staged history path present after removal: yes\"\nelse\n  echo \"[*] staged history path present after removal: no\"\nfi\necho \"[*] staged history file clearing complete\"\nexit 0",
+  "command_executor": "sh",
+  "payload_attack_patterns": [
+    "T1070.003"
+  ],
+  "payload_cleanup_command": "LABDIR=/dev/shm\n[ -w \"$LABDIR\" ] || LABDIR=/tmp\nSTAGED=\"$LABDIR/.lab_shell_history\"\necho \"[*] cleanup of the staged history file starting\"\nrm -f \"$STAGED\" 2>/dev/null\nRES=0\nif [ -e \"$STAGED\" ]; then RES=$((RES + 1)); fi\necho \"[*] residual artifacts: $RES\"\nexit 0",
+  "payload_cleanup_executor": "sh",
+  "payload_description": "Writes a staged history file named .lab_shell_history under /dev/shm, or under /tmp when /dev/shm is not writable, containing six command lines, prints its line count and its size in bytes, then clears it the way an intruder covering tracks does: truncates it to zero bytes, prints the size after truncation, removes it with rm -f and prints whether the staged path is still present. Emulates clearing of command history (T1070.003). The built-in cleanup removes .lab_shell_history from the directory it was written to, re-checks the path and prints the residual count. Prints result lines prefixed with [*] and returns exit code 0 on every path.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "2d8e1cad-00c1-557d-9026-10368e16b4da",
+  "payload_name": "Shell history clearing on a staged history file",
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}

@@ -1,0 +1,38 @@
+{
+  "command_content": "S=\"${TMPDIR:-/tmp}/.lab-rc-state\"\nM=\"# lab-persistence-marker 4f1c\"\n[ -n \"$HOME\" ] || HOME=\"${TMPDIR:-/tmp}\"\nCREATED=0\nAPPENDED=0\nif [ -w /etc/rc.local ]; then RC=/etc/rc.local\nelif [ ! -e /etc/rc.local ] && [ -w /etc ]; then RC=/etc/rc.local\nelse RC=\"$HOME/.lab-rc.local\"; fi\necho \"[*] stage=select rc_path=$RC\"\nif [ ! -e \"$RC\" ]; then\n  if printf '%s\\n' \"#!/bin/sh\" > \"$RC\" 2>/dev/null; then\n    CREATED=1\n    echo \"[*] rc_file_created=1 path=$RC\"\n  else\n    echo \"[*] status=BLOCKED stage=create_rc path=$RC\"\n    exit 0\n  fi\nfi\nif [ ! -w \"$RC\" ]; then echo \"[*] status=BLOCKED stage=write_rc path=$RC\"; exit 0; fi\nif grep -q -x -F \"$M\" \"$RC\" 2>/dev/null; then\n  echo \"[*] marker_present=1 path=$RC\"\nelse\n  if [ -s \"$RC\" ] && [ -n \"$(tail -c 1 \"$RC\" 2>/dev/null)\" ]; then\n    printf '\\n' >> \"$RC\" 2>/dev/null && echo \"[*] prior_file_terminator=added_newline_before_append\"\n  fi\n  if printf '%s\\n' \"$M\" >> \"$RC\" 2>/dev/null; then\n    APPENDED=1\n    echo \"[*] marker_appended=1 path=$RC\"\n  else\n    echo \"[*] status=BLOCKED stage=append path=$RC\"\n    exit 0\n  fi\nfi\nif printf 'RC=%s\\nCREATED=%s\\nAPPENDED=%s\\n' \"$RC\" \"$CREATED\" \"$APPENDED\" > \"$S\" 2>/dev/null; then\n  echo \"[*] state_file=$S\"\nelse\n  echo \"[*] state_write=FAILED path=$S\"\nfi\nC=$(grep -c -x -F \"$M\" \"$RC\" 2>/dev/null)\ncase \"$C\" in ''|*[!0-9]*) C=0;; esac\necho \"[*] marker_line_count=$C\"\necho \"[*] status=OK stage=complete\"\nexit 0",
+  "command_executor": "sh",
+  "payload_attack_patterns": [
+    "T1037.004"
+  ],
+  "payload_cleanup_command": "S=\"${TMPDIR:-/tmp}/.lab-rc-state\"\nM=\"# lab-persistence-marker 4f1c\"\n[ -n \"$HOME\" ] || HOME=\"${TMPDIR:-/tmp}\"\nRC=\"\"\nCREATED=0\nAPPENDED=1\nif [ -r \"$S\" ]; then\n  RC=$(sed -n 's/^RC=\\(.*\\)$/\\1/p' \"$S\" 2>/dev/null | head -n 1)\n  CREATED=$(sed -n 's/^CREATED=\\(.*\\)$/\\1/p' \"$S\" 2>/dev/null | head -n 1)\n  APPENDED=$(sed -n 's/^APPENDED=\\(.*\\)$/\\1/p' \"$S\" 2>/dev/null | head -n 1)\nfi\ncase \"$CREATED\" in ''|*[!0-9]*) CREATED=0;; esac\ncase \"$APPENDED\" in ''|*[!0-9]*) APPENDED=1;; esac\nif [ \"$CREATED\" = \"1\" ] && [ -n \"$RC\" ] && [ -f \"$RC\" ]; then\n  L=$(wc -l < \"$RC\" 2>/dev/null)\n  case \"$L\" in ''|*[!0-9]*) L=0;; esac\n  if [ \"$L\" -le 2 ]; then\n    rm -f \"$RC\" 2>/dev/null\n    echo \"[*] removed_rc_file=$RC\"\n  else\n    echo \"[*] rc_file_changed_since_create path=$RC action=line_removal\"\n  fi\nfi\nif [ \"$APPENDED\" = \"1\" ]; then\n  for F in \"$RC\" /etc/rc.local \"$HOME/.lab-rc.local\"; do\n    [ -n \"$F\" ] || continue\n    [ -f \"$F\" ] || continue\n    [ -w \"$F\" ] || continue\n    grep -q -x -F \"$M\" \"$F\" 2>/dev/null || continue\n    T=$(mktemp \"${TMPDIR:-/tmp}/.lab-rc.XXXXXX\" 2>/dev/null) || continue\n    grep -v -x -F \"$M\" \"$F\" > \"$T\" 2>/dev/null\n    B=$(wc -l < \"$F\" 2>/dev/null)\n    A=$(wc -l < \"$T\" 2>/dev/null)\n    case \"$B\" in ''|*[!0-9]*) B=0;; esac\n    case \"$A\" in ''|*[!0-9]*) A=0;; esac\n    if [ \"$A\" -lt \"$B\" ]; then\n      cat \"$T\" > \"$F\" 2>/dev/null && echo \"[*] marker_removed_from=$F\"\n    else\n      echo \"[*] status=BLOCKED stage=restore_verify path=$F\"\n    fi\n    rm -f \"$T\" 2>/dev/null\n  done\nelse\n  echo \"[*] marker_pre_existing=1 action=left_in_place\"\nfi\nR=0\nfor F in \"$RC\" /etc/rc.local \"$HOME/.lab-rc.local\"; do\n  [ -n \"$F\" ] || continue\n  [ -f \"$F\" ] || continue\n  if grep -q -x -F \"$M\" \"$F\" 2>/dev/null; then R=$((R+1)); fi\ndone\nif [ -e \"$S\" ]; then rm -f \"$S\" 2>/dev/null; fi\nif [ -e \"$S\" ]; then R=$((R+1)); fi\necho \"[*] residual artifacts: $R\"\nexit 0",
+  "payload_cleanup_executor": "sh",
+  "payload_description": "Emulates boot-script persistence (ATT&CK T1037.004, RC Scripts) by adding one marker line to a system or user rc startup script. Selects the target at runtime: /etc/rc.local when that file or /etc accepts writes, otherwise $HOME/.lab-rc.local. When the rc file is absent the script creates it with a \"#!/bin/sh\" first line and records that it created it. The appended line is exactly \"# lab-persistence-marker 4f1c\", written as a shell comment. Before appending to a pre-existing file the script proves the file ends with a newline (tail -c 1) and adds one first, so the exact-match removal in the cleanup can undo the write. The run is idempotent: an identical line already present is detected with grep -q -x -F and the script appends nothing. The chosen path, a created flag and an appended flag are recorded in ${TMPDIR:-/tmp}/.lab-rc-state. Every stage prints a \"[*]\" status line; when no write is possible the script prints \"[*] status=BLOCKED stage=<stage>\". The cleanup reverses the change: it deletes the rc file when this payload created it and it still holds only the lines written, otherwise it filters out the exact marker line (grep -v -x -F into a mktemp file, verified line count, written back with cat so the original inode and mode are kept), deletes the state file, re-checks both candidate rc paths and prints the residual artifact count. The script exits 0 on every path.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR"
+    ]
+  },
+  "payload_external_id": "0f96c701-02ba-53a2-836e-1d19cd74e441",
+  "payload_name": "Boot script persistence marker in an rc startup script",
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}
