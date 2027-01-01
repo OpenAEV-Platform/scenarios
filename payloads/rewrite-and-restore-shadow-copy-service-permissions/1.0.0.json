@@ -1,0 +1,28 @@
+{
+  "command_content": "$ErrorActionPreference = 'Continue'\n$svc = 'VSS'\n$stateFile = Join-Path $env:TEMP 'shadow-service-descriptor-state.txt'\n$orig = ''\nforeach ($l in (& sc.exe sdshow $svc 2>&1)) { $s = ([string]$l).Trim(); if ($s -like 'D:*') { $orig = $s } }\nWrite-Output ('[*] service: ' + $svc)\nif (-not $orig) { Write-Output '[!] current security descriptor could not be read: no change made'; exit 0 }\nWrite-Output ('[*] original security descriptor: ' + $orig)\nSet-Content -LiteralPath $stateFile -Value $orig -Encoding ASCII -ErrorAction SilentlyContinue\n$recorded = $false\nif (Test-Path -LiteralPath $stateFile) { $b = @(Get-Content -LiteralPath $stateFile -ErrorAction SilentlyContinue); if ($b.Count -gt 0 -and ([string]$b[0]) -eq $orig) { $recorded = $true } }\nif (-not $recorded) { Write-Output '[!] original security descriptor could not be recorded: no change made'; exit 0 }\n$permissive = 'D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)(A;;GA;;;WD)'\ntry { & sc.exe sdset $svc $permissive 2>&1 | Out-Null } catch { }\n$after = ''\nforeach ($l in (& sc.exe sdshow $svc 2>&1)) { $s = ([string]$l).Trim(); if ($s -like 'D:*') { $after = $s } }\nif ($after -eq $permissive) { Write-Output '[+] security descriptor rewritten: full control granted to every account' } else { Write-Output ('[*] security descriptor not changed, current: ' + $after + '; elevation may be required or the change was blocked') }\nfor ($i = 0; $i -lt 3; $i++) {\n  if ($after -eq $orig) { break }\n  try { & sc.exe sdset $svc $orig 2>&1 | Out-Null } catch { }\n  Start-Sleep -Milliseconds 300\n  $after = ''\n  foreach ($l in (& sc.exe sdshow $svc 2>&1)) { $s = ([string]$l).Trim(); if ($s -like 'D:*') { $after = $s } }\n}\nif (Test-Path -LiteralPath $stateFile) { Remove-Item -LiteralPath $stateFile -Force -ErrorAction SilentlyContinue }\nWrite-Output ('[*] final security descriptor: ' + $after)\nif ($after -eq $orig) { Write-Output '[*] restored=yes'; Write-Output '[*] residual artifacts: 0'; exit 0 }\nWrite-Output '[!] restored=no: the original security descriptor could not be re-applied'\nexit 3",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1490"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$svc = 'VSS'\n$stateFile = Join-Path $env:TEMP 'shadow-service-descriptor-state.txt'\n$target = ''\nif (Test-Path -LiteralPath $stateFile) { $b = @(Get-Content -LiteralPath $stateFile -ErrorAction SilentlyContinue); if ($b.Count -gt 0 -and ([string]$b[0]) -like 'D:*') { $target = ([string]$b[0]).Trim() } }\n$current = ''\nforeach ($l in (& sc.exe sdshow $svc 2>&1)) { $s = ([string]$l).Trim(); if ($s -like 'D:*') { $current = $s } }\nif ($target -and $current -and ($current -ne $target)) { try { & sc.exe sdset $svc $target 2>&1 | Out-Null } catch { } }\n$current = ''\nforeach ($l in (& sc.exe sdshow $svc 2>&1)) { $s = ([string]$l).Trim(); if ($s -like 'D:*') { $current = $s } }\nif (Test-Path -LiteralPath $stateFile) { Remove-Item -LiteralPath $stateFile -Force -ErrorAction SilentlyContinue }\n$res = 0\nif ($target -and $current -and ($current -ne $target)) { $res = $res + 1 }\nif (Test-Path -LiteralPath $stateFile) { $res = $res + 1 }\nWrite-Output ('[*] shadow copy service descriptor cleanup complete, residual artifacts: ' + $res)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Recovery-surface tampering emulation (ATT&CK T1490). Reads and records the current security descriptor of the service that manages volume snapshots, then rewrites it with a permissive descriptor that grants full control to every account, and re-applies the recorded original inside the same step, retrying up to three times and asserting that the final descriptor equals the original. The permissive descriptor adds access entries only. The original descriptor is held in a state file in the temporary directory while the step runs and that file is removed before the step ends. The step exits 0 once the original descriptor is back in place, whether it was rewritten or the change was blocked by a control, and exits 3 when the original could not be re-applied. The cleanup re-applies the recorded descriptor if one is still on disk, removes the state file and reports the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_external_id": "c5957cec-fa0e-5b1d-8c72-4f8cd27fbe26",
+  "payload_name": "Rewrite and restore shadow copy service permissions",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

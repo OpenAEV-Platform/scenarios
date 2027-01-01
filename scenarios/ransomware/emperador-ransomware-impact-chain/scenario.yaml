@@ -1,0 +1,71 @@
+schema_version: 1
+external_id: 7c1e4a93-5d28-4f6b-9a03-2b8e6d1f4c57
+version: 1.0.0
+status: VERIFIED
+name: Ransomware Impact Chain - Recovery Surface and Bounded Decoy Encryption (Windows)
+description: |-
+  Replays the post-compromise impact chain of a ransomware-as-a-service operation active since August 2026 with more than 70 claimed victims, including European luxury goods and food manufacturers in December 2026. Public research describes Rust builds for Windows and Linux that encrypt files and attack backups. The initial access vector is undisclosed, so the chain starts on an endpoint already under the operators' control.
+
+  Four steps run on the endpoint, each requiring administrative rights.
+
+  1. Records the setting of the Windows audit subcategory Detailed Tracking / Process Creation in a file under the temporary directory, then turns that subcategory off with auditpol; the cleanup re-applies the recorded setting and removes the file.
+
+  2. Records the security descriptor of the service managing volume snapshots, rewrites it with a permissive descriptor granting full control to every account, then re-applies the recorded original and removes the state file.
+
+  3. Enumerates the volume snapshots present with their identifier, volume and creation time, and reports the state and startup mode of the service managing them.
+
+  4. Creates impact-decoy-t1486 under the temporary directory with five decoy text files and a marker file, transforms those five with a reversible XOR whose key is generated at run time and stored beside them, then reverses the transform and removes the folder; the cleanup repeats that reversal and removal.
+
+  Techniques: audit impairment (T1562.002 style), T1490, T1486.
+
+  Target: an asset group of Windows endpoints with administrative rights.
+severity: critical
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  intrusion_sets:
+  - Emperador
+  ttps:
+  - T1562.001
+  - T1490
+  - T1486
+sources:
+- url: https://therecord.media/italy-fashion-ransomware-cyberattacks
+  tlp: TLP:CLEAR
+  title: Italian luxury fashion houses investigating suspected ransomware attacks (The Record)
+- url: https://www.security.com/threat-intelligence/emperador-ransomware-pivots-affiliate
+  tlp: TLP:CLEAR
+  title: Emperador ransomware pivots to affiliate model (Symantec / security.com research)
+- url: https://www.reuters.com/world/italys-brunello-cucinelli-investigates-reports-hacker-attack-2026-12-16/
+  tlp: TLP:CLEAR
+  title: Italy's Brunello Cucinelli investigates reports of hacker attack (Reuters)
+- url: https://investor.brunellocucinelli.com/yep-content/media/Cyber_security_incident_no_impact_on_business_operations.pdf
+  tlp: TLP:CLEAR
+  title: Brunello Cucinelli - cyber security incident, company statement (PDF)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 07b979e9-70f8-5db4-8f5e-b0474b2b3af9
+  version: 1.0.0
+  sha256: 0bac718712767d5f9262ffdcc4aa74e109a2d9b1394ae8e19f3743fdf8ff99de
+- id: 4740b39c-c7e7-54a0-a34e-9539d637ec1b
+  version: 1.0.0
+  sha256: 21d87dbc3e67ab3b9fcbd4fc30747629162f4d2ff174691f48ac71a1f8df293f
+- id: 4c64b5a9-8754-5048-bd0f-40b724f06b88
+  version: 1.0.0
+  sha256: 9b9e72804344fc7d6c44b1c933ae2429d26a3789f2fbfe47edeaa77bc132c3cf
+- id: c5957cec-fa0e-5b1d-8c72-4f8cd27fbe26
+  version: 1.0.0
+  sha256: 0b9984cbf9ccb48a538159dd50fca33e746fb78bbcc58d1ae862b8f51ff44292
+targets:
+- placeholder: windows-endpoints
+  description: 'The Windows endpoints the chain runs on: provide an asset group of your own hosts, each running an OpenAEV execution agent with administrative rights, which auditpol and sc.exe sdset require.'
+generated_by: scenario-publish pipeline

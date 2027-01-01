@@ -1,0 +1,26 @@
+{
+  "command_content": "$ErrorActionPreference = 'Continue'\n$snaps = @(Get-CimInstance -ClassName Win32_ShadowCopy -ErrorAction SilentlyContinue)\nWrite-Output ('[*] volume snapshots present: ' + $snaps.Count)\nforeach ($s in $snaps) { Write-Output ('[*] snapshot id=' + $s.ID + ' volume=' + $s.VolumeName + ' created=' + $s.InstallDate) }\n$svc = Get-CimInstance -ClassName Win32_Service -Filter \"Name='VSS'\" -ErrorAction SilentlyContinue\nif ($svc) { Write-Output ('[*] volume snapshot service state=' + $svc.State + ' start_mode=' + $svc.StartMode) } else { Write-Output '[*] volume snapshot service not present on this host' }\nWrite-Output '[*] recovery surface inventory complete'\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1490"
+  ],
+  "payload_description": "Recovery-surface reconnaissance for the impact chain (ATT&CK T1490). Enumerates the volume snapshots present on the host through the operating system's own management interface and prints each snapshot identifier, its volume and its creation time, then reports the state and startup mode of the service that manages them. The step prints a count line and exits 0 whether snapshots are present or not: an empty inventory is a valid result. The detection signal is the enumeration of the recovery surface together with the query of the service that controls it, which operators perform before an encryption stage.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_external_id": "07b979e9-70f8-5db4-8f5e-b0474b2b3af9",
+  "payload_name": "Volume snapshot inventory and recovery service state",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
