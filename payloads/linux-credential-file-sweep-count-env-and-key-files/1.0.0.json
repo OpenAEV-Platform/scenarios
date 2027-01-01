@@ -1,0 +1,64 @@
+{
+  "command_content": "set -u; ROOT=\"${HOME:-/tmp}\"; [ -d \"$ROOT\" ] || ROOT=\"/tmp\"; RECEIPT=\"/tmp/oaev-credfile-sweep-count.txt\"; ENVC=$(find \"$ROOT\" -maxdepth 3 -type f \\( -name '.env' -o -name '*.env' -o -name '.env.*' -o -name 'credentials' \\) -print 2>/dev/null | wc -l | tr -d ' '); KEYC=$(find \"$ROOT\" -maxdepth 3 -type f \\( -name 'id_rsa' -o -name 'id_dsa' -o -name 'id_ecdsa' -o -name 'id_ed25519' -o -name '*.pem' -o -name '*.key' -o -name '*.p12' -o -name '*.pfx' \\) -print 2>/dev/null | wc -l | tr -d ' '); case \"$ENVC\" in ''|*[!0-9]*) ENVC=0;; esac; case \"$KEYC\" in ''|*[!0-9]*) KEYC=0;; esac; umask 077; { echo \"scan_root=$ROOT\"; echo \"env_files=$ENVC\"; echo \"private_key_files=$KEYC\"; } > \"$RECEIPT\" 2>/dev/null || true; echo \"[*] Credential-file sweep (T1083): file names counted only, no file content read, no network access\"; echo \"scan_root=$ROOT\"; echo \"env_files=$ENVC\"; echo \"private_key_files=$KEYC\"; echo \"SWEEP_SUMMARY env_files=$ENVC private_key_files=$KEYC\"; echo \"[+] sweep_complete=1\"; exit 0",
+  "command_executor": "bash",
+  "payload_attack_patterns": [
+    "T1005",
+    "T1083",
+    "T1552.001",
+    "T1552.004"
+  ],
+  "payload_cleanup_command": "rm -f /tmp/oaev-credfile-sweep-count.txt 2>/dev/null; echo \"[*] Cleanup: sweep count receipt removed (safe to run again)\"; exit 0",
+  "payload_cleanup_executor": "bash",
+  "payload_description": "Emulates the credential-discovery step of an automated intrusion pipeline on a self-hosted Linux build or DevOps host: the operator enumerates application environment files and private-key files to size up the secrets available on the machine. Maps to MITRE ATT&CK T1083 (File and Directory Discovery) and the credential-collection intent it feeds (T1005, Data from Local System); the behaviour also covers Unsecured Credentials in Files and Private Keys.\n\nThe emulation is count-only and bounded. It enumerates FILE NAMES only, three directory levels deep under the invoking user's home directory (falling back to /tmp when no home exists), and prints two counts plus a single summary line. It never opens, prints, copies, hashes, transmits or otherwise uses the content of any file, credential or key; it does no network access of any kind, no privilege escalation, no persistence and no container or service interaction. The only artefact is one clearly named count receipt under /tmp, which the cleanup command removes and which is safe to remove twice. The action always prints its counts and exits 0, including when nothing is found.\n\nDetection value: the telemetry should surface a short-lived shell running a broad find over user directories matching environment-file and private-key name patterns - the signature of a bulk secret-hunting sweep - and correlate it with the preceding access to the host.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "LOGGING"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "LOGGING": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "26df2b25-7bad-5584-bc3f-67542d846abb",
+  "payload_name": "Linux credential-file sweep: count env and key files",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "text",
+          "contract_output_element_name": "Text",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "text",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "SWEEP_SUMMARY ([^\r\n]+)",
+          "contract_output_element_type": "text"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}
