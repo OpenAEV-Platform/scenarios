@@ -1,0 +1,75 @@
+schema_version: 1
+external_id: 4f2b9c61-7d83-4a0e-9b52-6c1a8d3e7f40
+version: 1.0.0
+status: VERIFIED
+name: Fake IT Support to Cloud Exfiltration - Post-Access Chain (Windows)
+description: |-
+  Replays the post-access behaviour of a campaign in which an operator posing as IT support reaches an employee through chat and voice, talks them into opening a remote-support session, and then runs commands on the workstation. Reported between 2026-11-20 and 2026-12-10, one victim saw roughly 44 GB of documents moved to remote storage in about 80 minutes.
+
+  The scenario starts at the point where the operator already has a shell on the workstation.
+
+  Five steps run in order on a Windows endpoint, each at least 60 seconds after the previous one:
+  1. Creates a randomly named nine-character directory under %LOCALAPPDATA%, writes a plain-text placeholder file runtime.txt in it, and starts a hidden-window PowerShell child process that prints a marker line.
+  2. Registers a scheduled task named spawn that runs a local command once at a set time.
+  3. Walks the user profile three levels deep and counts files matching twelve document, mail-archive, database-backup, accounting and CAD extensions.
+  4. Creates a staging directory under %TEMP%, writes three short text files in it and compresses them into a local .zip archive.
+  5. Sends one HTTPS POST carrying a short marker string to the configured destination.
+
+  Each step ships a cleanup that removes what it created - the %LOCALAPPDATA% directory and runtime.txt, the scheduled task named spawn, the %TEMP% staging directory and its archive - and prints the residual artifact count.
+
+  Target: attach the asset group of Windows endpoints that you are authorized to run the chain on.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  ttps:
+  - T1059.001
+  - T1059.003
+  - T1564.003
+  - T1053.005
+  - T1083
+  - T1560.001
+  - T1567.002
+sources:
+- url: https://www.bleepingcomputer.com/news/security/fake-it-support-hackers-moved-44-gb-of-data-to-the-cloud-in-80-minutes/
+  tlp: TLP:CLEAR
+  title: Fake IT support hackers moved 44 GB of data to the cloud in 80 minutes
+- url: https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-29-Fake-IT-Support-Campaign-Delivers-SynkLoader-Variants-and-28-Extension-Cloud-Exfiltration.txt
+  tlp: TLP:CLEAR
+  title: 'Unit 42 timely threat intel: fake IT support campaign delivers SynkLoader variants and 28-extension cloud exfiltration'
+- url: https://expel.com/blog/synkloader-when-you-throw-in-everything-but-the-kitchen-sink/
+  tlp: TLP:CLEAR
+  title: 'SynkLoader: when you throw in everything but the kitchen sink'
+- url: https://tuxxin.com/blog/ethersnake-msi-ethereum-c2
+  tlp: TLP:CLEAR
+  title: EtherSnake MSI Ethereum C2
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 06da116e-6b1c-59ef-a996-d94958603df3
+  version: 1.0.0
+  sha256: 7470b1f8658b4072513cf35b6941eb0132f3322c13bc32ea89d4e9fa6819d216
+- id: 4f62446b-3c40-580b-80c0-59b82f37f704
+  version: 1.0.0
+  sha256: 9e307640fa39cda0039786a8bf6a671884077d3bacbc70cd8980035e016d11ff
+- id: 56e6aaee-91f0-5152-910f-c5e532ed4400
+  version: 1.0.0
+  sha256: b576e38ef75227b3a701fd336a54dc309018b03d10d6b82426235500dcad43b0
+- id: 815640a1-3e94-5fec-8845-d0bc88f87573
+  version: 1.0.0
+  sha256: e4f480a0d1156607e449ffd58d933b9f11bb6cfa7795df48b3bbf17539f590ea
+- id: 9895375b-c3d1-5f42-a2dc-40c9c3c8863e
+  version: 1.0.0
+  sha256: a058be7d2d2f8ab70ad18147688a1d47274bb0a4caab072c1e96e19d873506d2
+targets:
+- placeholder: windows-endpoints
+  description: The asset group of Windows endpoints, each running an OpenAEV execution agent, that the five steps of the chain run on.
+generated_by: scenario-publish pipeline

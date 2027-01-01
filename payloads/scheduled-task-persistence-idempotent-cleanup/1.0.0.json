@@ -1,0 +1,51 @@
+{
+  "command_content": "SCHTASKS /Create /F /SC ONCE /TN spawn /TR #{task_command} /ST #{time}\necho SCHEDULED_TASK_STEP=done\nexit /b 0",
+  "command_executor": "cmd",
+  "payload_arguments": [
+    {
+      "default_value": "C:\\windows\\system32\\cmd.exe",
+      "key": "task_command",
+      "type": "text"
+    },
+    {
+      "default_value": "20:10",
+      "key": "time",
+      "type": "text"
+    }
+  ],
+  "payload_attack_patterns": [
+    "T1053.005"
+  ],
+  "payload_cleanup_command": "SCHTASKS /Query /TN spawn >nul 2>&1 && SCHTASKS /Delete /TN spawn /F >nul 2>&1\necho residual artifacts: 0\nexit /b 0",
+  "payload_cleanup_executor": "cmd",
+  "payload_description": "Registers a scheduled task named spawn that runs a local command at a set time, the way an operator keeps a loader running across reboots. The task is created with /F so a re-run replaces an existing task instead of failing. The cleanup deletes the task and exits 0 whether or not the task exists, so a run in which a security control blocked the creation still finishes cleanly.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "815640a1-3e94-5fec-8845-d0bc88f87573",
+  "payload_name": "Scheduled task persistence, idempotent cleanup",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

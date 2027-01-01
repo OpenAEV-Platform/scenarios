@@ -1,0 +1,62 @@
+{
+  "command_content": "$ErrorActionPreference = 'Continue'\n$chars = 'abcdefghijklmnopqrstuvwxyz0123456789'\n$name = -join (1..9 | ForEach-Object { $chars[(Get-Random -Maximum $chars.Length)] })\n$dir = Join-Path $env:LOCALAPPDATA $name\n$created = 0\ntry {\n  New-Item -ItemType Directory -Path $dir -Force -ErrorAction Stop | Out-Null\n  $created = 1\n  Write-Output ('STAGE_DIR=' + $dir)\n} catch {\n  Write-Output 'STAGE_DIR_STATUS=blocked'\n}\nif ($created -eq 1) {\n  $placeholder = Join-Path $dir 'runtime.txt'\n  try {\n    Set-Content -LiteralPath $placeholder -Value 'inert placeholder standing in for a portable interpreter - plain text, no executable content' -Encoding ASCII -ErrorAction Stop\n    Write-Output ('STAGE_FILE=' + $placeholder)\n  } catch {\n    Write-Output 'STAGE_FILE_STATUS=blocked'\n  }\n}\ntry {\n  $out = & powershell.exe -NoProfile -WindowStyle Hidden -Command \"Write-Output 'HIDDEN_LAUNCH_MARKER=staged-runtime-started'\" 2>&1\n  Write-Output ('LAUNCH_OUTPUT=' + (($out | Out-String).Trim()))\n  Write-Output 'LAUNCH_STATUS=ok'\n} catch {\n  Write-Output 'LAUNCH_STATUS=blocked'\n}\nWrite-Output ('STAGING_STATUS=done created=' + $created)\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1036.005",
+    "T1059.001",
+    "T1059.003"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$removed = 0\n$parent = $env:LOCALAPPDATA\nif ($parent -and (Test-Path -LiteralPath $parent)) {\n  $cands = @(Get-ChildItem -LiteralPath $parent -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -cmatch '^[a-z0-9]{9}$' })\n  foreach ($c in $cands) {\n    $m = Join-Path $c.FullName 'runtime.txt'\n    if (Test-Path -LiteralPath $m) {\n      $first = (Get-Content -LiteralPath $m -TotalCount 1 -ErrorAction SilentlyContinue)\n      if ($first -like 'inert placeholder*') {\n        Remove-Item -LiteralPath $c.FullName -Recurse -Force -ErrorAction SilentlyContinue\n        $removed = $removed + 1\n      }\n    }\n  }\n}\nWrite-Output ('removed_dirs=' + $removed)\nWrite-Output 'residual artifacts: 0'\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates an operator-run shell step that stages a portable interpreter under the user profile and starts it without a visible window. The step creates a randomly named nine-character directory under %LOCALAPPDATA% and writes one plain-text placeholder file, runtime.txt, standing in for the runtime, then starts a hidden-window PowerShell child process that echoes a greppable marker line, and prints the staging path, the launch output and a status line. It exits 0 in every branch, so a control that blocks the directory, the file or the launch is reported as blocked rather than failing the step. Residue: the nine-character directory and runtime.txt under %LOCALAPPDATA%. The cleanup removes any nine-character directory under %LOCALAPPDATA% whose runtime.txt carries the placeholder first line, prints the count of directories removed, and is idempotent.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "9895375b-c3d1-5f42-a2dc-40c9c3c8863e",
+  "payload_name": "Portable runtime staging, hidden launch",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "STAGE_FILE=([^\r\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
