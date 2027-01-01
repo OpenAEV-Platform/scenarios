@@ -1,0 +1,27 @@
+mode: new
+external_id: 4f1c8a7d-6e25-4b93-9d0a-71c5e8b34f62
+domain: techniques
+slug: portuguese-fake-update-staged-installer-chain
+issue: 655
+generated_by: "scenario-publish pipeline"
+threat:
+  ttps:
+    - T1059.001
+    - T1059.007
+    - T1027.013
+    - T1036.005
+    - T1053.005
+    - T1070.004
+    - T1082
+    - T1218.007
+    - T1547.001
+    - T1574.001
+sources:
+  - url: https://feeds.fortinet.com/~/978196715/0/fortinet/blog/threat-research~Portuguese-PopUp-Campaign-Uses-Browser-Extensions-to-Steal-Financial-Data
+    tlp: "TLP:CLEAR"
+    title: "Portuguese Pop-Up Campaign Uses Browser Extensions to Steal Financial Data (FortiGuard Labs)"
+targets:
+  - placeholder: windows-endpoints
+    description: "The asset group of authorized Windows endpoints running an OpenAEV execution agent, in place of the manual target host.example.com of the injects."
+executors:
+  - openaev
