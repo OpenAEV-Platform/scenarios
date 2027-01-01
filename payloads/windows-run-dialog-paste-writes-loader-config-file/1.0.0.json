@@ -1,0 +1,61 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $marker = 'AEV-CLICKFIX-' + ([guid]::NewGuid().ToString('N').Substring(0,12)).ToUpper(); $cfg = Join-Path $env:TEMP 'aev-clickfix-config.txt'; $lines = @('stage=verification-overlay-paste', ('marker=' + $marker), ('created=' + (Get-Date).ToString('o')), ('host=' + $env:COMPUTERNAME)); Set-Content -LiteralPath $cfg -Value $lines -Force; $back = @(Get-Content -LiteralPath $cfg -ErrorAction SilentlyContinue) | Where-Object { $_ -like 'marker=*' } | Select-Object -First 1; Write-Output ('CLICKFIX_CONFIG path=' + $cfg); Write-Output ('CLICKFIX_LINE ' + $back); Write-Output ('CLICKFIX_STATUS=written lines=' + $lines.Count)",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1059.001",
+    "T1204.004"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'; $cfg = Join-Path $env:TEMP 'aev-clickfix-config.txt'; Remove-Item -LiteralPath $cfg -Force -ErrorAction SilentlyContinue; $left = @(Get-ChildItem -LiteralPath $env:TEMP -Filter 'aev-clickfix-config.txt' -ErrorAction SilentlyContinue).Count; Write-Output ('residual artifacts: ' + $left)",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Reproduces the copy-and-paste stage of a fake verification overlay: a long single-line PowerShell command, of the shape a user pastes into the Windows Run dialog, writes the loader configuration file aev-clickfix-config.txt under the user's TEMP directory with clear-text key=value lines (stage, random marker, creation time, host name), reads the marker line back and prints it together with the full file path. The cleanup command removes aev-clickfix-config.txt from TEMP and reports the remaining artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "f53694a3-854e-5871-9476-dd4e9c4f2f63",
+  "payload_name": "Windows - Run dialog paste writes loader config file",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "CLICKFIX_CONFIG path=([^\\r\\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

@@ -1,0 +1,71 @@
+schema_version: 1
+external_id: 7b3e94c2-51af-4d86-9f07-3a1c6de85b40
+version: 1.0.0
+status: VERIFIED
+name: Blockchain Dead-Drop Resolver to Pasted-Command Execution Chain (Windows)
+description: |-
+  Windows endpoint chain replaying how current loader families resolve their command-and-control address from storage held on a public blockchain instead of from a domain name, then run their next stage from a command the user pastes into the Run dialog.
+
+  1. The endpoint sends one JSON-RPC shaped POST, the form a client uses to read smart-contract storage: an eth_call carrying a contract address and a 4-byte function selector, with the content type and the accept header such a client sets. On a host that answers that shape, the response body carries the hex string a loader reads as its next-stage address; the step prints the status line and the body it received.
+
+  2. A long single-line PowerShell command, of the shape a fake verification overlay places in the clipboard for the Run dialog, writes a loader configuration file under the user temporary directory and prints a marker line.
+
+  3. The endpoint launches a Windows binary through rundll32.exe and pcwutl.dll, the proxy-execution form used by the fileless stage, records the started process id in a file under the user temporary directory and prints it.
+
+  Side effects and cleanup: the run leaves two plain-text files under the user temporary directory and one extra process. The second and third injects each carry a cleanup step that stops the process and deletes both files at the end of the run.
+
+  Target: the three steps run on Windows endpoints. The host the first step addresses is written in its command as host.example.com; replace that text with the FQDN or IP of the host you are authorized to send the request to, and point the injects at the asset group of Windows endpoints you want the chain to run on.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  intrusion_sets:
+  - LenAI
+  ttps:
+  - T1102.001
+  - T1204.004
+  - T1059.001
+  - T1218.011
+sources:
+- url: https://unit42.paloaltonetworks.com/etherhiding-blockchain-c2-threat-hunting/
+  tlp: TLP:CLEAR
+  title: 'Smart Contracts, Smarter Malware: Unmasking On-Chain Command-and-Control Campaigns (Unit 42)'
+- url: https://unit42.paloaltonetworks.com/aeternum-blockchain-c2-analysis/
+  tlp: TLP:CLEAR
+  title: 'The Permanent Threat: Analyzing Aeternum''s Blockchain-Based C2 (Unit 42)'
+- url: https://ctrlaltintel.com/research/Aeternum-Part-1/
+  tlp: TLP:CLEAR
+  title: 'Aeternum Loader: When your C2 lives forever (Ctrl-Alt-Intel)'
+- url: https://www.levelblue.com/blogs/spiderlabs-blog/err-hiding-and-seek-how-errtraffic-v3-leverages-etherhiding-in-clickfix-campaign
+  tlp: TLP:CLEAR
+  title: 'Err-Hiding and Seek: How ErrTraffic v3 Leverages EtherHiding in ClickFix Campaign (LevelBlue SpiderLabs)'
+- url: https://www.trendmicro.com/en_us/research/26/e/smart-contracts-for-command-and-control.html
+  tlp: TLP:CLEAR
+  title: 'Smart Contracts for C&C: How ClearFake Hid in Plain Sight on BSC Testnet (Trend Micro)'
+- url: https://blog.apnic.net/2024/04/01/smargaft-harnesses-etherhiding-for-stealthy-c2-hosting/
+  tlp: TLP:CLEAR
+  title: Smargaft harnesses EtherHiding for stealthy C2 hosting (APNIC Blog)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 5f16c99b-e016-5dae-9b83-3fed558c7d40
+  version: 1.0.0
+  sha256: 2089e5c79fbd4c69a3a3e9adc42a796fc3512d4fb04e5c8da5860a66c3c144b5
+- id: d9215d23-bcae-557a-b628-0990b6601e28
+  version: 1.0.0
+  sha256: 3ca735294901eeb64b3f4f81a03fc58867f51392024dc193e067f7695dd3ae76
+- id: f53694a3-854e-5871-9476-dd4e9c4f2f63
+  version: 1.0.0
+  sha256: c21e4f2ab51de272dadbd1b26c7a0ab75674c5aad5b95eb1d696192fab5f1ddd
+targets:
+- placeholder: windows-endpoints
+  description: 'The asset group of Windows endpoints with an execution agent that the three steps run on. The first step addresses host.example.com, written in its command: replace that text with the FQDN or IP of the host you are authorized to send the request to.'
+generated_by: scenario-publish pipeline
