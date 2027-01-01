@@ -1,0 +1,40 @@
+{
+  "command_content": "$ErrorActionPreference = 'Stop'\n$sys = Join-Path $env:WINDIR 'System32'\n$proxyBinary = Join-Path $sys 'rundll32.exe'\n$library = Join-Path $sys 'pcwutl.dll'\n$target = Join-Path $sys 'notepad.exe'\n$pidFile = Join-Path $env:TEMP 'aev-proxyexec-pid.txt'\nWrite-Output \"[*] proxy binary: $proxyBinary\"\nWrite-Output \"[*] library entry point: $library,LaunchApplication\"\nWrite-Output \"[*] launched binary: $target\"\nif (-not ((Test-Path -LiteralPath $proxyBinary) -and (Test-Path -LiteralPath $library) -and (Test-Path -LiteralPath $target))) {\n  Write-Output '[*] a required host binary is absent, no process was started'\n  exit 0\n}\n$before = @(Get-Process -Name 'notepad' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)\ntry {\n  Start-Process -FilePath $proxyBinary -ArgumentList \"$library,LaunchApplication $target\" -WindowStyle Hidden | Out-Null\n} catch {\n  Write-Output \"[*] the launch through the proxy binary was stopped: $($_.Exception.Message)\"\n  Write-Output '[*] started process id: none'\n  exit 0\n}\n$started = @()\nfor ($i = 0; $i -lt 20; $i++) {\n  Start-Sleep -Milliseconds 500\n  $started = @(Get-Process -Name 'notepad' -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id } | Select-Object -ExpandProperty Id)\n  if ($started.Count -gt 0) { break }\n}\nif ($started.Count -eq 0) {\n  Start-Sleep -Seconds 2\n  $started = @(Get-Process -Name 'notepad' -ErrorAction SilentlyContinue | Where-Object { $before -notcontains $_.Id } | Select-Object -ExpandProperty Id)\n}\nif ($started.Count -gt 0) {\n  Set-Content -LiteralPath $pidFile -Value $started\n  foreach ($id in $started) { Write-Output \"[+] started process id: $id\" }\n  Write-Output \"[+] process id file: $pidFile\"\n} else {\n  Write-Output '[*] started process id: none'\n}\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1059.001",
+    "T1218.011"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$pidFile = Join-Path $env:TEMP 'aev-proxyexec-pid.txt'\n$residual = 0\nif (Test-Path -LiteralPath $pidFile) {\n  foreach ($line in (Get-Content -LiteralPath $pidFile -ErrorAction SilentlyContinue)) {\n    $recorded = \"$line\".Trim()\n    if ($recorded -match '^\\d+$') {\n      $procId = [int]$recorded\n      $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue\n      if ($proc -and $proc.ProcessName -eq 'notepad') {\n        Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue\n        Start-Sleep -Milliseconds 500\n        $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue\n        if ($proc -and $proc.ProcessName -eq 'notepad') { $residual = $residual + 1 }\n      }\n    }\n  }\n  Remove-Item -LiteralPath $pidFile -Force -ErrorAction SilentlyContinue\n}\nif (Test-Path -LiteralPath $pidFile) { $residual = $residual + 1 }\nWrite-Output \"[*] residual artifacts: $residual\"\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Proxy execution of a Windows system binary through rundll32.exe: the command calls the LaunchApplication entry point of the host library %windir%\\System32\\pcwutl.dll so that %windir%\\System32\\notepad.exe starts as a child of rundll32.exe rather than of the calling shell, producing the powershell -> rundll32.exe -> Windows process chain and the corresponding rundll32 command line. The rundll32 process is started with a hidden window; the application it launches may still show one. The command records the identifier of each process it started in aev-proxyexec-pid.txt in the user TEMP directory and prints it as a marker line. The cleanup stops each recorded process after confirming its identity, removes the file and prints the residual artifact count. Emulates ATT&CK T1218.011 (Rundll32).",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "d9215d23-bcae-557a-b628-0990b6601e28",
+  "payload_name": "Windows - rundll32 pcwutl.dll proxy execution",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

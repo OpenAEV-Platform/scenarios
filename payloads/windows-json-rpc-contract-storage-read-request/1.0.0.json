@@ -1,0 +1,34 @@
+{
+  "command_content": "$ErrorActionPreference='SilentlyContinue'; $uri = 'https://host.example.com/'; $body = '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_call\",\"params\":[{\"to\":\"0x0000000000000000000000000000000000000000\",\"data\":\"0x00000000\"},\"latest\"]}'; $hdr = @{ 'Accept' = 'application/json' }; $status = ''; $content = ''; try { $resp = Invoke-WebRequest -Uri $uri -Method POST -Body $body -ContentType 'application/json' -Headers $hdr -UseBasicParsing -TimeoutSec 15; $status = [string][int]$resp.StatusCode; $content = [string]$resp.Content } catch { $status = 'request-failed'; $content = [string]$_.Exception.Message }; if ($content.Length -gt 300) { $content = $content.Substring(0,300) }; Write-Output ('DEADDROP_REQUEST uri=' + $uri + ' method=eth_call selector=0x00000000'); Write-Output ('DEADDROP_STATUS ' + $status); Write-Output ('DEADDROP_BODY ' + $content); Write-Output 'DEADDROP_COMPLETE'; exit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1059.001",
+    "T1102.001"
+  ],
+  "payload_description": "Sends one JSON-RPC POST of the shape a client uses to read smart-contract storage: an eth_call whose parameters carry a contract address and a 4-byte function selector, with the content type and the accept header such a client sets. On a host that answers that shape, the response body carries the hex string a loader reads as the address of its next stage. The command prints the request line, the status it received and the first characters of the response body.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "NDR",
+      "SIEM",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "5f16c99b-e016-5dae-9b83-3fed558c7d40",
+  "payload_name": "Windows - JSON-RPC contract storage read request",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
