@@ -1,0 +1,39 @@
+{
+  "command_content": "LABDIR=/dev/shm\n[ -w \"$LABDIR\" ] || LABDIR=/tmp\nHOMEDIR=\"${HOME:-/root}\"\necho \"[*] file and directory discovery starting\"\necho \"[*] lab directory in use: $LABDIR\"\nTOTAL=0\nfor SCOPE in \"$HOMEDIR\" /etc; do\n  if [ ! -d \"$SCOPE\" ]; then\n    echo \"[*] scope absent: $SCOPE\"\n    continue\n  fi\n  echo \"[*] scope: $SCOPE maxdepth=2 cap=50\"\n  LIST=$(find \"$SCOPE\" -maxdepth 2 -type f -print 2>/dev/null | head -n 50)\n  COUNT=0\n  if [ -n \"$LIST\" ]; then\n    COUNT=$(printf '%s\\n' \"$LIST\" | wc -l | tr -d ' ')\n    printf '%s\\n' \"$LIST\" | while IFS= read -r ENTRY; do\n      if [ -n \"$ENTRY\" ]; then\n        echo \"[*] file: $ENTRY\"\n      fi\n    done\n  fi\n  echo \"[*] scope $SCOPE files listed: $COUNT\"\n  TOTAL=$((TOTAL + COUNT))\ndone\necho \"[*] total files listed: $TOTAL\"\necho \"[*] file and directory discovery complete\"\nexit 0",
+  "command_executor": "sh",
+  "payload_attack_patterns": [
+    "T1083"
+  ],
+  "payload_cleanup_command": "echo \"[*] cleanup of the file and directory discovery step starting\"\nRES=0\necho \"[*] residual artifacts: $RES\"\nexit 0",
+  "payload_cleanup_executor": "sh",
+  "payload_description": "Enumerates regular files under the current user home directory and under /etc with find limited to a depth of two levels, caps each scope at the first 50 entries, and prints every path found, the per-scope count and a total count. Prints progress and result lines prefixed with [*] and returns exit code 0 including when a scope is absent or matches nothing. Emulates ATT&CK T1083 (File and Directory Discovery).",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "f9fe34a1-7832-56ea-8d58-9fa25eac46f5",
+  "payload_name": "File and directory discovery of user and config paths",
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}

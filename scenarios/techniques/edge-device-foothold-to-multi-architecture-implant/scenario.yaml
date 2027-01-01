@@ -1,0 +1,77 @@
+schema_version: 1
+external_id: 3f9c1d42-7b86-4a1e-9c57-2d8b0e6fa914
+version: 1.0.0
+status: VERIFIED
+name: Edge-Device Foothold to Multi-Architecture Implant - VShell Post-Exploitation Chain (Linux)
+description: |-
+  FortiGuard Labs reported a campaign that compromises internet-facing edge devices - DCN DCME-720 gateways and Tenda AC18 routers - and drops a shell-script downloader. The script fingerprints the CPU architecture, writes an architecture-matched Go implant as a hidden file in memory-backed storage, and appends a boot-time command to an rc startup script. On MIPS devices a lighter backdoor reads host telemetry from /proc and runs operator commands through /bin/sh.
+
+  The scenario begins on a Linux endpoint where a foothold has already been obtained, and replays the chain in eight steps: architecture fingerprinting with a writability probe of memory-backed storage, a hidden-file drop, a boot-script persistence marker, host telemetry collection from /proc, file and directory discovery, timestomping, shell-history clearing and deletion of the staged artefacts.
+
+  What it writes, and how to remove it: the steps create files under /dev/shm, or under /tmp when /dev/shm refuses writes (.wtest-lab-probe, .m12-lab-artifact, .m12-lab-telemetry, .m12-lab-timestomp, .lab_shell_history, .m12-lab-stage1, .m12-lab-stage2), set the timestamps of .m12-lab-timestomp back to 2020-01-01, and add the commented line "# lab-persistence-marker 4f1c" to /etc/rc.local, or to ~/.lab-rc.local when /etc refuses writes. Each step's cleanup command deletes the file it created and removes that exact line from the rc script, deleting the rc file when the step created it.
+
+  Target: before running the scenario, select the asset group of Linux endpoints the eight steps run on.
+
+  Source: FortiGuard Labs, "From Edge Device to Backdoor: Inside a Multi-Architecture VShell Campaign".
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Linux
+threat:
+  ttps:
+  - T1059.004
+  - T1082
+  - T1564.001
+  - T1037.004
+  - T1083
+  - T1070.006
+  - T1070.003
+  - T1070.004
+sources:
+- url: https://feeds.fortinet.com/~/977269583/0/fortinet/blog/threat-research~From-Edge-Device-to-Backdoor-Inside-a-MultiArchitecture-VShell-Campaign
+  tlp: TLP:CLEAR
+  title: 'FortiGuard Labs - From Edge Device to Backdoor: Inside a Multi-Architecture VShell Campaign'
+- url: https://github.com/cisagov/vulnrichment/blob/develop/2025/9xxx/CVE-2025-9387.json
+  tlp: TLP:CLEAR
+  title: CISA Vulnrichment - CVE-2025-9387
+- url: https://github.com/cisagov/vulnrichment/blob/develop/2023/30xxx/CVE-2023-30135.json
+  tlp: TLP:CLEAR
+  title: CISA Vulnrichment - CVE-2023-30135
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 0928546e-8031-5c07-996d-ae60aadd25c9
+  version: 1.0.0
+  sha256: aeadfa60349f3eea99be902a3154eb6e34a5f91a1fe3b4860529c7ee09ccb1eb
+- id: 0f96c701-02ba-53a2-836e-1d19cd74e441
+  version: 1.0.0
+  sha256: b570ad264b7036a3603b91b8b35ae72bdd2bfa6a07f56147703ddf31e586c63a
+- id: 2d8e1cad-00c1-557d-9026-10368e16b4da
+  version: 1.0.0
+  sha256: 53594fa5a271a7d951ca1ba49ba9ae22c77e3fc7074f9c09f0ebc5f0f8bf03a7
+- id: 4e7ce7b5-e002-531a-98e3-abce1a52c152
+  version: 1.0.0
+  sha256: b7b4de8c27da3cfb85fbc6f1ac06052404293d216ade5c65ac5a0cb963075fc0
+- id: 66bbbe03-ca1f-597f-9c33-90914128c645
+  version: 1.0.0
+  sha256: 7c492be96905fe48b67381cb1e1de81d0a45d8d4a05137ddf8bc370dde013635
+- id: c50695b3-225e-54dc-b194-334b026b9772
+  version: 1.0.0
+  sha256: 144d88f19127f1e015dc80ab92d224b15eda892053f4eaa40d298ba1609a9641
+- id: d820e454-da27-5d16-b160-3e4fb4e754ac
+  version: 1.0.0
+  sha256: b5d22b86620b6bca633fe75c6d04a1b3e9ab063afcf85a75e227451944260988
+- id: f9fe34a1-7832-56ea-8d58-9fa25eac46f5
+  version: 1.0.0
+  sha256: 3175c02a704d234ac8ee26fbe2d802cdf0e6bc498d2ad1b44d3dec2abb7d5f68
+targets:
+- placeholder: linux-endpoints
+  description: The asset group of Linux endpoints, each running an OpenAEV agent, that the eight steps are executed on.
+generated_by: scenario-publish pipeline

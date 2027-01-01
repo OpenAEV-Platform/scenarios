@@ -1,0 +1,38 @@
+{
+  "command_content": "LABDIR=/dev/shm; [ -w \"$LABDIR\" ] || LABDIR=/tmp\nF=\"$LABDIR/.m12-lab-artifact\"\necho \"[*] stage=drop path=$F\"\nif printf '%s\\n' \"lab artefact marker\" > \"$F\" 2>/dev/null; then\n  echo \"[*] drop=OK labdir=$LABDIR\"\nelse\n  echo \"[*] status=BLOCKED stage=drop path=$F\"\n  exit 0\nfi\nls -la \"$F\" 2>/dev/null || echo \"[*] listing_unavailable path=$F\"\nSZ=$(wc -c < \"$F\" 2>/dev/null)\ncase \"$SZ\" in ''|*[!0-9]*) SZ=0;; esac\necho \"[*] size_bytes=$SZ\"\necho \"[*] hidden_name=.m12-lab-artifact labdir=$LABDIR\"\necho \"[*] status=OK stage=complete\"\nexit 0",
+  "command_executor": "sh",
+  "payload_attack_patterns": [
+    "T1564.001"
+  ],
+  "payload_cleanup_command": "R=0\nfor D in /dev/shm /tmp; do\n  F=\"$D/.m12-lab-artifact\"\n  if [ -e \"$F\" ]; then rm -f \"$F\" 2>/dev/null; fi\n  if [ -e \"$F\" ]; then R=$((R+1)); fi\ndone\necho \"[*] residual artifacts: $R\"\nexit 0",
+  "payload_cleanup_executor": "sh",
+  "payload_description": "Drops a dot-prefixed text file in memory-backed storage, emulating a staging artefact kept out of a default directory listing. Selects LABDIR=/dev/shm when that path is writable, otherwise /tmp, writes the single line \"lab artefact marker\" to LABDIR/.m12-lab-artifact with the default file mode, then prints \"ls -la\" of that path and the file size in bytes. Every stage prints a \"[*]\" status line and the script exits 0 on every path. The cleanup deletes the file from both candidate directories, re-checks and prints the residual artifact count. Emulates ATT&CK T1564.001 (Hidden Files and Directories).",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR"
+    ]
+  },
+  "payload_external_id": "4e7ce7b5-e002-531a-98e3-abce1a52c152",
+  "payload_name": "Hidden file drop in memory-backed storage",
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}

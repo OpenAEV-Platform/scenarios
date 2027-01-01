@@ -1,0 +1,39 @@
+{
+  "command_content": "LABDIR=/dev/shm\n[ -w \"$LABDIR\" ] || LABDIR=/tmp\nSTAGED=\"$LABDIR/.m12-lab-timestomp\"\necho \"[*] timestamp modification starting\"\necho \"[*] staged file: $STAGED\"\nprintf '%s\\n' \"staged lab line for timestamp modification\" > \"$STAGED\" 2>/dev/null\nif [ ! -f \"$STAGED\" ]; then\n  echo \"[*] staged file could not be created: $STAGED\"\n  echo \"[*] timestamp modification complete\"\n  exit 0\nfi\nBEFORE=$(ls -l \"$STAGED\" 2>/dev/null | awk '{ print $6\" \"$7\" \"$8 }')\necho \"[*] modification time before: $BEFORE\"\ntouch -t 202001010000 \"$STAGED\" 2>/dev/null\necho \"[*] timestamps set to: 2020-01-01 00:00\"\nAFTER=$(ls -l \"$STAGED\" 2>/dev/null | awk '{ print $6\" \"$7\" \"$8 }')\necho \"[*] modification time after: $AFTER\"\nif [ -e \"$STAGED\" ]; then\n  echo \"[*] staged file present after the change: yes\"\nelse\n  echo \"[*] staged file present after the change: no\"\nfi\necho \"[*] timestamp modification complete\"\nexit 0",
+  "command_executor": "sh",
+  "payload_attack_patterns": [
+    "T1070.006"
+  ],
+  "payload_cleanup_command": "LABDIR=/dev/shm\n[ -w \"$LABDIR\" ] || LABDIR=/tmp\nSTAGED=\"$LABDIR/.m12-lab-timestomp\"\necho \"[*] cleanup of the staged timestamp file starting\"\nrm -f \"$STAGED\" 2>/dev/null\nRES=0\nif [ -e \"$STAGED\" ]; then RES=$((RES + 1)); fi\necho \"[*] residual artifacts: $RES\"\nexit 0",
+  "payload_cleanup_executor": "sh",
+  "payload_description": "Creates the file .m12-lab-timestomp holding one line of text under /dev/shm, or under /tmp when /dev/shm is not writable, prints that file's modification time, then sets the access and modification timestamps of that same file to 2020-01-01 00:00 with touch -t and prints the resulting modification time so the change is visible. Emulates timestomping (T1070.006). The built-in cleanup deletes .m12-lab-timestomp from the directory it was written to, re-checks the path and prints the residual count. Prints result lines prefixed with [*] and returns exit code 0 on every path.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "0928546e-8031-5c07-996d-ae60aadd25c9",
+  "payload_name": "Timestomp of a staged file",
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}

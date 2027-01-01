@@ -1,0 +1,38 @@
+{
+  "command_content": "LABDIR=/dev/shm; [ -w \"$LABDIR\" ] || LABDIR=/tmp\nF=\"$LABDIR/.m12-lab-telemetry\"\necho \"[*] stage=collect\"\nCPU=\"\"\nif [ -r /proc/stat ]; then CPU=$(head -n 1 /proc/stat 2>/dev/null); fi\n[ -n \"$CPU\" ] || CPU=\"unavailable\"\nMT=\"\"; MF=\"\"\nif [ -r /proc/meminfo ]; then\n  MT=$(awk '/^MemTotal:/{print $2\" \"$3; exit}' /proc/meminfo 2>/dev/null)\n  MF=$(awk '/^MemFree:/{print $2\" \"$3; exit}' /proc/meminfo 2>/dev/null)\nfi\n[ -n \"$MT\" ] || MT=\"unavailable\"\n[ -n \"$MF\" ] || MF=\"unavailable\"\nUP=\"\"\nif [ -r /proc/uptime ]; then UP=$(cut -d ' ' -f1 /proc/uptime 2>/dev/null); fi\n[ -n \"$UP\" ] || UP=\"unavailable\"\nif printf 'stat_cpu=%s\\nmem_total=%s\\nmem_free=%s\\nuptime_seconds=%s\\n' \"$CPU\" \"$MT\" \"$MF\" \"$UP\" > \"$F\" 2>/dev/null; then\n  echo \"[*] stage=staged path=$F\"\nelse\n  echo \"[*] status=BLOCKED stage=stage_file path=$F\"\n  exit 0\nfi\necho \"[*] stat_cpu=$CPU\"\necho \"[*] mem_total=$MT\"\necho \"[*] mem_free=$MF\"\necho \"[*] uptime_seconds=$UP\"\nSZ=$(wc -c < \"$F\" 2>/dev/null)\ncase \"$SZ\" in ''|*[!0-9]*) SZ=0;; esac\necho \"[*] staged_size_bytes=$SZ\"\necho \"[*] status=OK stage=complete\"\nexit 0",
+  "command_executor": "sh",
+  "payload_attack_patterns": [
+    "T1082"
+  ],
+  "payload_cleanup_command": "R=0\nfor D in /dev/shm /tmp; do\n  F=\"$D/.m12-lab-telemetry\"\n  if [ -e \"$F\" ]; then rm -f \"$F\" 2>/dev/null; fi\n  if [ -e \"$F\" ]; then R=$((R+1)); fi\ndone\necho \"[*] residual artifacts: $R\"\nexit 0",
+  "payload_cleanup_executor": "sh",
+  "payload_description": "Collects kernel counters from /proc and stages them in a single local file, emulating the host survey an implant performs after landing. Reads the first line of /proc/stat, the MemTotal and MemFree lines of /proc/meminfo and the first field of /proc/uptime, each guarded by a readability test with an \"unavailable\" fallback value. Selects LABDIR=/dev/shm when that path is writable, otherwise /tmp, writes the four values as key=value lines to LABDIR/.m12-lab-telemetry, then prints the collected values and the staged file size in bytes. The staged content is kernel counters only. Every stage prints a \"[*]\" status line and the script exits 0 on every path. The cleanup deletes the staged file from both candidate directories, re-checks and prints the residual artifact count. Emulates ATT&CK T1082 (System Information Discovery).",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR"
+    ]
+  },
+  "payload_external_id": "d820e454-da27-5d16-b160-3e4fb4e754ac",
+  "payload_name": "Host telemetry from /proc staged to a file",
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}
