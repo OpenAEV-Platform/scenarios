@@ -1,0 +1,39 @@
+{
+  "command_content": "@ECHO OFF\nSETLOCAL ENABLEEXTENSIONS\nSET \"CACHEDIR=%TEMP%\\BrowserUpdateCache_Update\"\nSET \"FAKEDLL=%CACHEDIR%\\wtsapi32.dll\"\nSET \"RUNLOG=%CACHEDIR%\\update_run.log\"\nSET \"STAGE2FILE=%TEMP%\\update_stage2_payload.txt\"\nSET \"STAGE2MARK=%TEMP%\\update_stage2_marker.txt\"\nSET \"STARTUPBAT=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\UpdateCheck_oaev.bat\"\nSET \"TASKNAME=GoogleUpdateCheck_oaev\"\nIF EXIST \"%FAKEDLL%\" (DEL /F /Q \"%FAKEDLL%\" >nul 2>&1 & ECHO [+] removed=%FAKEDLL%) ELSE (ECHO [*] absent=%FAKEDLL%)\nIF EXIST \"%RUNLOG%\" (DEL /F /Q \"%RUNLOG%\" >nul 2>&1 & ECHO [+] removed=%RUNLOG%) ELSE (ECHO [*] absent=%RUNLOG%)\nIF EXIST \"%STAGE2FILE%\" (DEL /F /Q \"%STAGE2FILE%\" >nul 2>&1 & ECHO [+] removed=%STAGE2FILE%) ELSE (ECHO [*] absent=%STAGE2FILE%)\nIF EXIST \"%STAGE2MARK%\" (DEL /F /Q \"%STAGE2MARK%\" >nul 2>&1 & ECHO [+] removed=%STAGE2MARK%) ELSE (ECHO [*] absent=%STAGE2MARK%)\nIF EXIST \"%CACHEDIR%\" (RD /S /Q \"%CACHEDIR%\" >nul 2>&1 & ECHO [+] removed=%CACHEDIR%) ELSE (ECHO [*] absent=%CACHEDIR%)\nIF EXIST \"%STARTUPBAT%\" (DEL /F /Q \"%STARTUPBAT%\" >nul 2>&1 & ECHO [+] removed=%STARTUPBAT%) ELSE (ECHO [*] absent=%STARTUPBAT%)\nSCHTASKS /Query /TN \"%TASKNAME%\" >nul 2>&1\nIF NOT ERRORLEVEL 1 (SCHTASKS /Delete /TN \"%TASKNAME%\" /F >nul 2>&1 & ECHO [+] removed=task:%TASKNAME%) ELSE (ECHO [*] absent=task:%TASKNAME%)\nSET /A RES=0\nIF EXIST \"%FAKEDLL%\" SET /A RES=RES+1\nIF EXIST \"%RUNLOG%\" SET /A RES=RES+1\nIF EXIST \"%STAGE2FILE%\" SET /A RES=RES+1\nIF EXIST \"%STAGE2MARK%\" SET /A RES=RES+1\nIF EXIST \"%CACHEDIR%\" SET /A RES=RES+1\nIF EXIST \"%STARTUPBAT%\" SET /A RES=RES+1\nSCHTASKS /Query /TN \"%TASKNAME%\" >nul 2>&1\nIF NOT ERRORLEVEL 1 SET /A RES=RES+1\nECHO [*] residual artifacts: %RES%\nEXIT /B 0",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1070.004"
+  ],
+  "payload_cleanup_command": "@ECHO OFF\nSETLOCAL ENABLEEXTENSIONS\nSET \"CACHEDIR=%TEMP%\\BrowserUpdateCache_Update\"\nSET \"STAGE2FILE=%TEMP%\\update_stage2_payload.txt\"\nSET \"STAGE2MARK=%TEMP%\\update_stage2_marker.txt\"\nSET \"STARTUPBAT=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\UpdateCheck_oaev.bat\"\nSET \"TASKNAME=GoogleUpdateCheck_oaev\"\nIF EXIST \"%STAGE2FILE%\" DEL /F /Q \"%STAGE2FILE%\" >nul 2>&1\nIF EXIST \"%STAGE2MARK%\" DEL /F /Q \"%STAGE2MARK%\" >nul 2>&1\nIF EXIST \"%CACHEDIR%\" RD /S /Q \"%CACHEDIR%\" >nul 2>&1\nIF EXIST \"%STARTUPBAT%\" DEL /F /Q \"%STARTUPBAT%\" >nul 2>&1\nSCHTASKS /Query /TN \"%TASKNAME%\" >nul 2>&1\nIF NOT ERRORLEVEL 1 SCHTASKS /Delete /TN \"%TASKNAME%\" /F >nul 2>&1\nSET /A RES=0\nIF EXIST \"%STAGE2FILE%\" SET /A RES=RES+1\nIF EXIST \"%STAGE2MARK%\" SET /A RES=RES+1\nIF EXIST \"%CACHEDIR%\" SET /A RES=RES+1\nIF EXIST \"%STARTUPBAT%\" SET /A RES=RES+1\nSCHTASKS /Query /TN \"%TASKNAME%\" >nul 2>&1\nIF NOT ERRORLEVEL 1 SET /A RES=RES+1\nECHO [*] residual artifacts: %RES%\nEXIT /B 0",
+  "payload_cleanup_executor": "cmd",
+  "payload_description": "Removes the five staging artefacts the earlier stages of the same fake-update chain write under %TEMP%: the look-alike browser cache folder BrowserUpdateCache_Update, the file named wtsapi32.dll inside that folder, the run log update_run.log inside it, and the two second-stage files update_stage2_payload.txt and update_stage2_marker.txt at the root of %TEMP%. All target paths sit under %TEMP% and each is named in full, with no wildcard. Every removal is guarded by an existence test, so a repeat run ends with exit code 0 as well. The command prints one status line per artefact stating whether it was removed or already absent, then re-tests the paths and prints the residual artifact count. Emulates File Deletion (T1070.004) for the clean-up-of-traces leg of the chain. The cleanup re-runs the same guarded removals and prints the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "ee5cb635-ee64-5ecf-8cfa-af98a0060b0e",
+  "payload_name": "Earlier-stage files removed from the temporary folder",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

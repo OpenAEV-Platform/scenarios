@@ -1,0 +1,60 @@
+{
+  "command_content": "@ECHO OFF\nSETLOCAL ENABLEEXTENSIONS\nSET \"STARTUPDIR=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\"\nSET \"BATFILE=%STARTUPDIR%\\UpdateCheck_oaev.bat\"\nIF NOT EXIST \"%STARTUPDIR%\" MD \"%STARTUPDIR%\" >nul 2>&1\n>\"%BATFILE%\" 2>nul ECHO @ECHO OAEV-STARTUP-PERSISTENCE-MARKER\nIF EXIST \"%BATFILE%\" (ECHO [+] status=WRITTEN path=%BATFILE%) ELSE (ECHO [*] status=BLOCKED path=%BATFILE%)\nECHO [*] marker=OAEV-STARTUP-PERSISTENCE-MARKER\nEXIT /B 0",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1547.001"
+  ],
+  "payload_cleanup_command": "@ECHO OFF\nSETLOCAL ENABLEEXTENSIONS\nSET \"BATFILE=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\UpdateCheck_oaev.bat\"\nIF EXIST \"%BATFILE%\" DEL /F /Q \"%BATFILE%\" >nul 2>&1\nSET /A RES=0\nIF EXIST \"%BATFILE%\" SET /A RES=RES+1\nECHO [*] residual artifacts: %RES%\nEXIT /B 0",
+  "payload_cleanup_executor": "cmd",
+  "payload_description": "Writes a batch file named UpdateCheck_oaev.bat into the current user's Startup folder (%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup), the location Windows launches at every interactive logon of that user. The written file holds a single line that echoes the marker string OAEV-STARTUP-PERSISTENCE-MARKER. The command creates the Startup folder when it is missing, prints a status line carrying the full path it wrote, prints a BLOCKED status line when the write is refused, and ends with exit code 0 in both cases. Emulates Registry Run Keys / Startup Folder (T1547.001) for the logon-persistence leg of a fake-update intrusion chain. The cleanup deletes that batch file when it is present, re-tests the path and prints the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "3f9572ac-537c-5767-a0c7-5c1f25fb322f",
+  "payload_name": "Batch file written to the user Startup folder",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "\\[\\+\\] status=WRITTEN path=([^\\r\\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
