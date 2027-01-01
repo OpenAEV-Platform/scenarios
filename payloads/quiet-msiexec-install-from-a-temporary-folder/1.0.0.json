@@ -1,0 +1,67 @@
+{
+  "command_content": "@echo off\nsetlocal enableextensions\nset \"PKGPATH=%TEMP%\\runtime_update_x64.msi\"\n> \"%PKGPATH%\" echo msiexec proxy execution exercise package\nif not exist \"%PKGPATH%\" (\n  echo [*] MSIEXEC_PROXY status=BLOCKED stage=write\n  exit /b 0\n)\necho [*] MSIEXEC_PROXY_FILE %PKGPATH%\nC:\\Windows\\System32\\msiexec.exe /i \"%PKGPATH%\" /quiet /qn /norestart\nset \"RC=%ERRORLEVEL%\"\necho [*] MSIEXEC_PROXY status=LAUNCHED exit_code=%RC%\nexit /b 0",
+  "command_executor": "cmd",
+  "payload_attack_patterns": [
+    "T1036.005"
+  ],
+  "payload_cleanup_command": "@echo off\nif exist \"%TEMP%\\runtime_update_x64.msi\" del /f /q \"%TEMP%\\runtime_update_x64.msi\" >nul 2>&1\nif exist \"%TEMP%\\runtime_update_x64.msi\" (echo [*] residual artifacts: 1) else (echo [*] residual artifacts: 0)\nexit /b 0",
+  "payload_cleanup_executor": "cmd",
+  "payload_description": "Writes a small local text file under the user temporary folder with an .msi extension and a name in the style of a runtime redistributable update package, then runs the native Windows installer binary C:\\Windows\\System32\\msiexec.exe against that local file with silent installation arguments (/i /quiet /qn /norestart). The endpoint records a msiexec.exe process creation whose command line points at a package dropped in a user-writable temporary folder. The step prints the package path and the exit code msiexec returned. The cleanup command deletes the package from the temporary folder and reports the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "LOGGING",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "LOGGING": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "e9f0140b-748b-5bc1-8678-e5f1c1744e3d",
+  "payload_name": "Quiet msiexec install from a temporary folder",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "MSIEXEC_PROXY_FILE ([^\\r\\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}

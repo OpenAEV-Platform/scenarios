@@ -1,0 +1,70 @@
+schema_version: 1
+external_id: 4f1c8a7d-6e25-4b93-9d0a-71c5e8b34f62
+version: 1.0.0
+status: VERIFIED
+name: Fake Update Pop-Up to Staged Installer - Portuguese Banking Intrusion Chain (Windows)
+description: |-
+  Replays, on a Windows endpoint, the execution, persistence and discovery backbone of a Portuguese-language fake-update campaign reported against users in Brazil and Latin America: a pop-up posing as a system update starts a staged chain that ends in an installed package and two persistence footholds.
+
+  Seven steps run in order. The first stages a look-alike browser cache folder under the user temporary directory, writes a run log and a text file named after a system library, and fingerprints the host through a CIM query. The second assembles a follow-on script line, writes it to the temporary directory and reads it back. The third calls msiexec.exe on a package staged there with the quiet and no-restart switches. The fourth registers a one-time scheduled task named after an update checker. The fifth writes a batch file into the user Startup folder. The sixth prints the user, host, operating system, memory and running-process summary. The seventh deletes the files the earlier steps wrote.
+
+  Side effects and cleanup: the run creates a folder and files under the user temporary directory, a scheduled task, a batch file in the user Startup folder and an installer package. Each step ships a cleanup that removes what it created and reports the remaining count. Run the cleanup of every step before leaving the endpoint.
+
+  Scope: the scenario covers the scripted execution, proxy installation, persistence and host-discovery steps of the chain. The browser-extension installation, the remote browser-control module and the session-data capture described in the source lie outside it.
+
+  Target: an asset group of authorized Windows endpoints. Replace it with your own group before running the scenario.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  ttps:
+  - T1059.001
+  - T1059.007
+  - T1027.013
+  - T1036.005
+  - T1053.005
+  - T1070.004
+  - T1082
+  - T1218.007
+  - T1547.001
+  - T1574.001
+sources:
+- url: https://feeds.fortinet.com/~/978196715/0/fortinet/blog/threat-research~Portuguese-PopUp-Campaign-Uses-Browser-Extensions-to-Steal-Financial-Data
+  tlp: TLP:CLEAR
+  title: Portuguese Pop-Up Campaign Uses Browser Extensions to Steal Financial Data (FortiGuard Labs)
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 36fe379a-f79b-5807-9325-806cb4ac40c2
+  version: 1.0.0
+  sha256: 01ad92e2ab8e10efb728bf5a138e2befb1a80fb1fd1394abd51b798e7f24f89f
+- id: 3f9572ac-537c-5767-a0c7-5c1f25fb322f
+  version: 1.0.0
+  sha256: 598bbaee648e4f2c56fcb7daf6bb8cb5d679d98fb6b2a98cfe6a2caae427a175
+- id: 6188decf-6f28-5bd5-bf96-b14dec2f5c5c
+  version: 1.0.0
+  sha256: f879ed29546314d4feed4d2c36390e9aad273387fed1dbd71c745c75b820c97b
+- id: 7ac1e445-0a27-5fee-9e33-c5ce498a20eb
+  version: 1.0.0
+  sha256: c6635c5dc15de25aeea6ac8233bc11f9dd267a7c47566c5645d9a83698f41990
+- id: c1029274-6596-5165-bf70-b405dabd0bfa
+  version: 1.0.0
+  sha256: 2cc89e006386651cc7c1d879c08daa8346e575b41b51895d2a8f5f636b592fed
+- id: e9f0140b-748b-5bc1-8678-e5f1c1744e3d
+  version: 1.0.0
+  sha256: 38be86207c7a12260d6619f10efba21fb9177236af91b767d1c9d28c12d79623
+- id: ee5cb635-ee64-5ecf-8cfa-af98a0060b0e
+  version: 1.0.0
+  sha256: 5fd92e1988b884fb7660465ba55fb90fbc7127d517deada3e74936f9e6cef84d
+targets:
+- placeholder: windows-endpoints
+  description: The asset group of authorized Windows endpoints running an OpenAEV execution agent, in place of the manual target host.example.com of the injects.
+generated_by: scenario-publish pipeline
