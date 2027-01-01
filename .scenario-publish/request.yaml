@@ -1,0 +1,28 @@
+mode: new
+external_id: 4f1d8c27-9b3a-4e65-8d12-7a6c0e5b93f4
+domain: vulnerabilities
+slug: geoserver-cve-2026-120705
+issue: 653
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-120705
+  ttps:
+    - T1190
+    - T1005
+sources:
+  - url: "https://www.cyber.gc.ca/en/alerts-advisories/geoserver-security-advisory-av26-1207"
+    tlp: "TLP:CLEAR"
+    title: "Canadian Centre for Cyber Security - GeoServer security advisory AV26-1207"
+  - url: "https://github.com/geoserver/geoserver/security/advisories/GHSA-39mw-5chv-jh47"
+    tlp: "TLP:CLEAR"
+    title: "GeoServer security advisory GHSA-39mw-5chv-jh47"
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-120705"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities catalog entry for CVE-2026-120705"
+  - url: "https://research.checkpoint.com/2026/30th-november-threat-intelligence-report/"
+    tlp: "TLP:CLEAR"
+    title: "Check Point Research weekly threat intelligence report, 30 November 2026"
+targets:
+  - placeholder: geoserver-host
+    description: "The FQDN or IP address of the GeoServer or GeoTools deployment you are authorized to test. It replaces the manual target host.example.com of the Nuclei scan inject, which sends the three WFS stored-query requests to /geoserver/wfs on that host."
