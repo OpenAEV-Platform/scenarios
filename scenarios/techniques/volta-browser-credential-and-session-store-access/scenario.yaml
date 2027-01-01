@@ -1,0 +1,58 @@
+schema_version: 1
+external_id: 3f9a1c72-5b8e-4d63-9a21-7c4e0d85b6af
+version: 1.0.0
+status: VERIFIED
+name: Browser Credential and Session Store Access with Headless Remote-Debugging and Artefact Removal (Windows)
+description: |-
+  Replays on a Windows endpoint the collection stage of a commodity information stealer reported by Cisco Talos at the end of December 2026: it reads the credential and session stores of Chrome, Edge and Firefox, drives Chrome in remote-debugging mode to reach session material that app-bound encryption protects, and removes the files it created before it leaves.
+
+  The scenario has four steps:
+  1. Opens the Chrome, Edge and Firefox credential stores and writes each path, its size and its first sixteen bytes to a text file in a staging folder under the user's temporary directory.
+  2. Starts Chrome with a throwaway profile in that staging folder and the flags --headless=new and --remote-debugging-port=9222, queries the DevTools endpoint on 127.0.0.1 for its target list, prints how many targets it returned, and stops the process it started.
+  3. Opens the Chrome, Edge and Firefox cookie databases and writes each path, its size and its first sixteen bytes to a second text file in the same folder.
+  4. Removes the two text files, the throwaway profile and the staging folder, and prints what it removed.
+
+  Side effects and cleanup: the run creates a staging folder in the user's temporary directory containing two text files and one Chrome profile directory, and it starts then stops one Chrome process. Step 4 removes all of it, and each step also carries its own cleanup command removing the same items.
+
+  Target: before running the scenario, select the asset group of Windows endpoints the four steps run on, carrying a browser profile prepared for the test.
+severity: high
+category: attack-scenario
+main_focus: endpoint-protection
+type: time-based
+platforms:
+- Windows
+threat:
+  ttps:
+  - T1555.003
+  - T1539
+  - T1005
+  - T1083
+  - T1070.004
+sources:
+- url: https://blog.talosintelligence.com/appraisal-by-ai-model-driven-victim-prioritization-in-the-volta-infostealer/
+  tlp: TLP:CLEAR
+  title: 'Appraisal by AI: model-driven victim prioritization in the VOLTA infostealer (Cisco Talos)'
+- url: https://blog.talosintelligence.com/bring-a-tent-ive-got-the-coffee-lessons-from-it-sa/
+  tlp: TLP:CLEAR
+  title: 'Bring a tent, I''ve got the coffee: Lessons from it-sa (Cisco Talos Threat Source newsletter)'
+requires:
+  openaev: '>=3.261016.0'
+  edition: CE
+  injectors:
+  - openaev_implant
+  executors:
+  - openaev
+payloads:
+- id: 92b26058-cc7b-5f02-8cde-e507532985f8
+  version: 1.0.0
+  sha256: 1ff61b45ca3f2828f7f0a4e7df7c1eb07bd2ca641cc1ba7daba707348161987f
+- id: b30edf4b-e71c-5c5e-b31c-c498e07866f2
+  version: 1.0.0
+  sha256: afed6ea0d91448ff8b8ff624afa81ee3d156ab1e939e17e9aaf5f27a10768b79
+- id: c3f1799a-365e-5e86-81aa-92df2ee248bb
+  version: 1.0.0
+  sha256: 2d2109eedf7522f71320e8a849428dad780b8d79de223c80940e954dc3a16349
+- id: d8a3b243-9ecb-57a6-9573-939443bb9742
+  version: 1.0.0
+  sha256: 0645a2196e02852ecd52f44e1526097e0a5279c8add79e8f41b9711478e82bbe
+generated_by: scenario-publish pipeline

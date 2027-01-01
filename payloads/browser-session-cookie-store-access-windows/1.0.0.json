@@ -1,0 +1,63 @@
+{
+  "command_content": "$ErrorActionPreference = 'SilentlyContinue'\n$stage = Join-Path $env:TEMP 'browser-collection-emulation'\n$report = Join-Path $stage 'session-store-access.txt'\n$lines = New-Object System.Collections.ArrayList\n$count = 0\ntry {\n  if (-not (Test-Path -LiteralPath $stage)) { New-Item -ItemType Directory -Path $stage -Force | Out-Null }\n  $targets = New-Object System.Collections.ArrayList\n  [void]$targets.Add((Join-Path $env:LOCALAPPDATA 'Google\\Chrome\\User Data\\Default\\Network\\Cookies'))\n  [void]$targets.Add((Join-Path $env:LOCALAPPDATA 'Microsoft\\Edge\\User Data\\Default\\Network\\Cookies'))\n  $ffRoot = Join-Path $env:APPDATA 'Mozilla\\Firefox\\Profiles'\n  if (Test-Path -LiteralPath $ffRoot) {\n    foreach ($prof in (Get-ChildItem -LiteralPath $ffRoot -Directory)) { [void]$targets.Add((Join-Path $prof.FullName 'cookies.sqlite')) }\n  }\n  foreach ($t in $targets) {\n    $line = ''\n    if (Test-Path -LiteralPath $t -PathType Leaf) {\n      $fs = $null\n      try {\n        $size = (Get-Item -LiteralPath $t).Length\n        $fs = [System.IO.File]::Open($t, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)\n        $buf = New-Object byte[] 16\n        $read = $fs.Read($buf, 0, 16)\n        $fs.Close()\n        $fs = $null\n        $hex = ''\n        if ($read -gt 0) { $hex = (($buf[0..($read - 1)] | ForEach-Object { '{0:x2}' -f $_ }) -join '') }\n        $line = \"path=$t size=$size header=$hex\"\n        $count = $count + 1\n      } catch {\n        if ($fs -ne $null) { $fs.Dispose() }\n        $line = \"path=$t status=access denied\"\n      }\n    } else {\n      $line = \"path=$t status=not present\"\n    }\n    Write-Output $line\n    [void]$lines.Add($line)\n  }\n  Set-Content -LiteralPath $report -Value $lines -Encoding ASCII\n} catch {\n  Write-Output (\"status=step error \" + $_.Exception.Message)\n}\nWrite-Output \"SESSION_STORE_ACCESS=complete files=$count\"\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1005",
+    "T1083",
+    "T1539",
+    "T1555.003"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$stage = Join-Path $env:TEMP 'browser-collection-emulation'\n$report = Join-Path $stage 'session-store-access.txt'\nif (Test-Path -LiteralPath $report) { Remove-Item -LiteralPath $report -Force }\nif (Test-Path -LiteralPath $stage) {\n  if (@(Get-ChildItem -LiteralPath $stage -Force).Count -eq 0) { Remove-Item -LiteralPath $stage -Force }\n}\n$residual = 0\nif (Test-Path -LiteralPath $report) { $residual = $residual + 1 }\nWrite-Output \"[*] residual artifacts: $residual\"\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the collection step that locates browser session cookie stores on a Windows endpoint. The step creates the staging folder %TEMP%\\browser-collection-emulation, then for each known cookie store path (Chromium-based user profiles under %LOCALAPPDATA% and every Firefox profile under %APPDATA%\\Mozilla\\Firefox\\Profiles) it opens a read handle, reads the first 16 bytes of the file header, closes the handle and records one metadata line with the full path, the file size in bytes and the hexadecimal header. The same lines go to the console and to the report file session-store-access.txt inside the staging folder. Paths that are missing are recorded with status=not present. The run ends with the marker SESSION_STORE_ACCESS=complete files=N. The handle-open activity on a session cookie store is the signal a control is expected to raise. Cleanup deletes session-store-access.txt, deletes the staging folder once it is empty and prints the residual-artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "b30edf4b-e71c-5c5e-b31c-c498e07866f2",
+  "payload_name": "Browser Session Cookie Store Access (Windows)",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "path=([^\\r\\n]+) size=\\d+ header=",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
