@@ -1,0 +1,39 @@
+{
+  "command_content": "$ErrorActionPreference='Continue'\n$d = Join-Path $env:TEMP 'impact-decoy-t1486'\nif (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }\nNew-Item -ItemType Directory -Path $d -Force | Out-Null\n$key = New-Object byte[] 16\n$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()\n$rng.GetBytes($key)\n$rng.Dispose()\n$hex = ($key | ForEach-Object { $_.ToString('X2') }) -join ''\nSet-Content -LiteralPath (Join-Path $d 'decoy-transform-key.hex') -Value $hex -Encoding ASCII\n$original = @{}\n$n = 0\nforeach ($i in 1..5) {\n  $src = Join-Path $d ('decoy-' + $i + '.txt')\n  $text = 'decoy record ' + $i + ' written by this step for bounded impact emulation'\n  Set-Content -LiteralPath $src -Value $text -Encoding ASCII\n  $bytes = [System.IO.File]::ReadAllBytes($src)\n  $original[$src] = $bytes.Clone()\n  for ($j = 0; $j -lt $bytes.Length; $j++) { $bytes[$j] = $bytes[$j] -bxor $key[$j % $key.Length] }\n  [System.IO.File]::WriteAllBytes(($src + '.locked-sim'), $bytes)\n  Remove-Item -LiteralPath $src -Force -ErrorAction SilentlyContinue\n  $n++\n}\nSet-Content -LiteralPath (Join-Path $d 'RECOVERY-INFO.txt') -Value @('Simulation marker written by an adversary emulation step, standing in for an operator message.','Only the files this step created inside this folder were transformed.','The reversal key is stored beside them in decoy-transform-key.hex.') -Encoding ASCII\nWrite-Output ('[+] bounded decoy transform folder=' + $d + ' files_transformed=' + $n)\n$restored = 0\nforeach ($f in @(Get-ChildItem -LiteralPath $d -Filter '*.locked-sim' -File -ErrorAction SilentlyContinue)) {\n  $b = [System.IO.File]::ReadAllBytes($f.FullName)\n  for ($j = 0; $j -lt $b.Length; $j++) { $b[$j] = $b[$j] -bxor $key[$j % $key.Length] }\n  $plain = ($f.FullName -replace '\\.locked-sim$','')\n  [System.IO.File]::WriteAllBytes($plain, $b)\n  Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue\n  if (Test-Path -LiteralPath $plain) { $restored = $restored + 1 }\n}\nWrite-Output ('[*] files restored from the stored key: ' + $restored)\nRemove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue\n$res = 0\nif (Test-Path -LiteralPath $d) { $res = 1 }\nWrite-Output ('[*] residual artifacts: ' + $res)\nif ($res -eq 0) { Write-Output '[*] restored=yes'; exit 0 }\nWrite-Output ('[!] restored=no: the decoy folder is still present at ' + $d)\nexit 3",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1486"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference='SilentlyContinue'\n$d = Join-Path $env:TEMP 'impact-decoy-t1486'\n$res = 0\nif (Test-Path -LiteralPath $d) {\n  $kf = Join-Path $d 'decoy-transform-key.hex'\n  if (Test-Path -LiteralPath $kf) {\n    $hex = (Get-Content -LiteralPath $kf -Raw)\n    if ($hex) { $hex = $hex.Trim() }\n    if ($hex -and $hex.Length -ge 2) {\n      $key = New-Object byte[] ($hex.Length / 2)\n      for ($k = 0; $k -lt $key.Length; $k++) { $key[$k] = [Convert]::ToByte($hex.Substring($k * 2, 2), 16) }\n      foreach ($f in @(Get-ChildItem -LiteralPath $d -Filter '*.locked-sim' -File -ErrorAction SilentlyContinue)) {\n        $b = [System.IO.File]::ReadAllBytes($f.FullName)\n        for ($j = 0; $j -lt $b.Length; $j++) { $b[$j] = $b[$j] -bxor $key[$j % $key.Length] }\n        [System.IO.File]::WriteAllBytes(($f.FullName -replace '\\.locked-sim$', ''), $b)\n        Remove-Item -LiteralPath $f.FullName -Force -ErrorAction SilentlyContinue\n      }\n    }\n  }\n  Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue\n}\nif (Test-Path -LiteralPath $d) { $res = 1 }\nWrite-Output ('[*] T1486 bounded decoy cleanup complete, residual artifacts: ' + $res)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Data Encrypted for Impact emulation (ATT&CK T1486), bounded to a throwaway decoy folder the step creates itself. It makes the folder impact-decoy-t1486 in the temporary folder, writes five small text files with known content and a plain-text marker file standing in for an operator message, then transforms only those five files with a reversible XOR using a 16-byte key generated at run time, writes each result under a .locked-sim extension and stores the key beside them in decoy-transform-key.hex. The same step then reverses the transformation with that key, removes the folder recursively, prints the number of files transformed and restored and the residual artifact count, and exits 3 if the folder is still present. The cleanup repeats the reversal from the stored key and the removal of the folder, reports the residual artifact count and exits 0 when the folder is already absent or the step was blocked by a control.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "4c64b5a9-8754-5048-bd0f-40b724f06b88",
+  "payload_name": "Reversible transform of a throwaway decoy folder",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
