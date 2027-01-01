@@ -1,0 +1,22 @@
+mode: new
+external_id: 3f9a1c72-5b8e-4d63-9a21-7c4e0d85b6af
+domain: techniques
+slug: volta-browser-credential-and-session-store-access
+issue: 658
+generated_by: "scenario-publish pipeline"
+threat:
+  ttps:
+    - T1555.003
+    - T1539
+    - T1005
+    - T1083
+    - T1070.004
+sources:
+  - url: "https://blog.talosintelligence.com/appraisal-by-ai-model-driven-victim-prioritization-in-the-volta-infostealer/"
+    tlp: "TLP:CLEAR"
+    title: "Appraisal by AI: model-driven victim prioritization in the VOLTA infostealer (Cisco Talos)"
+  - url: "https://blog.talosintelligence.com/bring-a-tent-ive-got-the-coffee-lessons-from-it-sa/"
+    tlp: "TLP:CLEAR"
+    title: "Bring a tent, I've got the coffee: Lessons from it-sa (Cisco Talos Threat Source newsletter)"
+executors:
+  - openaev
