@@ -1,0 +1,60 @@
+{
+  "command_content": "matches=$(ps -eo pid=,comm= 2>/dev/null | sed 's/^[[:space:]]*//' | grep -Ei '(agent|sensor|telemetry|auditd|osquery|endpoint|edr|antivirus|clamd|syslog|journald|collector|forwarder|monitor)' || true)\nfound=0\nif [ -n \"$matches\" ]; then\n  found=$(printf '%s\\n' \"$matches\" | wc -l | tr -d ' ')\n  printf '%s\\n' \"$matches\" | awk '{print \"AGENTPROC name=\" $2 \" pid=\" $1}'\nfi\necho \"AGENTPROC_SCAN status=done found=$found\"\nexit 0",
+  "command_executor": "sh",
+  "payload_attack_patterns": [
+    "T1057"
+  ],
+  "payload_cleanup_command": "echo \"residual artifacts: 0\"\nexit 0",
+  "payload_cleanup_executor": "sh",
+  "payload_description": "Lists the running processes and prints one line \"AGENTPROC name=<process> pid=<pid>\" per process whose name matches a generic monitoring or telemetry agent class (agent, sensor, telemetry, auditd, osquery, endpoint, edr, antivirus, clamd, syslog, journald, collector, forwarder, monitor), then the summary line \"AGENTPROC_SCAN status=done found=<n>\".",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "45400c7a-838d-5a7a-bb7e-39602c0fb073",
+  "payload_name": "Enumerate running monitoring and telemetry agents",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "text",
+          "contract_output_element_name": "Running monitoring or telemetry agent process",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "text",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "AGENTPROC name=([^\\r\\n ]+) pid=",
+          "contract_output_element_type": "text"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Linux"
+  ],
+  "payload_type": "Command"
+}

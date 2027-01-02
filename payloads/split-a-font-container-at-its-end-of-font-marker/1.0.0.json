@@ -1,0 +1,40 @@
+{
+  "command_content": "set -u\nSTAGE=\"${TMPDIR:-/tmp}/fontsplit-stage\"\nmkdir -p \"$STAGE\"\nCONTAINER=\"$STAGE/sample.woff\"\nMARK=\"----END-OF-FONT----\"\nprintf '%s\\n' \"wOFF lab sample container header\" > \"$CONTAINER\"\nprintf '%s\\n' \"$MARK\" >> \"$CONTAINER\"\nprintf '%s\\n' \"lab marker: container trailing block\" >> \"$CONTAINER\"\necho \"[*] container listing:\"\nls -l \"$CONTAINER\"\necho \"[*] container contents:\"\ncat \"$CONTAINER\"\necho \"[*] extracting the block that follows the end-of-font marker\"\nawk -v m=\"$MARK\" 'f{print} $0==m{f=1}' \"$CONTAINER\" > \"$STAGE/trailing-block.txt\"\necho \"[*] trailing block, printed as text:\"\ncat \"$STAGE/trailing-block.txt\"\necho \"[*] container split complete\"\nexit 0",
+  "command_executor": "sh",
+  "payload_attack_patterns": [
+    "T1027.013"
+  ],
+  "payload_cleanup_command": "STAGE=\"${TMPDIR:-/tmp}/fontsplit-stage\"\nif [ -e \"$STAGE\" ] || [ -L \"$STAGE\" ]; then rm -rf \"$STAGE\" 2>/dev/null; fi\nRES=0\nif [ -e \"$STAGE\" ] || [ -L \"$STAGE\" ]; then RES=$((RES+1)); fi\necho \"residual artifacts: $RES\"\nif [ \"$RES\" -eq 0 ]; then exit 0; fi\nexit 1",
+  "payload_cleanup_executor": "sh",
+  "payload_description": "Writes a file named sample.woff under ${TMPDIR:-/tmp}/fontsplit-stage made of three parts this step builds itself: a short font-looking header line, an end-of-font marker line, and a plain text block after that marker. The step then locates the marker line, writes the block that follows it to trailing-block.txt and prints that text with cat. It reproduces the host-telemetry sequence of data carried after the end-of-font marker inside a font container being split out on a developer endpoint. The cleanup command deletes the staging directory and prints the residual artifact count.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "d79081b5-0c95-59c2-8070-ce11f77a15a6",
+  "payload_name": "Split a font container at its end-of-font marker",
+  "payload_platforms": [
+    "Linux",
+    "MacOS"
+  ],
+  "payload_type": "Command"
+}
