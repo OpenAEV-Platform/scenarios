@@ -1,0 +1,42 @@
+{
+  "command_content": "$ErrorActionPreference = 'SilentlyContinue'\n$marker = Join-Path $env:TEMP 'outbound-channel-probe.log'\nif (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue }\nNew-Item -ItemType File -Path $marker -Force | Out-Null\n$target = 'host.example.com'\n$probe = 'OPENAEV-EMULATION-PROBE'\nforeach ($port in @(3333, 3334)) {\n  $state = 'no-connection'\n  $client = New-Object System.Net.Sockets.TcpClient\n  try {\n    $iar = $client.BeginConnect($target, $port, $null, $null)\n    if ($iar.AsyncWaitHandle.WaitOne(3000, $false) -and $client.Connected) {\n      $client.EndConnect($iar)\n      $bytes = [Text.Encoding]::ASCII.GetBytes($probe)\n      $stream = $client.GetStream()\n      $stream.Write($bytes, 0, $bytes.Length)\n      $stream.Flush()\n      $state = 'connected'\n    }\n  } catch { $state = 'no-connection' } finally { $client.Close() }\n  $line = '[*] OUTBOUND_TCP host=' + $target + ' port=' + $port + ' state=' + $state\n  Add-Content -LiteralPath $marker -Value $line\n  Write-Output $line\n}\n$httpsState = 'no-response'\ntry {\n  $resp = Invoke-WebRequest -Uri 'https://host.example.com/' -UseBasicParsing -TimeoutSec 10\n  $httpsState = 'http-' + [int]$resp.StatusCode\n  $resp = $null\n} catch { $httpsState = 'no-response' }\n$line = '[*] OUTBOUND_HTTPS host=' + $target + ' port=443 state=' + $httpsState\nAdd-Content -LiteralPath $marker -Value $line\nWrite-Output $line\nWrite-Output ('[*] marker file: ' + $marker)\nexit 0",
+  "command_executor": "psh",
+  "payload_attack_patterns": [
+    "T1059.001",
+    "T1572"
+  ],
+  "payload_cleanup_command": "$ErrorActionPreference = 'SilentlyContinue'\n$marker = Join-Path $env:TEMP 'outbound-channel-probe.log'\nif (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue }\n$residual = 0\nif (Test-Path -LiteralPath $marker) { $residual = 1 }\nWrite-Output ('[*] residual artifacts: ' + $residual)\nexit 0",
+  "payload_cleanup_executor": "psh",
+  "payload_description": "Emulates the outbound-channel leg of an intrusion. The host opens one TCP connection to host.example.com on port 3333 and one on port 3334, each carrying a single fixed ASCII string, then sends one HTTPS GET to host.example.com on TCP 443 with default TLS and discards the response body. Each attempt is made once, with a short timeout, and the step records the state each attempt reaches. It appends one marker line per attempt to outbound-channel-probe.log under the temporary folder of the user the steps run as, so the attempt is observable on the host, and the cleanup removes that file and prints the number of remaining artifacts.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "NDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "NDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "1174ff60-7eaf-57a5-9040-67b51a4cf963",
+  "payload_name": "Outbound probe on non-standard ports and HTTPS",
+  "payload_platforms": [
+    "Windows"
+  ],
+  "payload_type": "Command"
+}
