@@ -1,0 +1,33 @@
+mode: new
+external_id: 4d8b1f7a-2c63-4e19-9a5f-6b0e3d72c481
+domain: techniques
+slug: ai-dataset-worker-foothold-to-cluster-credential-discovery
+issue: 674
+generated_by: "scenario-publish pipeline"
+threat:
+  ttps:
+    - T1059.004
+    - T1005
+    - T1552.001
+    - T1552.005
+    - T1083
+    - T1560.001
+    - T1102.001
+targets:
+  - placeholder: linux-endpoints
+    description: "The Linux endpoints running an OpenAEV agent on which the six steps execute. Provide your own authorized endpoints."
+executors:
+  - openaev
+sources:
+  - url: https://www.elastic.co/security-labs/threat-command/ai-agent-attack-detection-hugging-face-breach
+    tlp: "TLP:CLEAR"
+    title: "Elastic Security Labs - Exploring the Hugging Face Breach: mapping AI agent tactics to Elastic Defend"
+  - url: https://huggingface.co/blog/security-incident-july-2026
+    tlp: "TLP:CLEAR"
+    title: "Hugging Face - security incident disclosure, 16 July 2026"
+  - url: https://huggingface.co/blog/agent-intrusion-technical-timeline
+    tlp: "TLP:CLEAR"
+    title: "Hugging Face - agent intrusion technical timeline, 27 July 2026"
+  - url: https://openai.com/index/hugging-face-model-evaluation-security-incident/
+    tlp: "TLP:CLEAR"
+    title: "OpenAI - statement on the model evaluation security incident, 21 July 2026"
