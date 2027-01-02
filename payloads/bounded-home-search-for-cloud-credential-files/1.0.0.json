@@ -1,0 +1,99 @@
+{
+  "command_content": "ROOT=\"#{search_root}\"\nPDIR=\"#{provider_dir}\"\nMAXDEPTH=\"#{max_depth}\"\nMAXFILES=\"#{max_files}\"\nMAXSECONDS=\"#{max_seconds}\"\n[ -n \"$ROOT\" ] || ROOT=\"$HOME\"\ncase \"$PDIR\" in .aws|.azure|.config/gcloud|.oci) : ;; *) PDIR=\".aws\" ;; esac\nSTART=$(date +%s)\necho \"CLOUDCRED_HUNT status=running root=$ROOT provider_dir=$PDIR max_depth=$MAXDEPTH max_files=$MAXFILES max_seconds=$MAXSECONDS\"\nif [ ! -d \"$ROOT\" ]; then echo \"CLOUDCRED_HUNT status=done found=0 elapsed_s=0 reason=search_root_absent\"; exit 0; fi\nif command -v timeout >/dev/null 2>&1; then\nLIST=$(timeout \"$MAXSECONDS\" find \"$ROOT\" -maxdepth \"$MAXDEPTH\" -type f \\( -path \"*/$PDIR/credentials\" -o -path \"*/$PDIR/config\" \\) 2>/dev/null | head -n \"$MAXFILES\")\nelse\nLIST=$(find \"$ROOT\" -maxdepth \"$MAXDEPTH\" -type f \\( -path \"*/$PDIR/credentials\" -o -path \"*/$PDIR/config\" \\) 2>/dev/null | head -n \"$MAXFILES\")\nfi\nN=0\nOLDIFS=$IFS\nIFS='\n'\nfor F in $LIST; do\nEL=$(( $(date +%s) - START ))\nif [ \"$EL\" -ge \"$MAXSECONDS\" ]; then echo \"CLOUDCRED_HUNT status=time_limit_reached found=$N elapsed_s=$EL\"; IFS=$OLDIFS; exit 0; fi\nSZ=$(wc -c < \"$F\" 2>/dev/null | tr -d ' '); [ -n \"$SZ\" ] || SZ=0\nMTS=$(stat -c %Y \"$F\" 2>/dev/null || stat -f %m \"$F\" 2>/dev/null || echo 0)\nMT=$(date -u -d \"@$MTS\" '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || date -u -r \"$MTS\" '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || echo unknown)\nN=$((N+1))\necho \"CLOUDCRED_FILE size_bytes=$SZ mtime=$MT path=$F\"\ndone\nIFS=$OLDIFS\necho \"CLOUDCRED_HUNT status=done found=$N elapsed_s=$(( $(date +%s) - START ))\"\nexit 0",
+  "command_executor": "sh",
+  "payload_arguments": [
+    {
+      "default_value": "$HOME",
+      "description": "Directory the search starts from. Defaults to the current user's home directory.",
+      "key": "search_root",
+      "type": "text"
+    },
+    {
+      "default_value": ".aws",
+      "description": "Cloud provider dot-directory to look under; accepted values .aws, .azure, .config/gcloud, .oci (any other value falls back to .aws).",
+      "key": "provider_dir",
+      "type": "text"
+    },
+    {
+      "default_value": "4",
+      "description": "Maximum directory depth explored below the search root.",
+      "key": "max_depth",
+      "type": "text"
+    },
+    {
+      "default_value": "50",
+      "description": "Maximum number of matches reported.",
+      "key": "max_files",
+      "type": "text"
+    },
+    {
+      "default_value": "30",
+      "description": "Elapsed-time guard in seconds; the run stops and reports status=time_limit_reached.",
+      "key": "max_seconds",
+      "type": "text"
+    }
+  ],
+  "payload_attack_patterns": [
+    "T1552.001"
+  ],
+  "payload_cleanup_command": "echo \"[*] cleanup: this action creates nothing on disk, nothing to remove\"\nexit 0",
+  "payload_cleanup_executor": "sh",
+  "payload_description": "Searches the current user's home directory for a cloud provider's credentials and config files stored under the provider's dot-directory (default .aws), bounded to a maximum depth of 4 directory levels, 50 results and a 30-second elapsed-time guard (search_root, provider_dir, max_depth, max_files and max_seconds are arguments). For each match it prints one CLOUDCRED_FILE line carrying the size in bytes, the modification time in UTC and the path, then a greppable summary line \"CLOUDCRED_HUNT status=done found=<n> elapsed_s=<n>\". Emulates ATT&CK T1552.001 (Unsecured Credentials: Credentials In Files) as used by npm supply-chain intrusions that look for long-lived cloud access keys after a malicious package postinstall runs. Exits 0 whether or not a match is found.",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "LOGGING",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "LOGGING": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "da9af7de-ec1a-5784-8abd-569258cb5601",
+  "payload_name": "Bounded home search for cloud credential files",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "cloud credential file",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "CLOUDCRED_FILE size_bytes=[0-9]+ mtime=[^ ]+ path=([^\r\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Linux",
+    "MacOS"
+  ],
+  "payload_type": "Command"
+}

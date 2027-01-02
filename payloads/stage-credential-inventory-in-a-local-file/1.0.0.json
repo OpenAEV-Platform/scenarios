@@ -1,0 +1,69 @@
+{
+  "command_content": "set -u\nTMPD=\"${TMPDIR:-/tmp}\"\ncase \"$TMPD\" in */) TMPD=\"${TMPD%/}\";; esac\n[ -d \"$TMPD\" ] || TMPD=\"/tmp\"\nSTAGE=\"$TMPD/cred-inventory-stage.txt\"\nH=\"${HOME:-}\"\nif [ -z \"$H\" ] || [ ! -d \"$H\" ]; then H=\"$TMPD\"; fi\nSTART=$(date +%s 2>/dev/null); case \"$START\" in ''|*[!0-9]*) START=0;; esac\numask 077\n: > \"$STAGE\" || { echo \"[*] CREDSTAGE status=ERROR stage=create\"; exit 1; }\necho \"inventory_root=$H\" >> \"$STAGE\"\nfor REL in .npmrc .yarnrc .yarnrc.yml .netrc .aws/credentials .config/gh/hosts.yml .docker/config.json .bash_history .zsh_history .ssh/config; do\n  F=\"$H/$REL\"\n  [ -f \"$F\" ] || continue\n  SZ=$(stat -c %s \"$F\" 2>/dev/null || stat -f %z \"$F\" 2>/dev/null)\n  case \"$SZ\" in ''|*[!0-9]*) SZ=0;; esac\n  echo \"candidate_file path=$F size_bytes=$SZ value=redacted\" >> \"$STAGE\"\n  echo \"CREDSTAGE-CANDIDATE $F\"\ndone\nNOW=$(date +%s 2>/dev/null); case \"$NOW\" in ''|*[!0-9]*) NOW=$START;; esac\nif [ $((NOW - START)) -lt 60 ]; then\n  find \"$H\" -maxdepth 2 -type f \\( -name '.env' -o -name 'credentials' -o -name '*.pem' \\) 2>/dev/null | head -n 10 | while IFS= read -r F; do\n    SZ=$(stat -c %s \"$F\" 2>/dev/null || stat -f %z \"$F\" 2>/dev/null)\n    case \"$SZ\" in ''|*[!0-9]*) SZ=0;; esac\n    echo \"candidate_file path=$F size_bytes=$SZ value=redacted\" >> \"$STAGE\"\n    echo \"CREDSTAGE-CANDIDATE $F\"\n  done\nelse\n  echo \"[*] CREDSTAGE status=TIME_LIMIT_REACHED stage=home_scan\"\nfi\nEN=0\nfor NAME in $(env 2>/dev/null | sed -n 's/^\\([A-Za-z_][A-Za-z0-9_]*\\)=.*/\\1/p' | grep -E -i 'TOKEN|SECRET|PASSWORD|PASSWD|APIKEY|API_KEY|CREDENTIAL|_KEY$' | head -n 25); do\n  echo \"candidate_env_name=$NAME value=redacted\" >> \"$STAGE\"\n  EN=$((EN+1))\ndone\nN=$(grep -c '^candidate_file ' \"$STAGE\" 2>/dev/null | tr -d ' ')\ncase \"$N\" in ''|*[!0-9]*) N=0;; esac\necho \"CREDSTAGE_SUMMARY candidate_files=$N env_names=$EN staged_file=$STAGE\"\necho \"[*] CREDSTAGE status=done candidate_files=$N env_names=$EN inventory_root=$H\"\nexit 0",
+  "command_executor": "sh",
+  "payload_attack_patterns": [
+    "T1074.001",
+    "T1083",
+    "T1552.001"
+  ],
+  "payload_cleanup_command": "set -u\nTMPD=\"${TMPDIR:-/tmp}\"\ncase \"$TMPD\" in */) TMPD=\"${TMPD%/}\";; esac\n[ -d \"$TMPD\" ] || TMPD=\"/tmp\"\nSTAGE=\"$TMPD/cred-inventory-stage.txt\"\nrm -f \"$STAGE\" 2>/dev/null\nif [ -e \"$STAGE\" ]; then echo \"residual artifacts: 1\"; exit 1; else echo \"residual artifacts: 0\"; exit 0; fi",
+  "payload_cleanup_executor": "sh",
+  "payload_description": "Emulates the local staging step of a credential-harvesting chain on a developer workstation or CI/CD runner: builds a bounded inventory of the candidate credential files present under the invoking user's home directory - for each one the path and the size in bytes, covering the package registry configuration, cloud credential, container registry, shell history and SSH configuration files, plus up to ten further matches found two directory levels deep - together with the names of environment variables whose name matches a secret-like pattern, each recorded with value=redacted. The inventory is written to one file under the host temporary directory and each candidate path is also printed as a greppable line. The search is bounded by directory depth, a ten-file cap and an elapsed-time guard so the step finishes quickly. Cleanup deletes that staged file and prints the residual-artifact count; the payload rewrites the file on every run, so it can be run repeatedly. Emulates T1074.001 (Local Data Staging) together with the discovery it performs (T1083, T1552.001, T1005).",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "LOGGING",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "LOGGING": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "d3e66b56-ad88-5516-b340-3aebdc46bc5f",
+  "payload_name": "Stage credential inventory in a local file",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "file",
+          "contract_output_element_name": "File",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "file_name",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "CREDSTAGE-CANDIDATE ([^\\r\\n]+)",
+          "contract_output_element_type": "file"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Linux",
+    "MacOS"
+  ],
+  "payload_type": "Command"
+}

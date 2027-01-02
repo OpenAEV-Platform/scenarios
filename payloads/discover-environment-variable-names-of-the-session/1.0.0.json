@@ -1,0 +1,61 @@
+{
+  "command_content": "n=0\ns=0\nfor v in $(env 2>/dev/null | sed -n 's/^\\([A-Za-z_][A-Za-z0-9_]*\\)=.*$/\\1/p' | sort); do\n  n=$((n+1))\n  if echo \"$v\" | grep -Eqi 'TOKEN|SECRET|PASSWORD|PASSWD|APIKEY|API_KEY|CREDENTIAL|_KEY'; then\n    s=$((s+1))\n    echo \"ENVNAME name=$v value=redacted\"\n  else\n    echo \"ENVNAME name=$v\"\n  fi\ndone\necho \"ENVNAME_SCAN status=done count=$n secret_like=$s\"\nexit 0",
+  "command_executor": "sh",
+  "payload_attack_patterns": [
+    "T1082"
+  ],
+  "payload_cleanup_command": "echo \"residual artifacts: 0\"\nexit 0",
+  "payload_cleanup_executor": "sh",
+  "payload_description": "Prints the names of the session environment variables, sorted, one per line as \"ENVNAME name=<NAME>\", marking any name matching token, secret, password, passwd, apikey, api_key, credential or _key as \"ENVNAME name=<NAME> value=redacted\", and ends with the summary line \"ENVNAME_SCAN status=done count=<n> secret_like=<n>\".",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "0765f6d2-0dc2-5ddf-a4d2-b0c2932fa2be",
+  "payload_name": "Discover environment variable names of the session",
+  "payload_output_parsers": [
+    {
+      "output_parser_contract_output_elements": [
+        {
+          "contract_output_element_is_finding": true,
+          "contract_output_element_key": "text",
+          "contract_output_element_name": "Secret-like environment variable name",
+          "contract_output_element_regex_groups": [
+            {
+              "regex_group_field": "text",
+              "regex_group_index_values": "$1$"
+            }
+          ],
+          "contract_output_element_rule": "ENVNAME name=([^\\r\\n ]+) value=redacted",
+          "contract_output_element_type": "text"
+        }
+      ],
+      "output_parser_mode": "STDOUT",
+      "output_parser_type": "REGEX"
+    }
+  ],
+  "payload_platforms": [
+    "Linux",
+    "MacOS"
+  ],
+  "payload_type": "Command"
+}

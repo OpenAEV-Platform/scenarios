@@ -1,0 +1,66 @@
+{
+  "command_content": "rm -f #{file_to_delete}\n",
+  "command_executor": "sh",
+  "payload_arguments": [
+    {
+      "default_value": "/tmp/victim-files/",
+      "key": "parent_folder",
+      "type": "text"
+    },
+    {
+      "default_value": "/tmp/victim-files/T1070.004-test.txt",
+      "key": "file_to_delete",
+      "type": "text"
+    }
+  ],
+  "payload_attack_patterns": [
+    "T1070.004"
+  ],
+  "payload_cleanup_command": "rm -rf #{parent_folder}\n",
+  "payload_cleanup_executor": "sh",
+  "payload_description": "Delete a single file from the temporary directory\n",
+  "payload_domains": [
+    {
+      "domain_color": "#389CFF",
+      "domain_name": "Endpoint"
+    }
+  ],
+  "payload_elevation_required": false,
+  "payload_execution_arch": "ALL_ARCHITECTURES",
+  "payload_expectations": [
+    "DETECTION",
+    "LOGGING",
+    "PREVENTION"
+  ],
+  "payload_expected_security_platforms": {
+    "DETECTION": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "LOGGING": [
+      "EDR",
+      "SIEM",
+      "XDR"
+    ],
+    "PREVENTION": [
+      "EDR",
+      "XDR"
+    ]
+  },
+  "payload_external_id": "5da3c2de-d496-5d73-8519-0d1891e92ac2",
+  "payload_name": "Delete a single file - FreeBSD/Linux/macOS",
+  "payload_platforms": [
+    "Linux",
+    "MacOS"
+  ],
+  "payload_prerequisites": [
+    {
+      "check_command": "test -e #{file_to_delete} && exit 0 || exit 1\n",
+      "description": "The file must exist in order to be deleted\n",
+      "executor": "sh",
+      "get_command": "mkdir -p #{parent_folder} && touch #{file_to_delete}\n"
+    }
+  ],
+  "payload_type": "Command"
+}
