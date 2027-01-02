@@ -1,0 +1,21 @@
+mode: new
+external_id: 3f1c74a6-5d2b-4e08-9c31-6ab0f27d94e5
+domain: techniques
+slug: fake-software-vendor-site-masqueraded-installer
+issue: 671
+generated_by: "scenario-publish pipeline"
+threat:
+  ttps:
+    - T1036.005
+    - T1082
+    - T1059.001
+    - T1572
+sources:
+  - url: https://isc.sans.edu/diary/rss/33666
+    tlp: "TLP:CLEAR"
+    title: "SANS Internet Storm Center diary: another site impersonating a legitimate software company to distribute malware"
+  - url: https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-31-HijackLoader-SnappyClient-activity.txt
+    tlp: "TLP:CLEAR"
+    title: "Unit 42 timely threat intel: HijackLoader and SnappyClient activity, 2026-12-31"
+executors:
+  - openaev
