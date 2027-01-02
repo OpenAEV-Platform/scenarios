@@ -1,0 +1,29 @@
+mode: new
+external_id: 7b3d9c14-2a65-4f08-9e31-c8a0d6b54f27
+domain: vulnerabilities
+slug: ivanti-connect-secure-cve-2026-118527
+issue: 676
+generated_by: "scenario-publish pipeline"
+threat:
+  cves:
+    - CVE-2026-118527
+  ttps:
+    - T1190
+    - T1105
+sources:
+  - url: "https://nvd.nist.gov/vuln/detail/CVE-2026-118527"
+    tlp: "TLP:CLEAR"
+    title: "NVD - CVE-2026-118527 detail"
+  - url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+    tlp: "TLP:CLEAR"
+    title: "CISA Known Exploited Vulnerabilities Catalog"
+  - url: "https://github.com/cisagov/vulnrichment/blob/develop/2026/118xxx/CVE-2026-118527.json"
+    tlp: "TLP:CLEAR"
+    title: "CISA Vulnrichment - SSVC decision for CVE-2026-118527"
+targets:
+  - placeholder: ivanti-connect-secure-appliance
+    description: "The FQDN or IP address that replaces host.example.com in the request URL of each command step: the Ivanti Connect Secure appliance you are authorized to test. A valid session token for it goes in the ICS_SESSION_TOKEN environment variable on the endpoint."
+  - placeholder: windows-endpoints
+    description: "The asset group of Windows endpoints from which the two command steps send their requests to the appliance."
+executors:
+  - openaev
